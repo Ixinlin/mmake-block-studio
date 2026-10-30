@@ -1,0 +1,14 @@
+# 换行符：仓库里统一存 LF，检出时按各系统习惯
+# 避免多人协作时"整个文件被改一遍"的巨型 diff
+* text=auto eol=lf
+
+# 二进制资源：不做任何换行/编码转换
+*.png binary
+*.gif binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.cur binary
+*.mp3 binary
+*.ogg binary
+*.wav binary

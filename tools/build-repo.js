@@ -85,7 +85,7 @@ copyFile(path.join(ROOT, 'tools/run-tests.js'), path.join(OUT, 'tools/run-tests.
 
 console.log('   文档与仓库元数据 …');
 const TPL = path.join(ROOT, 'docs/repo-templates');
-['README.md', 'LICENSE', '.gitignore', 'package.json'].forEach(function (f) {
+['README.md', 'LICENSE', '.gitignore', '.gitattributes', 'package.json'].forEach(function (f) {
   const src = path.join(TPL, f);
   if (!fs.existsSync(src)) { console.warn('   ⚠ 缺少模板 ' + f); return; }
   copyFile(src, path.join(OUT, f));
