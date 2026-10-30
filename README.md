@@ -7,7 +7,7 @@
 
 > 纯前端、单页、免安装；数据保存在浏览器本地，不上传服务器。
 
-**在线体验：<https://gy2hpi.kicp.fun>**
+**在线体验：<https://gy2hpi.kicp.fun>**　|　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
 
 ---
 
@@ -43,8 +43,8 @@
 ### 3. 源码运行
 
 ```bash
-git clone <本仓库地址>
-cd <仓库目录>
+git clone https://github.com/Ixinlin/mmake-block-studio.git
+cd mmake-block-studio
 # 直接用浏览器打开 index.html 也能跑（file:// 属于安全上下文，WebSerial 可用）
 # 更稳妥的是起个静态服务：
 npx serve .

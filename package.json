@@ -4,6 +4,14 @@
   "description": "掌控图形化编程（Mmake）——面向中小学信息科技课堂的掌控板图形化编程平台：积木 → MicroPython → WebSerial 上传真机，配套虚拟仿真与舞台演示",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ixinlin/mmake-block-studio.git"
+  },
+  "homepage": "https://gy2hpi.kicp.fun",
+  "bugs": {
+    "url": "https://github.com/Ixinlin/mmake-block-studio/issues"
+  },
   "keywords": [
     "blockly",
     "micropython",
