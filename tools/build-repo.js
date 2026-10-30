@@ -67,6 +67,8 @@ copyFile(path.join(ROOT, 'tools/build-repo.js'), path.join(OUT, 'tools/build-rep
 copyFile(path.join(ROOT, 'tools/pack-web.js'), path.join(OUT, 'tools/pack-web.js'));
 copyFile(path.join(ROOT, 'tools/make-icon.js'), path.join(OUT, 'tools/make-icon.js'));
 copyFile(path.join(ROOT, 'tools/png-info.py'), path.join(OUT, 'tools/png-info.py'));
+copyFile(path.join(ROOT, 'tools/pe-info.py'), path.join(OUT, 'tools/pe-info.py'));
+copyFile(path.join(ROOT, 'tools/setup-py38.js'), path.join(OUT, 'tools/setup-py38.js'));
 copyFile(path.join(ROOT, 'tools/exe/launcher.py'), path.join(OUT, 'tools/exe/launcher.py'));
 copyFile(path.join(ROOT, 'tools/exe/pakcrypto.py'), path.join(OUT, 'tools/exe/pakcrypto.py'));
 copyFile(path.join(ROOT, 'tools/exe/version-info.txt'), path.join(OUT, 'tools/exe/version-info.txt'));

@@ -52,11 +52,25 @@ npx serve .
 
 ## 打包 Windows 桌面版
 
+产物是**单个 32 位 exe**，覆盖 **Windows 7 SP1 / 8 / 10 / 11**（32 位与 64 位系统都能跑）。
+
+> **为什么必须是 Python 3.8 32 位**：Python 3.9+ 的 `python3x.dll` 依赖
+> `api-ms-win-core-path-l1-1-0.dll`，这个 API Set 是 **Windows 10 才引入** 的，
+> Win7 上 DLL 加载直接失败，**装补丁也救不回来**；PyInstaller 6.0+ 也随之放弃 Win7/8。
+> 所以兼容 Win7 的配方只能是 **Python 3.8（官方支持 Win7 的最后一版）+ PyInstaller 5.13.2**，
+> 并且打 **32 位**——32 位 exe 在 32/64 位 Windows 上都能跑，Win7 教室机有不少还是 32 位。
+
 ```bash
+node tools/setup-py38.js          # 一次性准备工具链（约 3 分钟，只需跑一次）
 node tools/make-icon.js           # 由 docs/logo/Mmake-source.png 生成圆角 logo 与 ICO
-node tools/build-publish.js       # generate publish/（干净网页，已抹掉内置凭据）
-node tools/build-exe.js           # 打包 dist/Mmake.exe（需要 Python + PyInstaller）
+node tools/build-publish.js       # 生成 publish/（干净网页，已抹掉内置凭据）
+node tools/build-exe.js           # 打包 dist/Mmake.exe，并自动做兼容性自检
 ```
+
+`setup-py38.js` 下载的是 **Python 3.8.10 嵌入式包**，解压到 `build/py38/` 即用：
+不需要管理员权限、不写注册表、不碰系统 PATH，删掉目录就恢复干净。
+之后 `build-exe.js` 会自动挑这台 3.8 来打包；如果只剩 Python 3.9+，
+它会**明确警告产物跑不了 Win7**，不会默默打个不能用的包。
 
 `build-exe.js` 会：
 
@@ -92,6 +106,8 @@ node tools/run-tests.js r50       # 只跑某一轮
 | `tools/build-exe.js` | 一键打包 `dist/Mmake.exe`（含密钥注入、图标、版本资源） |
 | `tools/exe/launcher.py` | exe 启动器：解密资源包 → 释放 → 调 Edge/Chrome 打开 |
 | `tools/exe/pakcrypto.py` | 资源包解密（纯标准库：`hashlib.shake_256` 密钥流 + SHA-256 校验） |
+| `tools/setup-py38.js` | 一键准备 Python 3.8 32 位 + PyInstaller 5.13.2（打 Win7 可用 exe 的工具链） |
+| `tools/pe-info.py` | 零依赖读 PE 头，看 exe 是 32/64 位、最低能跑在哪个 Windows |
 | `tools/png-info.py` | 零依赖读取 PNG，查看尺寸/通道/alpha，用于核对 logo |
 
 ### 目录结构
@@ -141,6 +157,12 @@ test-r*.js              各轮功能的回归测试
 ## 已知限制
 
 - 上传真机仅支持 Chromium 内核浏览器（Edge / Chrome / 国产 Chromium 浏览器）。
+- **Windows 7 上**：系统自带的旧版 Edge 不带 WebSerial，需要
+  Chrome 109 或更早版本（110 起不再支持 Win7），或 360 极速浏览器 X /
+  QQ 浏览器 / 搜狗高速浏览器这类仍支持 Win7 的国产 Chromium 内核浏览器。
+  只做仿真和舞台演示的话不装也能用，只是不能上传真机。
+- **Windows 7 上还需**安装 KB2999226（通用 C 运行库 UCRT），
+  否则 `python38.dll` 加载失败。一般装过 Chrome 的机器都已经有了。
 - 部分官方示例涉及 SIoT / MQTT / 音频录制，积木体系未覆盖，导入后会退化为普通文本积木。
 - 教材（湘科版）示例数据未随开源版分发。
 

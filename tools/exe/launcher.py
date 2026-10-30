@@ -123,8 +123,49 @@ def extract_web():
     return WEB_DIR
 
 
+def windows_version():
+    """返回 (主版本, 次版本)；Win7 = (6, 1)，Win10/11 = (10, 0)"""
+    try:
+        v = sys.getwindowsversion()
+        return (v.major, v.minor)
+    except Exception:
+        return (0, 0)
+
+
 def find_chromium():
-    """优先 Edge，其次 Chrome（两者都是 Chromium 内核，支持 WebSerial）"""
+    """找一台支持 WebSerial 的浏览器（必须是 Chromium 内核）
+
+    上传真机依赖 WebSerial，只有 Chromium 内核才有：
+      · Win10/11：系统自带 Chromium 版 Edge，优先用
+      · Win7    ：**没有** Chromium 版 Edge，只能靠 Chrome（≤109 是 Win7 上最后一版）
+                  或 360 极速浏览器 / QQ 浏览器 这类仍支持 Win7 的国产 Chromium 内核浏览器
+    三种找法依次兜底：注册表 App Paths → 常见安装路径 → 国产浏览器路径。
+    """
+    # ① 注册表 App Paths：装在非默认目录、或个人目录时只有这里查得到
+    try:
+        import winreg
+        exe_names = ("msedge.exe", "chrome.exe", "360ChromeX.exe",
+                     "360se.exe", "QQBrowser.exe", "SogouExplorer.exe")
+        flags = (winreg.KEY_READ, winreg.KEY_READ | winreg.KEY_WOW64_32KEY)
+        roots = (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER)
+        for root in roots:
+            for flag in flags:
+                for name in exe_names:
+                    key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\%s" % name
+                    try:
+                        h = winreg.OpenKey(root, key, 0, flag)
+                        val, _ = winreg.QueryValueEx(h, "")
+                        winreg.CloseKey(h)
+                    except Exception:
+                        continue
+                    if val:
+                        p = val.strip().strip('"')
+                        if os.path.isfile(p):
+                            return p
+    except Exception as e:
+        log("注册表查浏览器失败：" + str(e))
+
+    # ② 常见安装路径
     names = ("msedge.exe", "chrome.exe")
     roots = [
         os.environ.get("ProgramFiles", r"C:\Program Files"),
@@ -140,7 +181,41 @@ def find_chromium():
                 p = os.path.join(root, sub, name)
                 if os.path.isfile(p):
                     return p
+
+    # ③ 国产 Chromium 内核浏览器（Win7 机器上的常见选择）
+    extra = (
+        r"360\360ChromeX\Chrome\bin\360ChromeX.exe",
+        r"360\360Chrome\Chrome\Application\360chrome.exe",
+        r"360\360se6\Application\360se.exe",
+        r"Tencent\QQBrowser\QQBrowser.exe",
+        r"SogouExplorer\SogouExplorer.exe",
+    )
+    for root in roots:
+        if not root:
+            continue
+        for rel in extra:
+            p = os.path.join(root, rel)
+            if os.path.isfile(p):
+                return p
     return None
+
+
+def browser_advice():
+    """没找到 Chromium 浏览器时，按系统版本给出能落地的建议"""
+    major, minor = windows_version()
+    base = ("没找到可用的 Chromium 内核浏览器。\n\n"
+            "「上传到硬件」依赖 WebSerial，只有 Edge / Chrome 及"
+            " Chromium 内核的浏览器支持，Firefox 不行。")
+    if major < 10:      # Win7 / Win8
+        return (base + "\n\n当前是 Windows %d.%d，系统自带的旧版 Edge 不带 WebSerial。\n"
+                "请安装下面任意一个：\n"
+                "  · Google Chrome 109 或更早版本（110 起不再支持 Win7）\n"
+                "  · 360 极速浏览器 X / QQ 浏览器 / 搜狗高速浏览器（仍支持 Win7，"
+                "内核 ≥ 89 即可）\n\n"
+                "只做仿真和舞台演示的话，不装也能用，只是不能上传真机。" % (major, minor))
+    return (base + "\n\n请安装 Microsoft Edge 或 Google Chrome 后重新运行本程序。\n"
+            "（Windows 10/11 一般自带 Edge，若被卸载可到 "
+            "https://www.microsoft.com/edge 下载）")
 
 
 def open_url(url):
@@ -237,9 +312,7 @@ def main():
         return 1
     if who == "default":
         # 默认浏览器不一定是 Chromium，串口上传可能用不了，提示一句
-        message_box("已用系统默认浏览器打开。\n\n"
-                    "如果「上传到硬件」提示不支持串口，请改用 Edge 或 Chrome 打开，\n"
-                    "或安装 Edge 后重新运行本程序。", APP_TITLE, 0x40)
+        message_box(browser_advice(), APP_TITLE, 0x40)
     return 0
 
 

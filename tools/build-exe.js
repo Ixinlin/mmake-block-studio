@@ -37,12 +37,46 @@ const KEYFILE = path.join(EXE_DIR, '_buildkey.py');
 const ICON = path.join(EXE_DIR, 'Mmake.ico');
 const VERSION_TPL = path.join(EXE_DIR, 'version-info.txt');
 
-const APP_VERSION = '1.0.3.0';      // exe 属性里显示的版本
-const APP_VERSION_TUPLE = '1, 0, 3, 0';
+const APP_VERSION = '1.1.0.0';      // exe 属性里显示的版本
+const APP_VERSION_TUPLE = '1, 1, 0, 0';
+
+/* ------------------------------------------------------------------
+ * 用哪台 Python 打包？——这决定了 exe 能跑在哪个 Windows 上
+ *
+ *   Python 3.9+ 的 python3x.dll 依赖 api-ms-win-core-path-l1-1-0.dll，
+ *   这个 API Set 是 Windows 10 才引入的，Win7 上 DLL 加载直接失败；
+ *   PyInstaller 6.0+ 也一并放弃了对 Win7/8 的支持。
+ *   所以要兼容 Win7，只能用 **Python 3.8（官方支持 Win7 的最后一版）**
+ *   + **PyInstaller 5.13.2**，并且打 **32 位**（32 位 exe 在 32/64 位
+ *   Windows 上都能跑，Win7 教室机有不少还是 32 位系统）。
+ *
+ *   build/py38/ 下的 Python 3.8.10 是解压即用的嵌入式包，
+ *   不走安装器、不写注册表、不污染系统 PATH。
+ * ------------------------------------------------------------------ */
+const PY38 = path.join(ROOT, 'build', 'py38', 'python', 'python.exe');
+
+function pickPython() {
+  if (process.env.PYTHON38) return process.env.PYTHON38;
+  if (fs.existsSync(PY38)) return PY38;
+  return process.env.PYTHON || 'python';
+}
 
 function run(cmd, args, opts) {
   console.log('  $ ' + [cmd].concat(args).join(' '));
   execFileSync(cmd, args, Object.assign({ stdio: 'inherit', cwd: ROOT }, opts || {}));
+}
+
+/* 打包前先确认解释器：版本 < 3.9 才能在 Win7 上跑，32 位覆盖 32/64 位系统 */
+function describePython(py) {
+  try {
+    const out = execFileSync(py, ['-c',
+      'import sys,platform;print("%d.%d.%d"%sys.version_info[:3], platform.architecture()[0])'
+    ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const [ver, bits] = out.split(/\s+/);
+    return { ver: ver, bits: bits, ok: ver < '3.9' };
+  } catch (e) {
+    return null;
+  }
 }
 
 /* ------------------------------------------- ① 生成干净的 publish/ */
@@ -107,6 +141,24 @@ console.log('   ✅ 版本资源 v' + APP_VERSION);
 
 /* ------------------------------------------- ⑤ PyInstaller 打包 */
 console.log('\n⑤ PyInstaller 打包 …');
+const PY = pickPython();
+const info = describePython(PY);
+if (!info) {
+  console.error('❌ 找不到可用的 Python：' + PY);
+  process.exit(1);
+}
+console.log('   解释器：Python ' + info.ver + ' / ' + info.bits
+  + '（' + PY + '）');
+if (!info.ok) {
+  console.warn('\n   ⚠⚠ 这个 Python 打出来的 exe **跑不了 Windows 7** ⚠⚠');
+  console.warn('   Python 3.9+ 依赖 Windows 10 才有的 api-ms-win-core-path，');
+  console.warn('   在 Win7 上 DLL 加载就会失败。要兼容 Win7 请按 README 的');
+  console.warn('   「打包 Windows 桌面版」章节准备 Python 3.8 32 位到 build/py38/。');
+  console.warn('   （继续打包，产物只支持 Windows 10 / 11）\n');
+} else {
+  console.log('   ✅ 版本 < 3.9，产物可兼容 Windows 7 / 8 / 10 / 11');
+}
+
 const sep = ';';   // Windows 下 --add-data 用分号
 const args = [
   '-m', 'PyInstaller',
@@ -124,7 +176,7 @@ const args = [
   '--add-data', PAK + sep + '.',
   path.join(EXE_DIR, 'launcher.py')
 ];
-run(process.env.PYTHON || 'python', args);
+run(PY, args);
 
 const exe = path.join(DIST, 'Mmake.exe');
 if (fs.existsSync(exe)) {
@@ -132,6 +184,12 @@ if (fs.existsSync(exe)) {
   console.log('\n✅ 打包完成：dist/Mmake.exe（' + mb + ' MB）');
   console.log('   双击即可运行：解密内置资源 → 用 Edge/Chrome 打开');
   console.log('   资源已加密，用 7-Zip 打开 exe 只能看到乱码');
+  console.log('\n⑥ 兼容性自检（看 PE 头判断最低能跑在哪个 Windows）');
+  try {
+    run(PY, [path.join(ROOT, 'tools', 'pe-info.py'), exe]);
+  } catch (e) {
+    console.warn('   ⚠ pe-info.py 自检失败：' + e.message);
+  }
 } else {
   console.error('\n❌ 未找到 dist/Mmake.exe，请检查上面的 PyInstaller 输出');
   process.exit(1);
