@@ -1,0 +1,26 @@
+# 依赖与构建产物
+node_modules/
+publish/
+dist/
+build/
+*.spec
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+npm-debug.log*
+tools/_*.js
+tools/shots/
+
+# 打包时生成的一次性资源密钥（每次 build-exe 都换，不入库）
+tools/exe/_buildkey.py
+_buildkey.py
+
+# 本地私有的参考资料（体积大，且多为第三方文档，不入库）
+参考资料/
+积木规范/
