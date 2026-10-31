@@ -30,6 +30,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 import traceback
 import webbrowser
 from functools import partial
@@ -87,9 +88,34 @@ def bundled_pak():
 
 
 def clear_web():
-    """换版本时清掉旧目录，避免残留上一次的文件"""
-    if os.path.isdir(WEB_DIR):
+    """换版本时清掉旧目录，避免残留上一次的文件
+
+    Windows 上如果浏览器正开着释放出来的页面，个别文件会被占用、
+    删不掉（rmtree 会静默跳过）。这里多试几次 —— 浏览器关掉页面的
+    一瞬间锁就没了，通常第二次就能删干净。
+    """
+    for attempt in range(3):
+        if not os.path.isdir(WEB_DIR):
+            return
         shutil.rmtree(WEB_DIR, ignore_errors=True)
+        if not os.path.isdir(WEB_DIR):
+            return
+        time.sleep(0.12 * (attempt + 1))
+    log("⚠ 旧网页目录没删干净（可能有浏览器正开着），将覆盖写入")
+
+
+def _write_file(target, data, attempts=3):
+    """写单个文件；被占用时重试几次（浏览器可能正开着这个文件）"""
+    last = None
+    for i in range(attempts):
+        try:
+            with open(target, "wb") as f:
+                f.write(data)
+            return
+        except OSError as e:      # PermissionError 是它的子类
+            last = e
+            time.sleep(0.15 * (i + 1))
+    raise RuntimeError("写入失败：%s\n%s" % (target, last))
 
 
 def extract_web():
@@ -116,7 +142,7 @@ def extract_web():
     log("解密成功：%d 个文件，数据区 %d 字节" % (len(files), len(data)))
 
     clear_web()
-    n = pakcrypto.extract_to(files, data, WEB_DIR)
+    n = pakcrypto.extract_to(files, data, WEB_DIR, writer=_write_file)
     with open(PAKID_PATH, "w", encoding="utf-8") as f:
         f.write(fingerprint)
     log("已释放 %d 个文件到：%s" % (n, WEB_DIR))

@@ -82,13 +82,21 @@ def decrypt_pak(pak_path):
     return manifest["files"], data
 
 
-def extract_to(files, data, dest):
-    """按清单把文件写到 dest 下"""
+def extract_to(files, data, dest, writer=None):
+    """按清单把文件写到 dest 下
+
+    writer：可选的写文件函数 (路径, 字节)，启动器用它加上"被占用就重试"
+            的逻辑（浏览器开着页面时个别文件会短暂锁住）。
+    """
     os.makedirs(dest, exist_ok=True)
     for e in files:
         rel = e["p"].replace("\\", "/")
         target = os.path.join(dest, *rel.split("/"))
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, "wb") as f:
-            f.write(data[e["o"]:e["o"] + e["l"]])
+        chunk = data[e["o"]:e["o"] + e["l"]]
+        if writer:
+            writer(target, chunk)
+        else:
+            with open(target, "wb") as f:
+                f.write(chunk)
     return len(files)
