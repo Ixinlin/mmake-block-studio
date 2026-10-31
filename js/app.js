@@ -1199,6 +1199,12 @@
       var addedMx = autoAddDevices();
       rebuildToolbox();
       refreshCode();
+      /* 第五十八轮：旧版把「刷新屏幕显示」存成了空的「屏幕显示」，
+         这里已经自动救回来了，给用户一句提示，免得以为积木自己变了 */
+      var fixed = ZKB.Project.lastRepair ? ZKB.Project.lastRepair() : 0;
+      if (fixed > 0) {
+        ZKB.log('已修复 ' + fixed + ' 个被旧版本存坏的「刷新屏幕显示」积木', 'log-ok');
+      }
       if (addedMx.length) {
         ZKB.log('已自动添加拓展设备：' + addedMx.join('、'), 'log-ok');
         ZKB.toast('已自动添加 ' + addedMx.length + ' 个拓展设备');

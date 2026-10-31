@@ -86,7 +86,15 @@ const CHILD = [
   "  res.hasWhile=types.indexOf('controls_whileUntil')>=0;",
   "  res.code=ZKB.genSim(ws);",
   "",
-  "  ZKB.state.light=80;",              // 光线强 → 循环不退出
+  "  /* 循环条件里的阈值不要写死：这个工程被学生改过（50 → 400），",
+  "     写死就会随着文件变化而误判。直接从积木里读出来。 */",
+  "  var thr=50;",
+  "  var cmp=ws.getAllBlocks(false).filter(function(b){return b.type==='logic_compare';})[0];",
+  "  if(cmp){var bb=cmp.getInputTargetBlock('B');",
+  "    if(bb&&bb.type==='math_number')thr=Number(bb.getFieldValue('NUM'));}",
+  "  res.thr=thr;",
+  "",
+  "  ZKB.state.light=thr+100;",          // 光线强 → !(光强<阈值) 成立 → 循环不退出
   "  const b0=beats;",
   "  ZKB.SimEngine.run(ws);",
   "  await sleep(700);",                // 真机不会卡；卡死的话这行永远等不到
@@ -94,7 +102,7 @@ const CHILD = [
   "    rgb:(ZKB.state.rgb.dots[0]||[]).join(','),",
   "    running:ZKB.SimEngine.isRunning()};",
   "",
-  "  ZKB.state.light=30;",              // 光线变暗 → 循环条件满足，应当退出
+  "  ZKB.state.light=Math.max(0,thr-100);",  // 光线变暗 → 循环条件满足，应当退出
   "  await sleep(700);",
   "  res.B={rgb:(ZKB.state.rgb.dots[0]||[]).join(','),",
   "    running:ZKB.SimEngine.isRunning()};",
@@ -302,13 +310,13 @@ const CHILD = [
       check('生成的仿真代码里 while 带 await',
         /while \([\s\S]*await /.test(r.code || ''), (r.code || '').slice(0, 160));
 
-      check('光线强（80）时循环持续运行，程序没走到后面的点灯',
+      check('光线强（阈值+100，阈值=' + r.thr + '）时循环持续运行，程序没走到后面的点灯',
         r.A && r.A.rgb === '0,0,0', r.A && r.A.rgb);
       check('★ 循环期间页面仍能响应（心跳定时器一直在跑）',
         r.A && r.A.beats >= 15, r.A && (r.A.beats + ' 次心跳/700ms'));
       check('循环期间 isRunning 为 true', r.A && r.A.running === true);
 
-      check('★ 光线变暗（30）后循环按条件退出，后面的点灯执行了',
+      check('★ 光线变暗（阈值-100）后循环按条件退出，后面的点灯执行了',
         r.B && r.B.rgb === '255,0,0', r.B && r.B.rgb);
       check('点「停止」后 isRunning 变 false', r.C && r.C.running === false);
       check('停止后页面依然响应', r.C && r.C.beats >= 5, r.C && r.C.beats);

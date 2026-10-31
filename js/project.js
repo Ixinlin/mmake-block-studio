@@ -523,11 +523,23 @@
     return m;
   }
 
+  /* 上一次 remapTypes 修好了几个「被旧版存坏的屏幕刷新」积木 */
+  var _lastRepair = 0;
+
+  function hasValueChild(el) {
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var c = el.childNodes[i];
+      if (c.nodeType === 1 && c.nodeName === 'value') return true;
+    }
+    return false;
+  }
+
   function remapTypes(xmlText) {
     var txt = remapMutations(String(xmlText || ''));
     var doc = parseXml(txt);
     /* 解析失败就退回纯文本替换，至少还能改类型 */
     if (!doc) {
+      _lastRepair = 0;
       return txt.replace(
         /<(block|shadow)\s+type="([^"]+)"/g,
         function (all, tag, type) {
@@ -538,11 +550,26 @@
 
     var els = doc.getElementsByTagName('*');
     var REV = revNames();
+    var repaired = 0;
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       var tag = el.nodeName;
       if (tag !== 'block' && tag !== 'shadow') continue;
       var t = el.getAttribute('type');
+
+      /* 第五十八轮：「屏幕刷新」抢救
+         旧版把 zk_oled_show 导出成 hunan_mpython_display_DispChar，
+         于是「刷新屏幕显示」被存成了一个没有任何输入口的「屏幕显示」块，
+         再打开就变成默认的「你好，掌控板 / X 0 / Y 0」。
+         判据：DispChar 连一个 value 口都没有 —— 正常的显示文字块不可能这样。
+         直接改回 zk_oled_show，学生打开工程就能看到原本的积木。 */
+      if ((t === 'hunan_mpython_display_DispChar' || t === 'zk_oled_text')
+        && !hasValueChild(el)) {
+        el.setAttribute('type', 'zk_oled_show');
+        t = 'zk_oled_show';
+        repaired++;
+      }
+
       var to = TYPE_ALIAS[t];
       /* 先用「原始官方类型」查逆向表翻输入名，再改类型。
          顺序不能反：改了类型就找不到对应的名字表了。 */
@@ -554,6 +581,7 @@
       normalizeFieldValues(el, to || t);
       alignInputNames(el, to || t);
     }
+    _lastRepair = repaired;
     return serDoc(doc);
   }
 
@@ -652,11 +680,68 @@
   };
 
   /* 把某个积木上的 value / statement 口名对齐，并删掉对不上的 */
+  /* ============================================================
+   * 第五十八轮：带 mutation 的积木，口名要以 mutation 为准
+   *
+   * 【踩坑】knownInputs() 是「新建一个默认块、看它有哪些口」。
+   *   但 controls_if 的默认块是没有「否则」分支的（else="0"），
+   *   于是 knownInputs('controls_if') 只有 IF0 / DO0 ——
+   *   alignInputNames() 的通用兜底一看「ELSE 不在列表里」，
+   *   就把整个 <statement name="ELSE"> 删掉了。
+   *   结果：所有写在「否则」分支里的积木，一打开工程就凭空消失。
+   *
+   *   典型现象（自动孵蛋箱）：
+   *     「加热元件 关闭」和「屏幕显示 关闭加热元件」两块打不开，
+   *     因为它们都在 if/else 的 else 分支里。
+   *
+   * 【怎么改】先看这个元素有没有 <mutation>；有就按 mutation 算真实口名。
+   *   认不出的 mutation 一律返回 SKIP（不删任何口），
+   *   宁可多留一个口让 Blockly 自己忽略，也不能删掉学生的积木。
+   * ============================================================ */
+  var MUTATION_SKIP = 'SKIP';
+
+  function mutationInputs(el) {
+    var mut = null;
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var c = el.childNodes[i];
+      if (c.nodeType === 1 && c.nodeName === 'mutation') { mut = c; break; }
+    }
+    if (!mut) return null;                       /* 没有 mutation，走默认逻辑 */
+
+    var type = el.getAttribute('type');
+    var n, out = [];
+
+    /* if / else if / else —— mutation 形如 elseif="2" else="1"
+       （else 有的写法是 "true"，两种都得认，否则又是一次丢分支） */
+    if (type === 'controls_if') {
+      var elseif = parseInt(mut.getAttribute('elseif') || '0', 10);
+      if (isNaN(elseif) || elseif < 0) elseif = 0;
+      for (n = 0; n <= elseif; n++) { out.push('IF' + n); out.push('DO' + n); }
+      var els = String(mut.getAttribute('else') || '0').toLowerCase();
+      if (els === '1' || els === 'true' || els === 'yes') out.push('ELSE');
+      return out;
+    }
+
+    /* 文本拼接 / 列表构造 —— mutation 形如 items="3" */
+    if (type === 'text_join' || type === 'lists_create_with') {
+      var items = parseInt(mut.getAttribute('items') || '2', 10);
+      if (isNaN(items) || items < 1) items = 2;
+      for (n = 0; n < items; n++) out.push('ADD' + n);
+      return out;
+    }
+
+    /* 其它 mutation（自定义函数、动态口……）口名算不准，
+       一律不删，交给 Blockly 自己处理 */
+    return MUTATION_SKIP;
+  }
+
   function alignInputNames(el, type) {
     var fix = INPUT_NAME_FIX[type] || null;
 
-    /* 本积木真实拥有的口名（value 口 + statement 口） */
-    var known = knownInputs(type);
+    /* 本积木真实拥有的口名（value 口 + statement 口）
+       带 mutation 的积木以 mutation 为准，见上面的说明 */
+    var mutNames = mutationInputs(el);
+    var known = mutNames === MUTATION_SKIP ? null : (mutNames || knownInputs(type));
 
     for (var j = el.childNodes.length - 1; j >= 0; j--) {
       var c = el.childNodes[j];
@@ -849,13 +934,17 @@
        让保存出的 mxml 在 mPython IDE 里不出现未知块。
        · zk_print → hunan_input（官方「输入框」积木，输入口名同样是 text，
          在 mPython 里会弹出输入框；本项目的「打印」在真机上也常配合 input 用）
-       · zk_oled_show → hunan_mpython_display_DispChar
-         官方没有独立的「刷新屏幕」积木 —— DispChar 的 Python 生成器
-         会自动带上 oled.show()，语义等价。
-       · zk_gps_ready 官方确无对应物（判断是否已定位），只能保留。 */
+       · zk_gps_ready 官方确无对应物（判断是否已定位），只能保留。
+
+       第五十八轮修正：zk_oled_show（屏幕刷新）原来映射成
+       hunan_mpython_display_DispChar，那是「显示文字」积木 ——
+       保存时把「刷新屏幕」丢成了空文字块，再打开就变成
+       「屏幕显示（你好，掌控板）X 0 Y 0」，学生以为积木被改坏了。
+       官方其实有独立的刷新积木 mpython_display_Show（官方示例里随处可见，
+       是个空块），改成它才能 1:1 往返。 */
     'zk_print': { type: 'hunan_input', v: { V: 'text' } },
     'zk_gps_ready': { type: 'zk_gps_ready' },
-    'zk_oled_show': { type: 'hunan_mpython_display_DispChar' },
+    'zk_oled_show': { type: 'mpython_display_Show' },
     'zk_servo': { type: 'hunan_LeDong_servo', v: { A: 'servo_angle' } },
     'zk_music_stop': { type: 'hunan_microbit_music_stop' },
 
@@ -1030,6 +1119,8 @@
     prettyXml: prettyXml,
     toMpythonTypes: toMpythonTypes,
     unmappedTypes: unmappedTypes,
+    /* 上一次 remapTypes 修好了几个「被旧版存坏的屏幕刷新」积木 */
+    lastRepair: function () { return _lastRepair; },
     isBidirectional: isBidirectional,
     EXPORT_MAP: EXPORT_MAP,
     REVERSE_MAP: REVERSE_MAP,
