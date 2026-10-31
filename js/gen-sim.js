@@ -14,11 +14,63 @@
     return JS.valueToCode(block, name, NONE) || (fallback === undefined ? 'null' : fallback);
   }
 
-  /* ---------- 循环 / 等待：异步不卡死 ---------- */
+  /* ---------- 循环 / 等待：异步不卡死 ----------
+   * 第五十七轮（关键修复）：
+   *   这里原来只重写了 controls_forever，「如果/直到重复执行」
+   *   （controls_whileUntil）和「重复 n 次 / for 循环」全都落到 Blockly
+   *   内置的**同步**生成器上，生成的是「没有 await 的 while / for」。
+   *   这些代码跑在 AsyncFunction 里，一旦进入循环就再也不会让出事件循环，
+   *   浏览器连重绘和按钮点击都做不了 —— 页面直接卡死。
+   *
+   *   典型触发：光控灯
+   *       while (!(读光线强度 < 50)) {
+   *          在屏幕显示 环境光强度值：(读光线强度)   ← 循环体里没有任何延时
+   *       }
+   *   真机上位循环里还有 I2C 读屏，跑得慢；仿真里纯 JS 能跑到上百万次/秒，
+   *   结果就是"点了运行马上未响应"。
+   *
+   *   修复原则：
+   *     · 每一轮迭代都必须有一次 await（否则事件循环被占死）；
+   *     · 「重复执行 / 如果重复执行」用 S.tick() 控速，避免刷屏空转；
+   *     · 「重复 n 次 / for」保持原有速度，只用 S.loopPoint() 做时间切片：
+   *       循环跑得快时它几乎零开销，连续占用主线程久了才真正让出一次；
+   *     · 用户点「停止」时立即中断整个程序，而不是卡到循环条件变假为止。
+   */
   F['controls_forever'] = function (block) {
     var branch = JS.statementToCode(block, 'SUBSTACK') || '';
-    return 'while (S.running()) {\n' + branch + '  await S.tick();\n}\n';
+    /* tick 放在循环体最前面：这样循环体里写 continue 也不会跳过节流 */
+    return 'while (S.running()) {\n  await S.tick();\n' + branch + '}\n';
   };
+
+  F['controls_whileUntil'] = function (block) {
+    var until = block.getFieldValue('MODE') === 'UNTIL';
+    var cond = JS.valueToCode(block, 'BOOL',
+      until ? JS.ORDER_LOGICAL_NOT : NONE) || 'false';
+    if (until) cond = '!' + cond;
+    var branch = JS.statementToCode(block, 'DO') || '';
+    if (JS.addLoopTrap) branch = JS.addLoopTrap(branch, block) || '';
+    return 'while (' + cond + ') {\n' +
+      '  if (!S.running()) return;\n' +      // 停止后立刻结束整个程序
+      '  await S.tick();\n' +                // 每轮都让出主线程 + 控速
+      branch + '}\n';
+  };
+  /* 有界循环（重复 n 次 / for / forEach）：包一层，在循环体开头插一次
+     S.loopPoint()。不改变循环本身的语义和变数命名——先让 Blockly 内置
+     生成器原样生成，再把语句插进去，比手写一遍更不容易出错。 */
+  ['controls_repeat_ext', 'controls_repeat', 'controls_for', 'controls_forEach']
+    .forEach(function (type) {
+      var inner = F[type];
+      if (!inner) { console.warn('[gen-sim] 未找到内置生成器：' + type); return; }
+      /* 注意：Blockly 10 的生成器函数签名是 (block, generator)，
+         漏传第二个参数内置实现里会报 valueToCode of undefined */
+      F[type] = function (block, generator) {
+        var code = inner(block, generator || JS) || '';
+        var i = code.indexOf('{\n');          // 循环体开头
+        if (i < 0) return code;
+        return code.slice(0, i + 2) + '  await S.loopPoint();\n' + code.slice(i + 2);
+      };
+    });
+
   F['zk_wait_sec'] = function (b) {
     return 'await S.sleep((' + v(b, 'SEC', '1') + ') * 1000);\n';
   };

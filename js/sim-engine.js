@@ -389,6 +389,19 @@
   var LOOP_PACE = 100;   // 循环每次迭代的最小时长（ms），防止刷屏与空转
   var lastBeat = 0;
 
+  /* 第五十七轮：循环时间切片
+     「重复 n 次 / for」这类有界循环不控速（否则重复 10 次要跑 1 秒），
+     但如果循环很长（重复 100 万次），一口气跑完同样会把主线程占死。
+     做法：循环每轮调一次 loopPoint，只有连续占用主线程超过 LOOP_SLICE
+     毫秒时才真正 setTimeout 让出一次；跑得快的循环几乎零开销。 */
+  var LOOP_SLICE = 40;
+  var sliceBeat = 0;
+
+  /* 用户点「停止」时用来中断正在跑的循环：抛一个哨兵对象，
+     各处的 catch 认得它就静默返回，不当成"程序错误"弹日志。 */
+  var ABORT = { __mmakeAbort: true };
+  function isAbort(e) { return !!(e && e.__mmakeAbort); }
+
   /* ============================================================
    * 天气服务（ZKB.Weather）—— 第二十二轮扩展
    *   联网：Open-Meteo 免费接口（无需密钥、支持跨域）
@@ -718,12 +731,33 @@
           })();
         });
       },
+      /* 循环里的「让出点」：有界循环每轮调一次
+         · 已停止 → 抛中止信号，直接结束整个程序（不用等循环条件变假）
+         · 连续占用主线程超过 LOOP_SLICE ms → 真正让出一次，让浏览器重绘
+         · 否则返回 null，await 一个 null 只多一个微任务，开销可忽略 */
+      loopPoint: function () {
+        if (!running) return Promise.reject(ABORT);
+        var now = Date.now();
+        if (now - sliceBeat < LOOP_SLICE) return null;
+        sliceBeat = now;
+        return new Promise(function (res) { setTimeout(res, 0); });
+      },
       task: function (fn) {
         tasks++;
-        Promise.resolve().then(fn).catch(function (e) { log('运行错误：' + e.message, 'log-err'); })
-          .then(function () { tasks = Math.max(0, tasks - 1); });
+        Promise.resolve().then(fn).catch(function (e) {
+          if (isAbort(e)) return;                 // 用户主动停止，不算错误
+          log('运行错误：' + e.message, 'log-err');
+        }).then(function () { tasks = Math.max(0, tasks - 1); });
       },
-      on: function (evt, fn) { ZKB.bus.on(evt, function () { if (running) Promise.resolve().then(fn).catch(function (e) { log('事件执行错误：' + e.message, 'log-err'); }); }); },
+      on: function (evt, fn) {
+        ZKB.bus.on(evt, function () {
+          if (!running) return;
+          Promise.resolve().then(fn).catch(function (e) {
+            if (isAbort(e)) return;
+            log('事件执行错误：' + e.message, 'log-err');
+          });
+        });
+      },
       reset: function () {
         oled.init();
         st.rgb.dots = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -2221,6 +2255,7 @@
     running = true;
     startedAt = Date.now();
     lastBeat = 0;
+    sliceBeat = Date.now();
     buildRuntime();
     // 复位执行器
     st.devices.car.l = st.devices.car.r = 0; st.devices.motor.vel = 0;
@@ -2272,6 +2307,7 @@
       var AsyncFunction = Object.getPrototypeOf(async function () { }).constructor;
       var fn = new AsyncFunction('S', code);
       Promise.resolve(fn(S)).catch(function (e) {
+        if (isAbort(e)) return;              // 用户主动停止，不算错误
         log('程序错误：' + e.message + '（行：' + (e.lineNumber || '?') + '）', 'log-err');
         if (running) { running = false; if (onHalt) onHalt(); }
       });
