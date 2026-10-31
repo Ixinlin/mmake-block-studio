@@ -534,6 +534,50 @@
     return false;
   }
 
+  function hasFieldChild(el, name) {
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var c = el.childNodes[i];
+      if (c.nodeType === 1 && c.nodeName === 'field' && c.getAttribute('name') === name) return true;
+    }
+    return false;
+  }
+
+  function hasValueChildNamed(el, name) {
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var c = el.childNodes[i];
+      if (c.nodeType === 1 && c.nodeName === 'value' && c.getAttribute('name') === name) return true;
+    }
+    return false;
+  }
+
+  /* ============================================================
+   * 第五十九轮：一个官方类型，对应本项目的两种积木
+   *
+   * 【踩坑】mPython 官方有几个积木「身兼两职」，靠参数区分；
+   *   而 TYPE_ALIAS 一张表只能映到一个，于是导进来就全变成其中一种。
+   *
+   *   典型（用户报障）：hunan_mpython_dh11_hum_tem
+   *     · 不带 hum_tem 字段 → 「温湿度传感器：测量一次」（语句）
+   *     · 带 hum_tem=t/h   → 「温湿度传感器的 温度（℃）/ 湿度（%）」（取值）
+   *   以前一律映成「测量一次」，于是取值块打开就变成了语句块，
+   *   学生以为积木被换掉了。
+   *
+   *   同类还有彩灯：hunan_mpython_set_rgb_list_number
+   *     · 有 R/G/B 三个数值口 → 「彩灯 0 红 .. 绿 .. 蓝 ..」
+   *     · 只有字段 N       → 「设置彩灯 0 为 [取色器]」
+   *   以前一律映成取色器版，R/G/B 三个数被当多余口删掉、颜色回退到默认红。
+   *
+   *   这里按「元素实际带了什么」来分流，比查表准。
+   * ============================================================ */
+  var SPLIT_TYPES = {
+    'hunan_mpython_dh11_hum_tem': function (el) {
+      return hasFieldChild(el, 'hum_tem') ? 'zk_dht_val' : 'zk_dht_measure';
+    },
+    'hunan_mpython_set_rgb_list_number': function (el) {
+      return hasValueChildNamed(el, 'R') ? 'zk_rgb_rgb' : 'zk_rgb_one';
+    }
+  };
+
   function remapTypes(xmlText) {
     var txt = remapMutations(String(xmlText || ''));
     var doc = parseXml(txt);
@@ -571,6 +615,10 @@
       }
 
       var to = TYPE_ALIAS[t];
+      /* 第五十九轮：一个官方类型对应两种本项目积木时，按元素实际内容分流
+         （温湿度传感器的「测量一次 / 取值」、彩灯的「取色器 / RGB 三数值」） */
+      var split = SPLIT_TYPES[t];
+      if (split) to = split(el);
       /* 先用「原始官方类型」查逆向表翻输入名，再改类型。
          顺序不能反：改了类型就找不到对应的名字表了。 */
       var r = REV[t] || REV[to];
@@ -986,6 +1034,52 @@
   })();
 
   /* ------------------------------------------------------------
+   * 第五十九轮：导出钩子 —— 改类型/改名字表达不了的转换
+   *
+   * 【要解决什么】
+   *   本项目「设置彩灯 0 为 [取色器]」用的是一个十六进制颜色字段，
+   *   而官方 hunan_mpython_set_rgb_list_number 只有 R / G / B 三个数值口。
+   *   只改类型不改内容的话，颜色会整个丢掉 ——
+   *   官方 IDE 打开是黑的，我们自己再打开也变黑（回到默认红）。
+   *
+   * 【怎么做】
+   *   导出时把 COLOR 拆成 R/G/B 三个 <value> + math_number 影子块，
+   *   已经存在的口不动（不覆盖学生自己填的数）。
+   * ------------------------------------------------------------ */
+  var EXPORT_HOOKS = {
+    zk_rgb_one: function (el, doc) {
+      var hex = '';
+      for (var i = 0; i < el.childNodes.length; i++) {
+        var c = el.childNodes[i];
+        if (c.nodeType === 1 && c.nodeName === 'field' && c.getAttribute('name') === 'COLOR') {
+          hex = String(c.textContent || '').trim();
+        }
+      }
+      var m = /^#?([0-9a-f]{6})$/i.exec(hex);
+      if (!m) return;
+      var x = parseInt(m[1], 16);
+      var rgb = [(x >> 16) & 255, (x >> 8) & 255, x & 255];
+
+      ['R', 'G', 'B'].forEach(function (name, k) {
+        for (var j = 0; j < el.childNodes.length; j++) {   /* 已有该口就不动 */
+          var n = el.childNodes[j];
+          if (n.nodeType === 1 && n.nodeName === 'value' && n.getAttribute('name') === name) return;
+        }
+        var v = doc.createElement('value');
+        v.setAttribute('name', name);
+        var sh = doc.createElement('shadow');
+        sh.setAttribute('type', 'math_number');
+        var fd = doc.createElement('field');
+        fd.setAttribute('name', 'NUM');
+        fd.textContent = String(rgb[k]);
+        sh.appendChild(fd);
+        v.appendChild(sh);
+        el.appendChild(v);
+      });
+    }
+  };
+
+  /* ------------------------------------------------------------
    * 把 XML 文本按 EXPORT_MAP 改写成官方类型
    *
    * 用 DOM 逐块处理：只改当前 block 的 type 以及它**直属**的
@@ -1052,6 +1146,12 @@
           if (node) node.parentNode.removeChild(node);
         });
       });
+      /* 第五十九轮：有些积木光靠「改类型 + 改名字」表达不了，
+         需要用钩子补节点（典型：彩灯取色器 → 官方 R/G/B 三个数值口） */
+      var hook = EXPORT_HOOKS[t];
+      if (hook) {
+        try { hook(it.el, doc); } catch (e) { /* 钩子出问题不拖垮整份导出 */ }
+      }
     });
 
     stats.keptTypes = Object.keys(keptTypes);
