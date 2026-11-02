@@ -7,7 +7,7 @@
 
 > 纯前端、单页、免安装；数据保存在浏览器本地，不上传服务器。
 
-**在线体验：<https://qunpq5.kicp.fun>**　|　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
+**在线体验：<https://z1kis3.kicp.fun>**　|　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
 
 ---
 
@@ -31,7 +31,7 @@
 
 ### 1. 在线版（推荐给课堂）
 
-浏览器打开 <https://qunpq5.kicp.fun>，
+浏览器打开 <https://z1kis3.kicp.fun>，
 **必须用 Edge 或 Chrome**（上传真机依赖 WebSerial）。
 
 ### 2. Windows 桌面版

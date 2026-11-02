@@ -2411,6 +2411,9 @@
   function run(workspace) {
     st = ZKB.state;
     ensureDevices(workspace);
+    /* 第六十一轮：点「运行」时先把素材库试听 / 上一轮残留的音乐停掉，
+       否则两首会叠着响，学生会以为程序里播错了曲子。 */
+    if (ZKB.MusicLib && ZKB.MusicLib.stop) { try { ZKB.MusicLib.stop(); } catch (e) { } }
     ZKB.bus.clear();
     running = true;
     startedAt = Date.now();
@@ -2499,6 +2502,16 @@
     if (!running) return;
     running = false;
     audio.stop();
+    /* 第六十一轮：停止按钮要能真正静音。
+       以前只停了 WebAudio 的方波（audio.stop），素材库的「播放音乐」走的是
+       MusicLib（上传音频用 <audio>、内置曲目用 oscillator 排程），
+       点停止后音乐还在响 —— 现在一并停掉。 */
+    if (ZKB.MusicLib && ZKB.MusicLib.stop) {
+      try { ZKB.MusicLib.stop(); } catch (e) { }
+    }
+    if (ZKB.Speech && ZKB.Speech.stop) {
+      try { ZKB.Speech.stop(); } catch (e) { }
+    }
     // 停车 / 停转
     if (st) {
       st.devices.car.l = st.devices.car.r = 0;

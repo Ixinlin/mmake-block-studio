@@ -79,7 +79,8 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake-source.png'), path.join(OUT, 'docs/log
 copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake.png'));
 /* 真实浏览器校验（可选，需要 npx playwright install chromium） */
 ['browser-check-r50.js', 'browser-check-r52.js', 'browser-check-r57.js',
-  'browser-check-r58.js', 'browser-check-r59.js', 'browser-check-r60.js'].forEach(function (f) {
+  'browser-check-r58.js', 'browser-check-r59.js', 'browser-check-r60.js',
+  'browser-check-r61.js'].forEach(function (f) {
   const src = path.join(ROOT, 'tools', f);
   if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'tools', f));
 });

@@ -260,7 +260,10 @@
   var WIDE_DEVICES = {
     car: 1, rgbStrip: 1, traceCar: 1, remote: 1, weather: 1, camera: 1,
     ledModule: 1, relay: 1, pir: 1, fan: 1, angle: 1,
-    tracker: 1, powerMeter: 1, gravity: 1
+    tracker: 1, powerMeter: 1, gravity: 1,
+    /* 第六十一轮：MQTT 有几个输入框 + 两个通道按钮，窄卡片挤成一列很难看；
+       画笔要放色块 + 粗细读数，也给它两格宽。 */
+    mqtt: 1, pen: 1
   };
   /* 这些卡片的控件区自带「设备仿真画面」（灯珠 / 雷达 / 表盘 / 探针…），
      已经能说明这是什么设备，不必再并排一个 64/88px 的静态图标。
@@ -515,17 +518,31 @@
           '<div class="val" id="v-ntp-time" style="font-size:13px">— —</div>' +
           '<div class="chip-row"><span class="chip-btn" id="ntp-test">模拟对时成功</span></div>';
       case 'mqtt':
-        return '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
-          '<div class="val" id="v-mqtt-cid" style="font-size:10px;color:#9aa3af">客户端：—</div>' +
-          '<div style="font-size:10px;color:#9aa3af;margin-top:3px">主题 <input type="text" id="mqtt-topic" value="/classroom/light" style="width:130px;font-size:11px;padding:2px 4px"></div>' +
-          '<div style="font-size:10px;color:#9aa3af;margin-top:3px">消息 <input type="text" id="mqtt-msg" value="on" style="width:130px;font-size:11px;padding:2px 4px"></div>' +
-          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发消息</span></div>' +
-          /* 第六十轮：真实服务器（WebSocket）通道 */
-          '<div style="font-size:10px;color:#9aa3af;margin-top:5px">真实服务器（可留空）</div>' +
-          '<input type="text" id="mqtt-ws" placeholder="ws://broker.emqx.io:8083/mqtt" ' +
-          'style="width:100%;font-size:11px;padding:2px 4px">' +
-          '<div class="chip-row"><span class="chip-btn" id="mqtt-real">连接真实服务器</span>' +
-          '<span class="chip-btn" id="mqtt-virtual">仅用虚拟通道</span></div>';
+        /* 第六十一轮：MQTT 改成两格宽卡片后，内容按两列排，
+           不再一根一根往下堆（否则卡片比屏幕还高，下面几行要滚动才看得到）。 */
+        return '<div class="mqtt-grid">' +
+          '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
+          '<div class="val" id="v-mqtt-cid">客户端：—</div>' +
+          '</div>' +
+          '<div class="mqtt-grid">' +
+          '<label class="mqtt-field">主题<input type="text" id="mqtt-topic" value="/classroom/light"></label>' +
+          '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
+          '</div>' +
+          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发消息</span>' +
+          '<span class="chip-btn" id="mqtt-real">连接真实服务器</span>' +
+          '<span class="chip-btn" id="mqtt-virtual">仅虚拟通道</span></div>' +
+          '<label class="mqtt-field wide">真实服务器（可留空）' +
+          '<input type="text" id="mqtt-ws" placeholder="ws://broker.emqx.io:8083/mqtt"></label>';
+      /* 第六十一轮：画笔卡片 —— 实时显示「颜色 / 粗细 / 落笔状态」 */
+      case 'pen':
+        return '<div class="pen-state">' +
+          '<span class="pen-swatch" id="v-pen-swatch" title="当前笔色"></span>' +
+          '<div class="pen-readouts">' +
+          '<div class="val">颜色 <b id="v-pen-hex">#0000ff</b></div>' +
+          '<div class="val">粗细 <b id="v-pen-size">1</b> px　状态 <b id="v-pen-down">抬笔</b></div>' +
+          '<div class="pen-holder" id="v-pen-holder">跟随：—</div>' +
+          '</div></div>' +
+          '<div class="chip-row"><span class="chip-btn" id="pen-clear">全部擦除</span></div>';
       case 'ble':
         return '<div class="val">蓝牙：<b id="v-ble">未开启</b></div>' +
           '<div class="val" id="v-ble-name" style="font-size:10px;color:#9aa3af">运行「开启蓝牙键盘」积木后出现</div>' +
@@ -2385,6 +2402,15 @@
         });
       });
     }
+    /* 第六十一轮：画笔卡片 —— 一键清掉舞台笔迹 */
+    if (base === 'pen') {
+      var pc = card.querySelector('#pen-clear');
+      if (pc) pc.addEventListener('click', function () {
+        if (ZKB.Stage && ZKB.Stage.penClear) ZKB.Stage.penClear();
+        if (ZKB.toast) ZKB.toast('已擦除舞台笔迹');
+        refreshPenCard();
+      });
+    }
     if (base === 'weather') bindWeather(card);
     /* ---------- 第二十九轮：八年级新增硬件的交互 ---------- */
     if (base === 'magnetic') {
@@ -2783,6 +2809,27 @@
     requestAnimationFrame(visualLoop);
   }
 
+  /* 第六十一轮：把画笔的实时状态刷到卡片上
+     （颜色色块 + hex、粗细、落笔/抬笔、跟随的元素名） */
+  function refreshPenCard() {
+    var card = document.getElementById('card-pen');
+    if (!card || !ZKB.Stage || !ZKB.Stage.penInfo) return;
+    var info;
+    try { info = ZKB.Stage.penInfo(); } catch (e) { return; }
+    var set = function (id, txt) {
+      var el = card.querySelector('#' + id);
+      if (el) el.textContent = txt;
+    };
+    var sw = card.querySelector('#v-pen-swatch');
+    if (sw) sw.style.background = info.hex;
+    set('v-pen-hex', info.hex);
+    set('v-pen-size', info.size);
+    set('v-pen-down', info.down ? '落笔中' : '抬笔');
+    var downEl = card.querySelector('#v-pen-down');
+    if (downEl) downEl.style.color = info.down ? '#e0483e' : '';
+    set('v-pen-holder', '跟随：' + (info.holder || '—（运行时会自动放置画笔）'));
+  }
+
   function refreshNetUI() {
     var n = state.net;
     var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
@@ -2801,6 +2848,8 @@
       : '未连接');
     set('v-mqtt-cid', '客户端：' + (n.mqtt.clientId || '—') +
       (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '（真实通道）' : '（虚拟通道）'));
+    /* 第六十一轮：画笔状态（颜色 / 粗细 / 落笔） */
+    refreshPenCard();
     /* 第六十轮：蓝牙状态 */
     set('v-ble', n.ble.on ? (n.ble.connected ? '已连接' : '已开启 · 等待连接') : '未开启');
     set('v-ble-name', n.ble.name ? ('蓝牙名称：' + n.ble.name) : '运行「开启蓝牙键盘」积木后出现');

@@ -2790,12 +2790,13 @@
       ',' + Math.round((b + m) * 255) + ',' + a.toFixed(2) + ')';
   }
 
-  /* 画笔宿主元素：画笔元素 > 当前选中元素 > 自动放一支画笔 */
-  function penHolderUid() {
+  /* 画笔宿主元素：画笔元素 > 当前选中元素 > 自动放一支画笔
+     noCreate=true 时只查询、不新建（卡片刷新每帧都调，不能有副作用） */
+  function penHolderUid(noCreate) {
     var pen = items.filter(function (i) { return i.k === 'pen'; })[0];
     if (pen) return pen.uid;
     if (selUid && findItem(selUid)) return selUid;
-    if (LIB()['pen']) {
+    if (!noCreate && LIB()['pen']) {
       var it = addItem('pen', VW / 2, VH / 2, true);
       if (it) return it.uid;
     }
@@ -3190,6 +3191,27 @@
     penReset: penReset,
     penHolder: penHolderUid,
     penColorOf: function (uid) { return penRGBA(penState(uid || penHolderUid() || '')); },
+    /* 第六十一轮：画笔当前状态（给虚拟仿真的画笔卡片用）
+       —— 颜色（rgba + hex）、粗细、是否落笔、HSV 四个参数。 */
+    penInfo: function (uid) {
+      var id = uid || penHolderUid(true) || '';
+      var st = penState(id);
+      var rgba = penRGBA(st);
+      /* rgba → #rrggbb（取色器色块要用 hex） */
+      var m = /rgba?\((\d+),(\d+),(\d+)/.exec(rgba);
+      var hex = '#000000';
+      if (m) {
+        hex = '#' + [m[1], m[2], m[3]].map(function (n) {
+          var s = parseInt(n, 10).toString(16);
+          return s.length < 2 ? '0' + s : s;
+        }).join('');
+      }
+      return {
+        down: !!st.down, size: st.size, hex: hex, rgba: rgba,
+        color: st.h, saturation: st.s, brightness: st.b, transparency: st.t,
+        holder: id ? nameOf(id) : ''
+      };
+    },
     /* ---------- 第六十轮：舞台情景随工程文件保存 / 载入 ---------- */
     serialize: serialize,
     restore: restore,

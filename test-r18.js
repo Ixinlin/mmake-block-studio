@@ -210,8 +210,11 @@ server.listen(0, async () => {
   console.log('\n=== 2b. 宽卡片（大卡）设备 ===');
   /* 第二十三轮新增：AI 摄像头也改为两格大卡 */
   /* 第五十二轮：把「控件多、单列会被顶到 200px+ 高」的执行器也升为宽卡片 */
+  /* 第六十一轮：MQTT（三个输入框 + 两个通道按钮）与画笔（色块 + 三项读数）
+     也改成两格宽卡片 */
   const WIDE_EXPECTED = ['car', 'camera', 'rgbStrip', 'traceCar', 'remote', 'weather',
-    'ledModule', 'relay', 'pir', 'fan', 'angle', 'tracker', 'powerMeter', 'gravity'];
+    'ledModule', 'relay', 'pir', 'fan', 'angle', 'tracker', 'powerMeter', 'gravity',
+    'mqtt', 'pen'];
   SB.setDevices(ZKB.DEVICE_LIST.map(d => d.id));
   await new Promise(r => setTimeout(r, 300));
   const allCards = [...doc.querySelectorAll('#sim-devices .dev-card')];
