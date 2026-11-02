@@ -352,14 +352,19 @@
     'hunan_mpython_bluebit_ledong_speech_recognition_result': 'zk_speech2_result',
     'hunan_string_to_number': 'zk_str2num',
     /* ---------- 八年级物联网 / 引脚 / 数学 / 音乐补充 ---------- */
-    'hunan_mpython3_siot_receive_from': 'zk_when_mqtt',
+    /* 官方 TOPIC 是 field（自由文本），本项目 zk_when_mqtt 是值口，
+       类型不兼容 → 单独的 field_input 版帽子 */
+    'hunan_mpython3_siot_receive_from': 'zk_when_mqtt_topic',
     'hunan_mpython_siot_message': 'zk_mqtt_msg',
     'hunan_python_conn_read_analog': 'zk_pin_ain',
     'hunan_python_conn_read_digital': 'zk_pin_din',
     'hunan_python_conn_set_digital': 'zk_pin_dout',
     'hunan_mpython_conn_pin_get_analog': 'math_number',
     'hunan_mpython_conn_pin_get_digital': 'math_number',
-    'hunan_mpython_music_tone_tempo': 'zk_music_tempo',
+    /* 官方是「播放音符」：value musical_note（shadow 带 note/tempo 两个 field），
+       以前映成 zk_music_tempo（设置 BPM），音符与节拍全丢。
+       现映成 zk_note，并把 shadow 上的 field 提升为块级字段（见 SHADOW_LIFT） */
+    'hunan_mpython_music_tone_tempo': 'zk_note',
     'hunan_mpython_music_musical_note': 'math_number',
     'hunan_mpython_bluebit_ledong_speech_recognition_any': 'zk_speech2_result',
     'hunan_math_abs': 'math_single',     /* Blockly 内置：绝对值 */
@@ -371,8 +376,8 @@
     'hunan_seniverse_weather_custom_init': 'zk_weather',
     'hunan_mpython_get_seniverse_weather_info2': 'zk_weather',
     'china_city': 'text',
-    'hunan_input': 'zk_print',
-    'hunan_input_res': 'text',
+    'hunan_input': 'zk_ask',
+    'hunan_input_res': 'zk_answer',
     /* 拓展设备 */
     /* 第四十五轮：官方 bluebit_ultrasonic 是**值积木**（放在 value 口里），
        对应本项目的 zk_ultra（超声波测距）；
@@ -381,7 +386,9 @@
     'hunan_mpython_bluebit_ultrasonic_init': 'zk_ultra_init',
     'hunan_mpython_bluebit_get_color': 'zk_tracker_read',
     'hunan_mpython_dh11_hum_tem': 'zk_dht_measure',
-    'hunan_microbit_music_play_built_in': 'zk_music_play',
+    /* 官方是「播放内置乐曲」（melody / REPEAT_MODE），
+       本项目对应块是 zk_music_melody（内置旋律），不是素材库的 zk_music_play */
+    'hunan_microbit_music_play_built_in': 'zk_music_melody',
     'hunan_microbit_music_stop': 'zk_music_stop',
     'hunan_mpython_music_pitch': 'zk_music_tempo',
     /* 灯带 / 拓展板 */
@@ -398,13 +405,16 @@
        这里映射到专门为官方 mxml 准备的语句版积木。 */
     'hunan_mpython3_radio_recv_msg': 'zk_radio_msg_do',
     'hunan_mpython_radio_channel': 'zk_radio_group',
-    'hunan_mpython_radio_on_off': 'zk_radio_send',
+    'hunan_mpython_radio_on_off': 'zk_radio_on',
     'hunan_mpython_init_wifi': 'zk_wifi_connect',
     'hunan_mpython_wifi_isconnected': 'zk_wifi_ok',
     'hunan_mpython_siot_publish_to': 'zk_mqtt_pub',
     /* 同理：官方 MQTT 消息也是语句型 */
-    'hunan_mpython3_siot_receive_msg': 'zk_mqtt_msg_do',
-    'hunan_mpython_siot_init': 'zk_mqtt_connect',
+    /* 官方语义：主题收到「指定内容」的消息才执行（field TOPIC + value msg） */
+    'hunan_mpython3_siot_receive_msg': 'zk_when_mqtt_msg',
+    /* 官方 4 个参数口（CLIENT_ID / SERVER / IOT_USER / IOT_PWD），
+       与本项目 zk_siot_init 口名完全一致，零映射 */
+    'hunan_mpython_siot_init': 'zk_siot_init',
     'hunan_mpython_ntp_server': 'zk_ntp_sync',
     'hunan_mpython3_ntptime_settime': 'zk_ntp_sync',
     /* 点阵图片 */
@@ -433,11 +443,31 @@
     'hunan_mpython_init': 'zk_print',
     /* 物联网 */
     'hunan_mpython3_init_wifi': 'zk_wifi_connect',
-    'hunan_mpython_siot_connect': 'zk_mqtt_connect',
-    'hunan_mpython_siot_isconnected': 'zk_wifi_ok',
-    'hunan_mpython_siot_subscribe': 'zk_mqtt_msg_do',
+    'hunan_mpython_siot_connect': 'zk_mqtt_do_connect',
+    'hunan_mpython_siot_isconnected': 'zk_mqtt_ok',
+    /* 订阅主题（mutation items=1~3，口 ADD0/ADD1/ADD2） */
+    'hunan_mpython_siot_subscribe': 'zk_mqtt_sub',
     /* 等待直到（等价「重复执行直到」） */
-    'hunan_dengdaizhidao': 'controls_if'
+    /* 第六十轮：官方「等待直到」是语句块 + BOOL 值口，
+       以前映成 controls_if（口名 IF0，语义是判断）——
+       条件子积木被当多余口删掉，且每份联网示例都用到它（113 处）。 */
+    'hunan_dengdaizhidao': 'zk_wait_until',
+    /* ============ 第六十轮：educore 系列（掌控板 3.0 新积木） ============
+       第 8 课「巧用蓝牙做工具」用的是 educore_* 命名：
+         educore_ble_hid / educore_ble_hid_connected /
+         educore_ble_hid_keyboard_send / educore_oled_print /
+         educore_accelerometer_shake
+       以前一个都没收录，打开这类 mxml 时整块都是「未知积木」。 */
+    'educore_ble_hid': 'zk_ble_hid',
+    'educore_ble_hid_connected': 'zk_ble_connected',
+    'educore_ble_hid_keyboard_send': 'zk_ble_key',
+    'educore_oled_print': 'zk_print',
+    'educore_accelerometer_shake': 'zk_is_shake',
+    /* 循环：官方永远循环叫 controls_repeat_forever */
+    'controls_repeat_forever': 'controls_forever',
+    /* 3.0 的显示 / 传感器别名 */
+    'educore_oled_show': 'zk_oled_show',
+    'educore_oled_clear': 'zk_oled_clear'
   };
 
   /* 合并后的完整映射表：hunan_* 与 mpython_* 共用一张。
@@ -578,6 +608,112 @@
     }
   };
 
+  /* ============================================================
+   * 第六十轮：把 shadow 上的字段「提升」为块级字段
+   *
+   * 官方有几块积木把下拉框放在 value 里的 shadow 上：
+   *   hunan_mpython_music_tone_tempo
+   *     <value name="musical_note"><shadow type="…musical_note">
+   *       <field name="note">F5</field><field name="tempo">4</field></shadow></value>
+   *   hunan_python_conn_read_analog
+   *     <value name="allPin"><shadow type="…pin_get_analog">
+   *       <field name="pin">0</field></shadow></value>
+   *   hunan_mpython_bluebit_ATGM336H_init
+   *     <value name="tx">…<field name="uart_tx_pin">16</field>…</value>
+   *
+   * 而本项目的对应积木（zk_note / zk_pin_ain / zk_gps_init）用的是
+   * **块级 field**。只改名不改结构的话，这些值会跟着 value 一起被删掉
+   * —— 音符变成 C4、引脚变成默认值，学生看不出哪里错了。
+   *
+   * 这里在改完类型后，把 shadow 里的 field 提到块上，再删掉那个 value。
+   * 只有当 value 里**只有 shadow**（学生没自己接积木）时才提升，
+   * 接了真实积木的保持原样，交给后面的口名对齐去处理。
+   * ============================================================ */
+  var SHADOW_LIFT = {
+    hunan_mpython_music_tone_tempo: [
+      { v: 'musical_note', map: { note: 'NOTE', tempo: 'BEAT' } }
+    ],
+    hunan_python_conn_read_analog: [
+      { v: 'allPin', map: { pin: 'PIN' } }
+    ],
+    hunan_mpython_bluebit_ATGM336H_init: [
+      { v: 'tx', map: { uart_tx_pin: 'TX' } },
+      { v: 'rx', map: { uart_rx_pin: 'RX' } }
+    ]
+  };
+
+  /* ============================================================
+   * 第六十轮：官方「拼接文本」→ Blockly text_join 的结构转换
+   *
+   * 官方 hunan_text_join 固定两个值口 TEXT1 / TEXT2；
+   * Blockly 的 text_join 用的是 ADD0 / ADD1 + <mutation items="2">。
+   * 只改类型不改口名的话，两个 TEXT 口会被当「多余口」删掉，
+   * 界面上剩下一个**空的**拼接积木 —— 文字全丢，而且看不出来。
+   * （湘教版八年级 18 处用到它）
+   * ============================================================ */
+  var VALUE_RENAME = {
+    hunan_text_join: { TEXT1: 'ADD0', TEXT2: 'ADD1', TEXT3: 'ADD2' }
+  };
+
+  function fixTextJoin(el, fromType) {
+    var map = VALUE_RENAME[fromType];
+    if (!map) return;
+    var n = 0, i, c;
+    for (i = 0; i < el.childNodes.length; i++) {
+      c = el.childNodes[i];
+      if (c.nodeType !== 1 || c.nodeName !== 'value') continue;
+      var nm = c.getAttribute('name');
+      if (map[nm]) c.setAttribute('name', map[nm]);
+      n++;
+    }
+    /* mutation 必须是第一个子节点：Blockly 先建口再塞值 */
+    var doc = el.ownerDocument;
+    var mut = doc.createElement('mutation');
+    mut.setAttribute('items', String(Math.max(2, n)));
+    el.insertBefore(mut, el.firstChild);
+  }
+
+  function liftShadowFields(el, fromType) {
+    var rules = SHADOW_LIFT[fromType];
+    if (!rules) return;
+    var doc = el.ownerDocument;
+    rules.forEach(function (rule) {
+      var val = null, i, c;
+      /* ⚠ value 的口名可能已经被 renameChildren 改成本项目的口名
+         （EXPORT_MAP 里的 v 映射会反向生效，如 tx → TX），
+         所以「官方名」和「本项目名」都要认。 */
+      var names = [rule.v];
+      /* 提升后的目标字段名也要认（tx → TX 这种改名） */
+      Object.keys(rule.map).forEach(function (k) { names.push(rule.map[k]); });
+      for (i = 0; i < el.childNodes.length; i++) {
+        c = el.childNodes[i];
+        if (c.nodeType === 1 && c.nodeName === 'value' &&
+          names.indexOf(c.getAttribute('name')) >= 0) { val = c; break; }
+      }
+      if (!val) return;
+      /* value 里除 shadow 外还有真实积木 → 不提升，原样保留 */
+      var shadow = null, hasBlock = false;
+      for (i = 0; i < val.childNodes.length; i++) {
+        c = val.childNodes[i];
+        if (c.nodeType !== 1) continue;
+        if (c.nodeName === 'shadow') shadow = c;
+        if (c.nodeName === 'block') hasBlock = true;
+      }
+      if (!shadow || hasBlock) return;
+      for (i = 0; i < shadow.childNodes.length; i++) {
+        c = shadow.childNodes[i];
+        if (c.nodeType !== 1 || c.nodeName !== 'field') continue;
+        var to = rule.map[c.getAttribute('name')];
+        if (!to) continue;
+        var nf = doc.createElement('field');
+        nf.setAttribute('name', to);
+        nf.textContent = c.textContent;
+        el.appendChild(nf);
+      }
+      el.removeChild(val);
+    });
+  }
+
   function remapTypes(xmlText) {
     var txt = remapMutations(String(xmlText || ''));
     var doc = parseXml(txt);
@@ -623,7 +759,11 @@
          顺序不能反：改了类型就找不到对应的名字表了。 */
       var r = REV[t] || REV[to];
       if (r) renameChildren(el, r);
+      /* 第六十轮：官方多口积木的口名结构转换（拼接文本） */
+      fixTextJoin(el, t);
       if (to) el.setAttribute('type', to);
+      /* 第六十轮：shadow 字段提升（音符 / 模拟引脚 / GPS 串口引脚） */
+      liftShadowFields(el, t);
       /* 第四十五轮：字段值规范化 + 输入口名对齐
          （必须在改完类型之后，因为要按本项目类型来对齐口名） */
       normalizeFieldValues(el, to || t);
@@ -648,6 +788,16 @@
   var FIELD_VALUE_FIX = {
     /* 按键：A / B */
     BTN: { a: 'A', b: 'B', A: 'A', B: 'B' },
+    /* 第六十轮：加速度轴（官方全大写，且多一个 STRENGTH） */
+    AXIS: { X: 'x', Y: 'y', Z: 'z', STRENGTH: 'strength', x: 'x', y: 'y', z: 'z' },
+    /* 第六十轮：内置乐曲的循环方式（官方 PLAY_ONCE / LOOP_BACKGROUND） */
+    MODE: { PLAY_ONCE: 'once', LOOP_BACKGROUND: 'bgLoop', once: 'once', loop: 'loop',
+      bgOnce: 'bgOnce', bgLoop: 'bgLoop' },
+    /* 第六十轮：GPS 数据项（官方直接写 GNSS.xxx 表达式） */
+    K: {
+      'GNSS.longitude+GNSS.E_W': 'lon', 'GNSS.latitude+GNSS.N_S': 'lat',
+      'GNSS.longitude': 'lon', 'GNSS.latitude': 'lat'
+    },
     /* 按键动作：按下 / 松开 */
     ACTION: { pressed: 'PRESSED', released: 'RELEASED', up: 'PRESSED', down: 'RELEASED' },
     /* 触摸引脚：官方小写，本项目大写 */
@@ -713,16 +863,26 @@
 
   /* 官方口名 → 本项目口名（按积木类型区分） */
   var INPUT_NAME_FIX = {
+    /* 第六十轮：官方的「永远循环」语句槽叫 DO，本项目的 controls_forever
+       叫 SUBSTACK。不改名的话，整个循环体会被当「多余口」整段删掉 ——
+       湘教版八年级的示例几乎全在 hunan_loop 里，等于打开就剩一个空循环。 */
+    controls_forever: { DO: 'SUBSTACK', SUBSTACK: 'SUBSTACK' },
+    /* 同理：官方 if 的语句槽 DO0/ELSE 与 Blockly 内置一致，不用改；
+       但 eduCore 的显示块口名是 txt（已在 zk_print 里登记） */
     /* 舵机：官方 servo_angle → 本项目 A */
     zk_servo: { servo_angle: 'A', A: 'A', pwm_pin: null },
     /* 打印 / 输入框：官方 INPUT0 → 本项目 V */
-    zk_print: { INPUT0: 'V', text: 'V', V: 'V' },
+    zk_print: { INPUT0: 'V', text: 'V', V: 'V', txt: 'V' },
     /* 类型转换：官方 INPUT0 → 本项目 S（要转换的值） */
     zk_str2num: { INPUT0: 'S', S: 'S', text: 'S' }
   };
 
   /* 官方字段名 → 本项目字段名（按积木类型区分） */
   var FIELD_NAME_FIX = {
+    /* 第六十轮：官方「显示在第 N 行」的 shadow（hunan_mpython_4_lines）
+       映射成 math_number 后，字段名要从 line 改成 NUM，否则行号丢失、
+       整块变成空数字，屏幕显示永远停在第 1 行。 */
+    math_number: { line: 'NUM', NUM: 'NUM' },
     /* 类型转换：官方 TYPE0（转成什么类型）→ 本项目 TYPE */
     zk_str2num: { TYPE0: 'TYPE', TYPE: 'TYPE' }
   };
@@ -969,7 +1129,7 @@
     /* ---------- 板载传感器 ---------- */
     'zk_light': { type: 'hunan_mpython_read_light' },
     'zk_sound': { type: 'hunan_mpython_read_sound' },
-    'zk_accel': { type: 'hunan_mpython_accelerometer_get' },
+    'zk_accel': { type: 'hunan_mpython_accelerometer_get', f: { AXIS: 'axis' } },
     'zk_time_now': { type: 'hunan_mpython_time_localtime' },
     'zk_time_tick': { type: 'hunan_mpython_time_ticks' },
 
@@ -1002,7 +1162,30 @@
     'zk_radio_msg': { type: 'hunan_mpython3_radio_recv_msg', f: { message: 'message' } },
     /* 第四十五轮：语句版广播 / MQTT 消息（官方 mxml 导入用） */
     'zk_radio_msg_do': { type: 'hunan_mpython3_radio_recv_msg', v: { MSG: 'message' } },
-    'zk_mqtt_msg_do': { type: 'hunan_mpython3_siot_receive_msg', v: { MSG: 'message' } },
+    /* 第六十轮：SIoT 全套（导入/导出双向，revNames 会反向生成口名对照） */
+    'zk_wait_until': { type: 'hunan_dengdaizhidao' },
+    'zk_siot_init': { type: 'hunan_mpython_siot_init' },
+    'zk_mqtt_do_connect': { type: 'hunan_mpython_siot_connect' },
+    'zk_mqtt_ok': { type: 'hunan_mpython_siot_isconnected' },
+    'zk_mqtt_sub': { type: 'hunan_mpython_siot_subscribe' },
+    'zk_when_mqtt_topic': { type: 'hunan_mpython3_siot_receive_from', f: { TOPIC: 'TOPIC' } },
+    /* 官方消息口名是 msg（不是 message），写错的旧版会把内容静默删掉 */
+    'zk_when_mqtt_msg': { type: 'hunan_mpython3_siot_receive_msg', v: { MSG: 'msg' } },
+    'zk_mqtt_pub': { type: 'hunan_mpython_siot_publish_to', v: { TOPIC: 'TOPIC', MSG: 'MESSAGE' } },
+    'zk_mqtt_msg': { type: 'hunan_mpython_siot_message' },
+    'zk_radio_on': { type: 'hunan_mpython_radio_on_off', f: { ON: 'on_off' } },
+    'zk_ask': { type: 'hunan_input', v: { V: 'text' } },
+    'zk_answer': { type: 'hunan_input_res' },
+    'zk_music_melody': { type: 'hunan_microbit_music_play_built_in', f: { NAME: 'melody', MODE: 'REPEAT_MODE' } },
+    'zk_weather': { type: 'hunan_mpython_get_seniverse_weather_info2', v: { CITY: 'location' }, f: { K: 'type' } },
+    'zk_pin_ain': { type: 'hunan_python_conn_read_analog', f: { PIN: 'pin' } },
+    'zk_ultra_init': { type: 'hunan_mpython_bluebit_ultrasonic_init' },
+    'zk_mqtt_msg_do': { type: 'hunan_mpython3_siot_receive_msg', v: { MSG: 'msg' } },
+    /* 第六十轮：蓝牙（educore HID）/ 摇晃 / 输入框 */
+    'zk_ble_hid': { type: 'educore_ble_hid', v: { NAME: 'name' } },
+    'zk_ble_connected': { type: 'educore_ble_hid_connected' },
+    'zk_ble_key': { type: 'educore_ble_hid_keyboard_send', f: { KEY: 'keyboard' } },
+    'zk_is_shake': { type: 'educore_accelerometer_shake' },
     'zk_wifi_connect': { type: 'hunan_mpython3_init_wifi', f: { SSID: 'ssid', PWD: 'password' } },
     'zk_wifi_ok': { type: 'hunan_mpython_wifi_isconnected' },
 

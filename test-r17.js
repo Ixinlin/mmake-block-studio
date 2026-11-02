@@ -1133,6 +1133,8 @@ server.listen(0, async () => {
   ZKB.Store.setLocal('zkb_connections_v1', []);
   WL2.open(); WL2.bindDrag();
   await new Promise(r => setTimeout(r, 500));
+  /* 第六十轮：WiFi / 天气 / MQTT / 蓝牙都是**无线协议**，
+     不再要求拉线到 P13/P14/P15 —— 右键菜单应当为空，运行也不拦。 */
   const wPart = doc.querySelector('.wl-part[data-dev="wifi"]');
   check('硬件连接视图出现 WiFi 设备', !!wPart);
   if (wPart) {
@@ -1141,17 +1143,16 @@ server.listen(0, async () => {
     await new Promise(r => setTimeout(r, 350));
     const wpBtns = Array.from(doc.querySelectorAll('#wl-part-menu [data-port]'))
       .map(b => b.getAttribute('data-port'));
-    check('WiFi 右键菜单列出 P13/P14/P15 三个接口',
-      ['P13', 'P14', 'P15'].every(p => wpBtns.indexOf(p) >= 0), wpBtns.join(','));
-    const p14 = Array.from(doc.querySelectorAll('#wl-part-menu [data-port]'))
-      .find(b => b.getAttribute('data-port') === 'P14');
-    if (p14) p14.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
-    await new Promise(r => setTimeout(r, 400));
-    check('WiFi 可连接到 P14',
-      WL2.conns().some(c => c.devId === 'wifi' && c.port === 'P14'),
-      JSON.stringify(WL2.conns().filter(c => c.devId === 'wifi')));
+    check('★ WiFi 是无线协议，不再要求选接口（菜单为空）', wpBtns.length === 0, wpBtns.join(','));
+    check('★ WiFi 不需要接线（requiresConnection=false）',
+      ZKB.WireLib.requiresConnection('wifi') === false);
+    /* 只关心 WiFi 本身有没有被算进「未接线」（其它设备是上一段加的） */
+    var pendW = ZKB.WireLib.unconnectedDevices().filter(function (n) {
+      return /WiFi/i.test(n);
+    });
+    check('★ 加了 WiFi 也不会被算作「未接线」', pendW.length === 0, pendW.join(','));
   }
-  /* 天气同样可连 */
+  /* 天气 / MQTT / 蓝牙同样免接线 */
   if (!SB.hasDevice('weather')) SB.addDevice('weather');
   await new Promise(r => setTimeout(r, 300));
   ZKB.Store.setLocal('zkb_connections_v1', []);
@@ -1164,9 +1165,10 @@ server.listen(0, async () => {
     await new Promise(r => setTimeout(r, 350));
     const weaBtns = Array.from(doc.querySelectorAll('#wl-part-menu [data-port]'))
       .map(b => b.getAttribute('data-port'));
-    check('天气右键菜单列出 P13/P14/P15',
-      ['P13', 'P14', 'P15'].every(p => weaBtns.indexOf(p) >= 0), weaBtns.join(','));
+    check('★ 天气也是无线，不列接口', weaBtns.length === 0, weaBtns.join(','));
   }
+  check('MQTT / 蓝牙 / 画笔都免接线',
+    ['mqtt', 'ble', 'pen'].every(id => ZKB.WireLib.requiresConnection(id) === false));
   WL2.close();
 
   console.log('\n' + '='.repeat(46));

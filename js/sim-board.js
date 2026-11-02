@@ -27,12 +27,19 @@
     /* 通讯网络仿真状态（物联网情境） */
     net: {
       wifi: { connected: false, ssid: '' },
-      radio: { group: 7, lastMsg: '' },
+      radio: { group: 7, lastMsg: '', on: true },
       ntp: { synced: false },
-      mqtt: { connected: false, host: '', lastTopic: '', lastMsg: '' },
+      mqtt: {
+        connected: false, host: '', lastTopic: '', lastMsg: '',
+        clientId: '', user: '', pwd: '', wsUrl: ''
+      },
+      /* 第六十轮：蓝牙（BLE HID，无线） */
+      ble: { on: false, name: '', connected: false, keys: [] },
       asr: { text: '开灯' },
       weatherCity: '北京'
     },
+    /* 第六十轮：「询问…并等待回答」的答案 */
+    answer: '',
     devices: {
       dht: { t: 26, h: 55 },
       ultrasonic: { cm: 30 },
@@ -509,9 +516,21 @@
           '<div class="chip-row"><span class="chip-btn" id="ntp-test">模拟对时成功</span></div>';
       case 'mqtt':
         return '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
-          '<div style="font-size:10px;color:#9aa3af">主题 <input type="text" id="mqtt-topic" value="/classroom/light" style="width:130px;font-size:11px;padding:2px 4px"></div>' +
+          '<div class="val" id="v-mqtt-cid" style="font-size:10px;color:#9aa3af">客户端：—</div>' +
+          '<div style="font-size:10px;color:#9aa3af;margin-top:3px">主题 <input type="text" id="mqtt-topic" value="/classroom/light" style="width:130px;font-size:11px;padding:2px 4px"></div>' +
           '<div style="font-size:10px;color:#9aa3af;margin-top:3px">消息 <input type="text" id="mqtt-msg" value="on" style="width:130px;font-size:11px;padding:2px 4px"></div>' +
-          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发消息</span></div>';
+          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发消息</span></div>' +
+          /* 第六十轮：真实服务器（WebSocket）通道 */
+          '<div style="font-size:10px;color:#9aa3af;margin-top:5px">真实服务器（可留空）</div>' +
+          '<input type="text" id="mqtt-ws" placeholder="ws://broker.emqx.io:8083/mqtt" ' +
+          'style="width:100%;font-size:11px;padding:2px 4px">' +
+          '<div class="chip-row"><span class="chip-btn" id="mqtt-real">连接真实服务器</span>' +
+          '<span class="chip-btn" id="mqtt-virtual">仅用虚拟通道</span></div>';
+      case 'ble':
+        return '<div class="val">蓝牙：<b id="v-ble">未开启</b></div>' +
+          '<div class="val" id="v-ble-name" style="font-size:10px;color:#9aa3af">运行「开启蓝牙键盘」积木后出现</div>' +
+          '<div class="chip-row"><span class="chip-btn" id="ble-toggle">模拟连接 / 断开</span></div>' +
+          '<div class="val" id="v-ble-keys" style="font-size:10px;color:#9aa3af;margin-top:4px">最近按键：—</div>';
       case 'asr':
         return '<div class="val">识别到：<b id="v-asr">开灯</b></div>' +
           '<div class="chip-row">' +
@@ -2316,6 +2335,47 @@
         state.net.mqtt.connected = true;
         if (ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg);
       });
+      /* 第六十轮：真实服务器（MQTT over WebSocket）通道 */
+      var wsIn = card.querySelector('#mqtt-ws');
+      if (wsIn) wsIn.value = state.net.mqtt.wsUrl || '';
+      card.querySelector('#mqtt-real').addEventListener('click', function () {
+        var url = (wsIn.value || '').trim();
+        if (!url) { if (ZKB.toast) ZKB.toast('请先填写 WebSocket 地址'); return; }
+        state.net.mqtt.wsUrl = url;
+        if (ZKB.MqttBus) {
+          ZKB.MqttBus.open({
+            wsUrl: url,
+            clientId: state.net.mqtt.clientId || ('zkb_' + Math.random().toString(36).slice(2, 8)),
+            user: state.net.mqtt.user, pwd: state.net.mqtt.pwd
+          });
+          /* 让引擎把收到的真实消息派发给订阅者 */
+          if (!ZKB.MqttBus._zkbBound) {
+            ZKB.MqttBus._zkbBound = true;
+            ZKB.MqttBus.onMessage(function (topic, msg) {
+              if (ZKB.SimEngine && ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg);
+            });
+          }
+        }
+        if (ZKB.toast) ZKB.toast('正在连接真实 MQTT 服务器…');
+      });
+      card.querySelector('#mqtt-virtual').addEventListener('click', function () {
+        state.net.mqtt.wsUrl = '';
+        if (ZKB.MqttBus) ZKB.MqttBus.close();
+        if (wsIn) wsIn.value = '';
+        if (ZKB.toast) ZKB.toast('已切回虚拟仿真通道');
+      });
+    }
+    /* 第六十轮：蓝牙卡片 —— 模拟「电脑已连上这块板子」 */
+    if (base === 'ble') {
+      var bt = card.querySelector('#ble-toggle');
+      if (bt) bt.addEventListener('click', function () {
+        state.net.ble.connected = !state.net.ble.connected;
+        if (state.net.ble.connected && !state.net.ble.on) {
+          state.net.ble.on = true;
+          state.net.ble.name = state.net.ble.name || 'mpy_hid';
+        }
+        refreshNetUI();
+      });
     }
     if (base === 'asr') {
       card.querySelectorAll('[data-asr]').forEach(function (b) {
@@ -2736,7 +2796,15 @@
       set('v-ntp-time', d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
     }
-    set('v-mqtt', n.mqtt.connected ? '已连接 ' + n.mqtt.host : '未连接');
+    set('v-mqtt', n.mqtt.connected
+      ? '已连接 ' + (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '真实服务器 ' : '') + (n.mqtt.host || '')
+      : '未连接');
+    set('v-mqtt-cid', '客户端：' + (n.mqtt.clientId || '—') +
+      (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '（真实通道）' : '（虚拟通道）'));
+    /* 第六十轮：蓝牙状态 */
+    set('v-ble', n.ble.on ? (n.ble.connected ? '已连接' : '已开启 · 等待连接') : '未开启');
+    set('v-ble-name', n.ble.name ? ('蓝牙名称：' + n.ble.name) : '运行「开启蓝牙键盘」积木后出现');
+    set('v-ble-keys', '最近按键：' + (n.ble.keys && n.ble.keys.length ? n.ble.keys.join(' ') : '—'));
     /* 天气：程序运行「天气」积木后同步回填六项数据（含数据来源） */
     var wr = state.net.weatherResult;
     var wcard = document.getElementById('card-weather');
@@ -2902,6 +2970,8 @@
   ZKB.ui = ui;
   ZKB.SimBoard = {
     init: init,
+    /* 第六十轮：网络卡片（MQTT / 蓝牙）状态刷新，供仿真引擎在状态变化后调用 */
+    refreshCards: function () { refreshNetUI(); },
     /* AI 摄像头卡片的重绘回调表：{设备 id: fn}。
        人脸库变化时由 Vision.notifyFaceChange() 触发。*/
     _camPainters: {},

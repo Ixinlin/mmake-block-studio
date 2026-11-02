@@ -37,7 +37,7 @@ const KEYFILE = path.join(EXE_DIR, '_buildkey.py');
 const ICON = path.join(EXE_DIR, 'Mmake.ico');
 const VERSION_TPL = path.join(EXE_DIR, 'version-info.txt');
 
-const APP_VERSION = '1.1.3.0';      // exe 属性里显示的版本
+const APP_VERSION = '1.1.4.0';      // exe 属性里显示的版本
 const APP_VERSION_TUPLE = '1, 1, 3, 0';
 
 /* ------------------------------------------------------------------
@@ -79,9 +79,16 @@ function describePython(py) {
   }
 }
 
-/* ------------------------------------------- ① 生成干净的 publish/ */
+/* ------------------------------------------- ① 生成干净的 publish/
+   说明：沙箱环境里批量删除 50+ 文件会被安全策略拦下，
+   这时可以先单独跑 `node tools/build-publish.js`（会有授权提示），
+   再用 `SKIP_PUBLISH=1 node tools/build-exe.js` 复用已构建好的 publish/。 */
 console.log('① 生成发布目录 …');
-run(process.execPath, [path.join(ROOT, 'tools', 'build-publish.js')]);
+if (process.env.SKIP_PUBLISH === '1' && fs.existsSync(path.join(PUB, 'index.html'))) {
+  console.log('  （SKIP_PUBLISH=1，复用现有 publish/）');
+} else {
+  run(process.execPath, [path.join(ROOT, 'tools', 'build-publish.js')]);
+}
 if (!fs.existsSync(path.join(PUB, 'index.html'))) {
   console.error('❌ publish/index.html 不存在，构建中止');
   process.exit(1);
