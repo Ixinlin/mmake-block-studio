@@ -532,9 +532,15 @@ server.listen(0, async () => {
   check('探测线带距离文字标注', /font-weight="700"/.test(bodySvg) && /cm|行人|车辆|路树|限速/.test(bodySvg));
   check('探测线有刻度', /stroke-width="1" opacity=".45"/.test(bodySvg));
 
-  /* frontScan：行人检测 */
-  ZKB.Stage.moveItem(pedIt.uid, 260, 330);      /* 放到车头正前方路面上 */
-  await new Promise(r => setTimeout(r, 300));
+  /* frontScan：行人检测
+     ⚠ 原来车还设着 l=r=60 在往前开，每帧 tickCar 都会缩短车距，
+     「5cm 内检测不到」偶发失败（约 1/3 概率）。这里先把车停住、位置钉死，
+     再放行人，断言才稳定。 */
+  ZKB.state.devices.car.l = 0; ZKB.state.devices.car.r = 0;
+  ZKB.Stage.moveItem(carIt3.uid, 140, 320);
+  /* 车头正前方 ~30px（约 15cm）处：40cm 能测到、5cm 测不到，三条断言都成立 */
+  ZKB.Stage.moveItem(pedIt.uid, 195, 330);
+  await new Promise(r => setTimeout(r, 400));
   const rt7 = ZKB.SimEngine.runtime();
   check('前方 40cm 内检测到行人', rt7.stage.frontHas(40, 'pedestrian') === true);
   check('前方 200cm 内也检测到行人', rt7.stage.frontHas(200, 'pedestrian') === true);
