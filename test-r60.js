@@ -216,6 +216,18 @@ function section(t) { console.log('\n【' + t + '】'); }
     st.getItems().length + ' vs ' + snap.items.length);
   check('还原后仍是同一情景', st.opts && true);
 
+  /* 走一遍真实的「打开文件」链路：parse() 读出的 extra.stage 就是 app.js 用的那个 */
+  const parsed = P.parse(mxml, '舞台存档.mxml');
+  check('★ 打开文件时能拿到舞台数据（parse → extra.stage）',
+    !!(parsed && parsed.extra && parsed.extra.stage &&
+      parsed.extra.stage.items.length === snap.items.length),
+    parsed && parsed.extra && parsed.extra.stage &&
+    parsed.extra.stage.items.length);
+  st.clear();
+  st.restore(parsed.extra.stage);
+  check('★ 用打开文件的数据还原舞台成功', st.getItems().length === snap.items.length,
+    st.getItems().length);
+
   /* ================= E. 蓝牙 ================= */
   section('E. 蓝牙（BLE HID，第 8 课）');
 
