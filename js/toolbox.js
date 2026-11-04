@@ -150,16 +150,17 @@
   /* ============================================================
  * 分类结构（顺序即左侧显示顺序）：
  *   1. 控制     —— 事件 / 循环 / 等待 / 打印
- *   2. 运动     —— 舞台元素位移 / 方向（Scratch motion）
- *   3. 外观     —— 舞台背景 + 元素显示 / 大小 / 特效 / 层级
- *   4. 掌控板   —— 拆成 6 个子分类（彩灯/按键/板载传感器/声音/语音/引脚），**默认折叠**
- *   5. 逻辑     —— 条件 / 比较 / 运算 + 数学运算
- *   6. 屏幕显示 —— OLED 绘图 + 屏幕图片/表情
- *   7. 变量     —— 变量 + 列表（动态飞出）
+ *   2. 逻辑     —— 条件 / 比较 / 运算 + 数学运算
+ *   3. 屏幕显示 —— OLED 绘图 + 屏幕图片/表情
+ *   4. 运动     —— 舞台元素位移 / 方向（Scratch motion）
+ *   5. 外观     —— 舞台背景 + 元素显示 / 大小 / 特效 / 层级
+ *   6. 变量     —— 变量 + 列表（动态飞出）
+ *   7. 掌控板   —— 拆成 6 个子分类（彩灯/按键/板载传感器/声音/语音/引脚），**默认折叠**
  *   8. 高级     —— 文本 / 数据集合 / 文件串口 / 自制积木（默认折叠，点击展开）
  *
- *   第六十二轮：运动 / 外观紧跟在掌控板**上方**，舞台类积木集中在上半区；
- *   掌控板下面那一长串积木改成子分类，默认收起，点父分类展开。
+ *   第六十三轮：按用户指定的完整顺序重排为
+ *     控制 → 逻辑 → 屏幕显示 → 运动 → 外观 → 变量 → 掌控板 → 高级
+ *   （掌控板分组连同它的 6 个子分类一起移动，折叠逻辑不受影响）
  * ============================================================ */
 
   /* 通用分类（常驻） */
@@ -173,68 +174,6 @@
         b('controls_whileUntil') + b('controls_for') +
         b('controls_flow_statements') + b('zk_print') +
         b('zk_time_tick')) +
-
-      /* ---- 1-5. 运动（第三十轮，对齐 Scratch motion） ----
-         方向 0°正上 / 90°正右 / 180°正下 / 270°正左，坐标以舞台中心为原点 */
-      cat('运动', C.stage_motion,
-        /* 位移（第三十五轮：前进 / 后退两块已删除，用「移动步数」+「方向设为」组合） */
-        b('zk_mv_steps') +
-        b('zk_mv_goto') + b('zk_mv_random') + b('zk_mv_glide') +
-        /* 坐标读写 */
-        b('zk_mv_changex') + b('zk_mv_changey') +
-        b('zk_mv_setx') + b('zk_mv_sety') +
-        b('zk_mv_x') + b('zk_mv_y') +
-        /* 转向（第三十五轮：带方向盘的 zk_mv_face 已删除） */
-        b('zk_mv_turnright') + b('zk_mv_turnleft') +
-        b('zk_mv_pointdir') + b('zk_mv_pointto') + b('zk_mv_dir') +
-        b('zk_mv_bounce')) +
-
-      /* ---- 1-6. 外观（第三十轮，对齐 Scratch looks） ---- */
-      cat('外观', C.stage_looks,
-        /* 第六十二轮：舞台背景（纯白等），放在外观最前面 ——
-           画几何图形 / 做白底课件第一步就是先把背景刷白 */
-        b('zk_bg_color') + b('zk_bg_preset') +
-        b('zk_look_show') + b('zk_look_hide') + b('zk_look_visible') +
-        b('zk_look_setsize') + b('zk_look_chsize') + b('zk_look_size') +
-        b('zk_look_opacity') + b('zk_look_ghost') +
-        b('zk_look_colorfx') + b('zk_look_cleareffects') +
-        /* 叠放层级（第三十二轮从控制模块迁来，第三十五轮四块融合为一块下拉） */
-        b('zk_look_layerop') + b('zk_look_layern') +
-        b('zk_look_layer') + b('zk_look_layercount')) +
-
-      /* ---- 3. 掌控板（分组，默认折叠）----
-         第六十二轮：以前一个「掌控板」分类塞了 40+ 块积木，
-         学生找一块「读取模拟引脚」要滚很久。现在按用途拆成
-         6 个子分类，默认收起，点「掌控板」才展开（状态会记住）。
-         位置紧跟在「运动 / 外观」之后 —— 舞台相关积木集中在上半区。 */
-      '<category name="掌控板" colour="' + C.rgb + '" zk-board-toggle="1"></category>' +
-      cat('彩灯', C.rgb,
-        b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
-        b('zk_rgb_brightness') + b('zk_rgb_get') + b('zk_rgb_get_brightness'),
-        'zk-board-child="1"') +
-      cat('按键', C.onboard,
-        b('zk_is_btn') + b('zk_is_touch') + b('zk_when_btn') + b('zk_when_touch'),
-        'zk-board-child="1"') +
-      cat('板载传感器', C.onboard,
-        b('zk_light') + b('zk_sound') + b('zk_accel') + b('zk_tilt') +
-        b('zk_is_shake') + b('zk_when_shake'),
-        'zk-board-child="1"') +
-      cat('声音', C.music,
-        b('zk_note') + b('zk_tone') + b('zk_music_stop') +
-        b('zk_music_tempo') + b('zk_music_get_tempo') +
-        b('zk_music_pitch') + b('zk_music_reset') + b('zk_music_play') +
-        b('zk_music_melody'),
-        'zk-board-child="1"') +
-      cat('语音', C.mic,
-        b('zk_speech_recognize') + b('zk_speech_text') +
-        b('zk_speech_conf') + b('zk_speech_is') +
-        b('zk_speech_speak') + b('zk_speech_stop') +
-        b('zk_speech_speaking') + b('zk_speech_done'),
-        'zk-board-child="1"') +
-      cat('引脚', C.analog,
-        b('zk_pin_dout') + b('zk_pin_pwm') + b('zk_pin_din') + b('zk_pin_ain') +
-        b('zk_adc_read'),
-        'zk-board-child="1"') +
 
       /* ---- 2. 逻辑（含数学运算） ---- */
       cat('逻辑', C.logic,
@@ -274,10 +213,72 @@
         /* 图片 / 表情（原「屏幕图片」分类，已合并） */
         b('zk_oled_image') + b('zk_oled_face')) +
 
-      /* ---- 4. 变量（含列表，动态飞出） ---- */
+      /* ---- 4. 运动（第三十轮，对齐 Scratch motion） ----
+         方向 0°正上 / 90°正右 / 180°正下 / 270°正左，坐标以舞台中心为原点 */
+      cat('运动', C.stage_motion,
+        /* 位移（第三十五轮：前进 / 后退两块已删除，用「移动步数」+「方向设为」组合） */
+        b('zk_mv_steps') +
+        b('zk_mv_goto') + b('zk_mv_random') + b('zk_mv_glide') +
+        /* 坐标读写 */
+        b('zk_mv_changex') + b('zk_mv_changey') +
+        b('zk_mv_setx') + b('zk_mv_sety') +
+        b('zk_mv_x') + b('zk_mv_y') +
+        /* 转向（第三十五轮：带方向盘的 zk_mv_face 已删除） */
+        b('zk_mv_turnright') + b('zk_mv_turnleft') +
+        b('zk_mv_pointdir') + b('zk_mv_pointto') + b('zk_mv_dir') +
+        b('zk_mv_bounce')) +
+
+      /* ---- 5. 外观（第三十轮，对齐 Scratch looks） ---- */
+      cat('外观', C.stage_looks,
+        /* 第六十二轮：舞台背景（纯白等），放在外观最前面 ——
+           画几何图形 / 做白底课件第一步就是先把背景刷白 */
+        b('zk_bg_color') + b('zk_bg_preset') +
+        b('zk_look_show') + b('zk_look_hide') + b('zk_look_visible') +
+        b('zk_look_setsize') + b('zk_look_chsize') + b('zk_look_size') +
+        b('zk_look_opacity') + b('zk_look_ghost') +
+        b('zk_look_colorfx') + b('zk_look_cleareffects') +
+        /* 叠放层级（第三十二轮从控制模块迁来，第三十五轮四块融合为一块下拉） */
+        b('zk_look_layerop') + b('zk_look_layern') +
+        b('zk_look_layer') + b('zk_look_layercount')) +
+
+      /* ---- 6. 变量（含列表，动态飞出） ---- */
       '<category name="变量" colour="' + C.variable + '" custom="ZKB_VARIABLE"></category>' +
 
-      /* ---- 6. 高级（文本 / 数据集合 / 文件串口 / 自制积木）----
+      /* ---- 7. 掌控板（分组，默认折叠）----
+         第六十二轮：以前一个「掌控板」分类塞了 40+ 块积木，
+         学生找一块「读取模拟引脚」要滚很久。现在按用途拆成
+         6 个子分类，默认收起，点「掌控板」才展开（状态会记住）。
+         第六十三轮：按用户指定的顺序移到「变量」之后、「高级」之前。 */
+      '<category name="掌控板" colour="' + C.rgb + '" zk-board-toggle="1"></category>' +
+      cat('彩灯', C.rgb,
+        b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
+        b('zk_rgb_brightness') + b('zk_rgb_get') + b('zk_rgb_get_brightness'),
+        'zk-board-child="1"') +
+      cat('按键', C.onboard,
+        b('zk_is_btn') + b('zk_is_touch') + b('zk_when_btn') + b('zk_when_touch'),
+        'zk-board-child="1"') +
+      cat('板载传感器', C.onboard,
+        b('zk_light') + b('zk_sound') + b('zk_accel') + b('zk_tilt') +
+        b('zk_is_shake') + b('zk_when_shake'),
+        'zk-board-child="1"') +
+      cat('声音', C.music,
+        b('zk_note') + b('zk_tone') + b('zk_music_stop') +
+        b('zk_music_tempo') + b('zk_music_get_tempo') +
+        b('zk_music_pitch') + b('zk_music_reset') + b('zk_music_play') +
+        b('zk_music_melody'),
+        'zk-board-child="1"') +
+      cat('语音', C.mic,
+        b('zk_speech_recognize') + b('zk_speech_text') +
+        b('zk_speech_conf') + b('zk_speech_is') +
+        b('zk_speech_speak') + b('zk_speech_stop') +
+        b('zk_speech_speaking') + b('zk_speech_done'),
+        'zk-board-child="1"') +
+      cat('引脚', C.analog,
+        b('zk_pin_dout') + b('zk_pin_pwm') + b('zk_pin_din') + b('zk_pin_ain') +
+        b('zk_adc_read'),
+        'zk-board-child="1"') +
+
+      /* ---- 8. 高级（文本 / 数据集合 / 文件串口 / 自制积木）----
          子分类始终存在于工具箱 XML 中（Blockly 不支持运行时动态插入分类），
          由 app.js 通过 zk-adv-child 标记 + CSS 控制显示/隐藏，
          这样展开/折叠都是纯样式切换，稳定可靠。 */

@@ -47,15 +47,16 @@ function check(name, ok, detail) {
       visible: rows.filter((r) => r.getBoundingClientRect().height > 0).length,
       open: document.body.classList.contains('zk-board-open'),
       order: Array.from(document.querySelectorAll('.blocklyTreeLabel'))
-        .map((n) => n.textContent.trim()).slice(0, 6)
+        .map((n) => n.textContent.trim())
     };
   });
   check('★ 6 个子分类都在工具箱里', fold0.n === 6, fold0.n);
   check('★ 默认自动折叠（子分类不可见）', fold0.visible === 0 && !fold0.open,
     JSON.stringify(fold0));
-  check('★ 运动 / 外观排在掌控板上方',
-    fold0.order.indexOf('运动') >= 0 && fold0.order.indexOf('外观') >= 0 &&
-    fold0.order.indexOf('掌控板') > fold0.order.indexOf('外观'), fold0.order.join(','));
+  check('★ 左侧主模块顺序 = 控制→逻辑→屏幕显示→运动→外观→变量→掌控板→高级',
+    fold0.order.slice(0, 7).join(',') === '控制,逻辑,屏幕显示,运动,外观,变量,掌控板' &&
+    fold0.order.indexOf('高级') > fold0.order.indexOf('掌控板'),
+    fold0.order.slice(0, 10).join(','));
 
   await page.click('.blocklyToolboxCategory.zk-board-toggle > .blocklyTreeRow');
   await page.waitForTimeout(400);
