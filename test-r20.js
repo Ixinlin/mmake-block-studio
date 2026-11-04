@@ -178,11 +178,12 @@ server.listen(0, async () => {
   const tbXml = ZKB.buildToolboxXml([]);
   check('语音积木登记在「掌控板」分类（无需添加拓展设备即可用）',
     SPEECH_TYPES.every(t => tbXml.indexOf('"' + t + '"') >= 0));
-  const onboardCat = /<category name="掌控板"[\s\S]*?<\/category>/.exec(tbXml);
-  check('掌控板分类块已取到', !!onboardCat);
-  check('8 个语音积木都在掌控板分类内部',
-    onboardCat && SPEECH_TYPES.every(t => onboardCat[0].indexOf('"' + t + '"') >= 0));
-  check('语音积木登记在掌控板分类之后、拓展分类之前（板载能力，不需设备）',
+  /* 第六十二轮：掌控板拆出「语音」子分类（父分类只做折叠开关） */
+  const voiceCat = /<category name="语音"[\s\S]*?<\/category>/.exec(tbXml);
+  check('★ 语音子分类块已取到', !!voiceCat);
+  check('★ 8 个语音积木都在语音子分类内部',
+    voiceCat && SPEECH_TYPES.every(t => voiceCat[0].indexOf('"' + t + '"') >= 0));
+  check('语音积木登记在掌控板分组附近、拓展分类之前（板载能力，不需设备）',
     tbXml.indexOf('zk_speech_recognize') > 0 &&
     !/<category name="拓展[^"]*"[\s\S]*?zk_speech_recognize/.test(tbXml));
 

@@ -298,6 +298,16 @@
   F['zk_pin_din'] = function (b) { return ['S.pinDin(' + b.getFieldValue('PIN') + ')', ATOM]; };
   F['zk_pin_ain'] = function (b) { return ['S.pinAin(' + b.getFieldValue('PIN') + ')', ATOM]; };
 
+  /* ---------- 第六十二轮：舞台背景 / 雨滴传感器 ---------- */
+  F['zk_bg_color'] = function (b) {
+    return 'S.stage.setBackground(' + JSON.stringify(b.getFieldValue('COLOR') || '#ffffff') + ');\n';
+  };
+  F['zk_bg_preset'] = function (b) {
+    return 'S.stage.setBackgroundPreset(' + JSON.stringify(b.getFieldValue('BG') || 'white') + ');\n';
+  };
+  F['zk_rain_read'] = function () { return ['S.rainValue()', ATOM]; };
+  F['zk_rain_wet'] = function () { return ['S.rainWet()', ATOM]; };
+
   /* ---------- 拓展设备（多实例：INST 字段为设备序号，默认 1） ---------- */
   function inst(b) { return Number(b.getFieldValue('INST')) || 1; }
   F['zk_dht_measure'] = function (b) { return 'S.dhtMeasure(' + inst(b) + ');\n'; };

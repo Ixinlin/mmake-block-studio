@@ -142,6 +142,37 @@ body.zk-adv-open .blocklyToolboxCategory.zk-adv-child .blocklyTreeRow{
 }
 .blocklyToolboxCategory.zk-adv-toggle > .blocklyTreeRow{cursor:pointer;}
 
+/* 第六十二轮：掌控板分组（默认折叠，点「掌控板」展开）
+   与「高级」分组同一套机制，但用独立的类名 / body 类，互不干扰 */
+.zk-board-arrow{
+  display:inline-block; margin-right:4px; font-size:11px; color:inherit;
+  opacity:.85; pointer-events:none; vertical-align:middle;
+}
+body:not(.zk-board-open) .blocklyToolboxCategory.zk-board-child{display:none !important;}
+body.zk-board-open .blocklyToolboxCategory.zk-board-child{
+  margin-left:12px; width:calc(100% - 12px);
+}
+body.zk-board-open .blocklyToolboxCategory.zk-board-child .blocklyTreeRow{
+  height:30px; line-height:30px; font-size:12px;
+  border-left-style:dashed;
+}
+.blocklyToolboxCategory.zk-board-toggle > .blocklyTreeRow{cursor:pointer;}
+
+/* 第六十二轮：舞台元素下方的传感器参数卡（温湿度 / 雨量 / 光照…）
+   用 SVG foreignObject 承载，坐标随 SVG 一起缩放，不用手动换算。 */
+.stage-param-card{
+  box-sizing:border-box; width:100%; height:100%;
+  background:rgba(255,255,255,.96); border:1px solid #c8d3e0;
+  border-radius:8px; padding:4px 7px; box-shadow:0 2px 8px rgba(20,30,45,.16);
+  font:13px/1.35 "Microsoft YaHei","PingFang SC",sans-serif; color:#334155;
+  user-select:none; -webkit-user-select:none; cursor:default;
+}
+.stage-param-title{font-size:11px; color:#8a94a3; margin-bottom:2px; text-align:center;}
+.stage-param-row{display:flex; align-items:center; gap:6px; margin:3px 0; white-space:nowrap;}
+.stage-param-row > span.sp-label{width:32px; color:#64748b; flex:0 0 32px;}
+.stage-param-row input[type=range]{flex:1 1 auto; min-width:0; height:12px; margin:0; cursor:ew-resize;}
+.stage-param-row b{width:46px; flex:0 0 46px; text-align:right; font-family:ui-monospace,Consolas,monospace; color:#0f5c9c;}
+
 /* 左下角按钮组（拓展库 / 素材） */
 /* 左下角工具条：作为 #app 的直接子元素，与左侧积木区同级并置于最上层。
    放在 #main 之外可避免被 center-pane 的 overflow/stacking context 裁剪或压住。 */

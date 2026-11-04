@@ -150,11 +150,16 @@
   /* ============================================================
  * 分类结构（顺序即左侧显示顺序）：
  *   1. 控制     —— 事件 / 循环 / 等待 / 打印
- *   2. 逻辑     —— 条件 / 比较 / 运算 + 数学运算
- *   3. 屏幕显示 —— OLED 绘图 + 屏幕图片/表情
- *   4. 变量     —— 变量 + 列表（动态飞出）
- *   5. 掌控板   —— 板载资源 + 引脚IO + 扩展板(电机/灯/NeoPixel) + 已添加的传感/执行设备
- *   6. 高级     —— 文本 / 数据集合 / 文件串口 / 自制积木（默认折叠，点击展开）
+ *   2. 运动     —— 舞台元素位移 / 方向（Scratch motion）
+ *   3. 外观     —— 舞台背景 + 元素显示 / 大小 / 特效 / 层级
+ *   4. 掌控板   —— 拆成 6 个子分类（彩灯/按键/板载传感器/声音/语音/引脚），**默认折叠**
+ *   5. 逻辑     —— 条件 / 比较 / 运算 + 数学运算
+ *   6. 屏幕显示 —— OLED 绘图 + 屏幕图片/表情
+ *   7. 变量     —— 变量 + 列表（动态飞出）
+ *   8. 高级     —— 文本 / 数据集合 / 文件串口 / 自制积木（默认折叠，点击展开）
+ *
+ *   第六十二轮：运动 / 外观紧跟在掌控板**上方**，舞台类积木集中在上半区；
+ *   掌控板下面那一长串积木改成子分类，默认收起，点父分类展开。
  * ============================================================ */
 
   /* 通用分类（常驻） */
@@ -186,6 +191,9 @@
 
       /* ---- 1-6. 外观（第三十轮，对齐 Scratch looks） ---- */
       cat('外观', C.stage_looks,
+        /* 第六十二轮：舞台背景（纯白等），放在外观最前面 ——
+           画几何图形 / 做白底课件第一步就是先把背景刷白 */
+        b('zk_bg_color') + b('zk_bg_preset') +
         b('zk_look_show') + b('zk_look_hide') + b('zk_look_visible') +
         b('zk_look_setsize') + b('zk_look_chsize') + b('zk_look_size') +
         b('zk_look_opacity') + b('zk_look_ghost') +
@@ -193,6 +201,40 @@
         /* 叠放层级（第三十二轮从控制模块迁来，第三十五轮四块融合为一块下拉） */
         b('zk_look_layerop') + b('zk_look_layern') +
         b('zk_look_layer') + b('zk_look_layercount')) +
+
+      /* ---- 3. 掌控板（分组，默认折叠）----
+         第六十二轮：以前一个「掌控板」分类塞了 40+ 块积木，
+         学生找一块「读取模拟引脚」要滚很久。现在按用途拆成
+         6 个子分类，默认收起，点「掌控板」才展开（状态会记住）。
+         位置紧跟在「运动 / 外观」之后 —— 舞台相关积木集中在上半区。 */
+      '<category name="掌控板" colour="' + C.rgb + '" zk-board-toggle="1"></category>' +
+      cat('彩灯', C.rgb,
+        b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
+        b('zk_rgb_brightness') + b('zk_rgb_get') + b('zk_rgb_get_brightness'),
+        'zk-board-child="1"') +
+      cat('按键', C.onboard,
+        b('zk_is_btn') + b('zk_is_touch') + b('zk_when_btn') + b('zk_when_touch'),
+        'zk-board-child="1"') +
+      cat('板载传感器', C.onboard,
+        b('zk_light') + b('zk_sound') + b('zk_accel') + b('zk_tilt') +
+        b('zk_is_shake') + b('zk_when_shake'),
+        'zk-board-child="1"') +
+      cat('声音', C.music,
+        b('zk_note') + b('zk_tone') + b('zk_music_stop') +
+        b('zk_music_tempo') + b('zk_music_get_tempo') +
+        b('zk_music_pitch') + b('zk_music_reset') + b('zk_music_play') +
+        b('zk_music_melody'),
+        'zk-board-child="1"') +
+      cat('语音', C.mic,
+        b('zk_speech_recognize') + b('zk_speech_text') +
+        b('zk_speech_conf') + b('zk_speech_is') +
+        b('zk_speech_speak') + b('zk_speech_stop') +
+        b('zk_speech_speaking') + b('zk_speech_done'),
+        'zk-board-child="1"') +
+      cat('引脚', C.analog,
+        b('zk_pin_dout') + b('zk_pin_pwm') + b('zk_pin_din') + b('zk_pin_ain') +
+        b('zk_adc_read'),
+        'zk-board-child="1"') +
 
       /* ---- 2. 逻辑（含数学运算） ---- */
       cat('逻辑', C.logic,
@@ -235,52 +277,6 @@
       /* ---- 4. 变量（含列表，动态飞出） ---- */
       '<category name="变量" colour="' + C.variable + '" custom="ZKB_VARIABLE"></category>' +
 
-      /* ---- 5. 掌控板（板载资源 + 引脚IO + 音乐 + 已添加设备） ---- */
-      cat('掌控板', C.rgb,
-        /* 第四十四轮：彩灯积木去重。
-           原来有 6 块，实际只有 3 种能力：
-             设置彩灯①为色  /  所有彩灯设为色      ← 重复
-             彩灯①红绿蓝    /  所有彩灯设为红绿蓝  ← 重复
-             关闭彩灯①      /  关闭全部彩灯        ← 重复
-           现在统一成 3 块，靠下拉框里的「全部」选项区分单颗 / 全部：
-             zk_rgb_one   彩灯[0号/1号/2号/全部] 设为 颜色
-             zk_rgb_rgb   彩灯[0号/1号/2号/全部] 红R 绿G 蓝B
-             zk_rgb_off_one  关闭彩灯[0号/1号/2号/全部]
-           代码生成器本来就支持 'ALL'（走 rgb.fill / S.rgb.fill），
-           所以不用改生成逻辑。旧积木定义保留在 blocks-defs / device-blocks
-           里以兼容老工程，只是不再出现在工具箱。 */
-        b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
-        b('zk_rgb_brightness') +
-        /* 第三十六轮：读取灯珠颜色 / 亮度 */
-        b('zk_rgb_get') + b('zk_rgb_get_brightness') +
-        b('zk_is_btn') + b('zk_is_touch') +
-        b('zk_light') + b('zk_sound') + b('zk_accel') + b('zk_tilt') +
-        /* 音乐：发声 / 音调 / 速度 / 内置与上传曲目播放
-           第四十四轮：音调与「重置音乐播放状态」原本排在分类最末尾，
-           离其它音乐积木很远，这里归拢到一起。 */
-        b('zk_note') + b('zk_tone') + b('zk_music_stop') +
-        b('zk_music_tempo') + b('zk_music_get_tempo') +
-        b('zk_music_pitch') + b('zk_music_reset') + b('zk_music_play') +
-        /* 第四十九轮：掌控板内置乐曲（music.BIRTHDAY 等，教材六年级示例用的） */
-        b('zk_music_melody') +
-        /* 第二十四轮：AI 语音转文字 + AI 语音合成（板载能力，无需拓展设备） */
-        b('zk_speech_recognize') + b('zk_speech_text') +
-        b('zk_speech_conf') + b('zk_speech_is') +
-        b('zk_speech_speak') + b('zk_speech_stop') +
-        b('zk_speech_speaking') + b('zk_speech_done') +
-        /* 引脚：数字输入输出 / 模拟（PWM）输出 / 模拟输入 */
-        b('zk_pin_dout') + b('zk_pin_pwm') + b('zk_pin_din') + b('zk_pin_ain') +
-        /* 第三十六轮：通用 ADC 读取
-           第四十四轮：去掉了 zk_touchpad_read（「触摸板 P 是否被触摸」）。
-           它和上面的 zk_is_touch（「触摸 P 被触摸？」）生成的代码完全一样
-           （都是 touchVar(PAD).is_pressed()），是同一块积木的两种说法。
-           保留更简洁的 zk_is_touch；
-           积木定义仍留在 device-blocks.js 里以兼容老工程。 */
-        b('zk_adc_read')
-        /* 第二十六轮：已去掉「扩展板电机 / 扩展板灯 / NeoPixel」积木
-           （积木定义仍保留在 blocks-defs 里以兼容旧工程，只是不再显示；
-           第三十六轮按「完善电机/马达积木」需求，把扩展板 parrot 官方积木
-           放到了「直流电机」设备分类里） */) +
       /* ---- 6. 高级（文本 / 数据集合 / 文件串口 / 自制积木）----
          子分类始终存在于工具箱 XML 中（Blockly 不支持运行时动态插入分类），
          由 app.js 通过 zk-adv-child 标记 + CSS 控制显示/隐藏，
@@ -440,6 +436,11 @@
     speech2: { name: '离线语音识别', colour: C.mic, types: ['zk_speech2_init', 'zk_speech2_result'] },
     /* 第六十轮：画笔（拓展库「其他」类别里的设备，非硬件）。
        分类名用「画笔」，与 Scratch 一致；积木只作用于舞台。 */
+    /* 第六十二轮：雨滴传感器（AO 模拟量接 P0，用引脚积木读雨量） */
+    rain: {
+      name: '雨滴传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_rain_read', 'zk_rain_wet']
+    },
     pen: {
       name: '画笔', colour: C.pen,
       types: ['zk_when_run', 'zk_pen_clear', 'zk_pen_stamp',
@@ -472,6 +473,8 @@
     /* 通用分类（当前结构） */
     ['控制', '逻辑', '屏幕显示', '变量', '掌控板', '高级',
       '运动', '外观',
+      /* 第六十二轮：掌控板拆出的 6 个子分类 */
+      '彩灯', '按键', '板载传感器', '声音', '语音', '引脚',
       '文本', '数据集合', '文件串口', '自制积木'].forEach(function (n) {
         m[n] = null;   /* 运行时由 buildToolboxXml 的 colour 填充 */
       });

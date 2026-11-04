@@ -1828,6 +1828,8 @@
 
   /* ---------- 自定义积木类型清单（供设备依赖检查/示例使用） ---------- */
   ZKB.DEVICE_BLOCK_TYPES = {
+    /* 第六十二轮：雨滴传感器（模拟量，接 P0，用引脚积木或专用积木读值） */
+    rain: ['zk_pin_ain', 'zk_rain_read', 'zk_rain_wet'],
     dht: ['zk_dht_measure', 'zk_dht_val'],
     ultrasonic: ['zk_ultra'],
     servo: ['zk_servo'],
@@ -3396,6 +3398,58 @@
     }],
     previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true,
     tooltip: '把掌控板当蓝牙鼠标用（mouse_key）'
+  });
+
+  /* ============================================================
+   * 第六十二轮：舞台背景（外观模块）
+   *
+   * 以前「外观」只能改元素（显示/隐藏/大小/特效），
+   * 学生画画、做课件时想换一张干净的背景（尤其是纯白）却只能
+   * 去舞台工具栏切「情景」，程序里没法控制。
+   * 这里补两块：一块取色器任意颜色，一块常用预设（纯白/纯黑…）。
+   * 背景只作用于网页舞台，真机没有对应硬件 → Python 侧输出仿真注释。
+   * ============================================================ */
+  def('zk_bg_color', {
+    message0: '将舞台背景设为颜色 %1',
+    args0: [{ type: 'field_colour', name: 'COLOR', colour: '#ffffff' }],
+    previousStatement: null, nextStatement: null, colour: C.stage_looks, inputsInline: true,
+    tooltip: '把舞台背景刷成指定颜色，默认纯白 #ffffff\\n' +
+      '画几何图形、做白底课件时先把背景刷白，画笔颜色才看得清'
+  });
+
+  def('zk_bg_preset', {
+    message0: '将舞台背景设为 %1',
+    args0: [{
+      type: 'field_dropdown', name: 'BG', options: [
+        ['纯白', 'white'], ['纯黑', 'black'], ['浅灰', 'gray'],
+        ['天蓝', 'sky'], ['草地绿', 'green'], ['恢复默认背景', 'default']
+      ]
+    }],
+    previousStatement: null, nextStatement: null, colour: C.stage_looks, inputsInline: true,
+    tooltip: '常用纯色背景一键切换；「恢复默认背景」回到当前情景的原始背景\\n' +
+      '（背景不改动舞台上的元素，也不影响画笔笔迹）'
+  });
+
+  /* ============================================================
+   * 第六十二轮：雨滴传感器（拓展库）
+   *
+   * 参考资料：LM393 比较器模块，AO 模拟输出接 ADC（掌控板 P0），
+   * 雨越大 → 电阻越小 → 数字值越大；DO 是数字输出（有雨低电平）。
+   * 「读取模拟引脚 P0」本身就能拿到值（仿真里按接线返回雨量），
+   * 这两块是给学生的便捷写法，免得每次都去下拉里选引脚。
+   * ============================================================ */
+  def('zk_rain_read', {
+    message0: '雨滴传感器 模拟值',
+    args0: [], output: 'Number', colour: C.analog,
+    tooltip: '读取雨滴传感器 AO 的模拟值（0~4095）\\n' +
+      '仿真里可在雨滴传感器卡片或舞台元素下方拖动「雨量」'
+  });
+
+  def('zk_rain_wet', {
+    message0: '下雨了吗？',
+    args0: [], output: 'Boolean', colour: C.analog,
+    tooltip: '模拟值达到阈值（默认 200）即认为下雨\\n' +
+      '等价于「读取模拟引脚 ≥ 200」，教材示例常用这个判断控制彩灯'
   });
 
 })(window);

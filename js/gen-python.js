@@ -300,6 +300,21 @@
   PY.forBlock['zk_pin_din'] = function (b) { return ['pin_' + b.getFieldValue('PIN') + '.read_digital()', O]; };
   PY.forBlock['zk_pin_ain'] = function (b) { return ['pin_' + b.getFieldValue('PIN') + '.read_analog()', O]; };
 
+  /* ---- 第六十二轮：舞台背景（真机没有舞台，输出仿真注释） ---- */
+  PY.forBlock['zk_bg_color'] = function (b) {
+    return simComment('将舞台背景设为颜色 ' + (b.getFieldValue('COLOR') || '#ffffff') +
+      '（背景只在网页舞台生效）');
+  };
+  PY.forBlock['zk_bg_preset'] = function (b) {
+    var CN = { white: '纯白', black: '纯黑', gray: '浅灰', sky: '天蓝',
+      green: '草地绿', default: '恢复默认' };
+    var k = b.getFieldValue('BG') || 'white';
+    return simComment('将舞台背景设为 ' + (CN[k] || k) + '（背景只在网页舞台生效）');
+  };
+  /* ---- 第六十二轮：雨滴传感器（AO 接 P0） ---- */
+  PY.forBlock['zk_rain_read'] = function () { return ['pin_0.read_analog()', O]; };
+  PY.forBlock['zk_rain_wet'] = function () { return ['(pin_0.read_analog() >= 200)', O]; };
+
   /* ============================================================
    * 拓展设备
    * ============================================================ */
@@ -2338,6 +2353,11 @@
       if (t === 'math_single' && b.getFieldValue('OP') === 'ROOT') flags.mathLib = true;
       /* 第六十轮：加速度「综合强度」用 math.sqrt / math.pow */
       if (t === 'zk_accel' && b.getFieldValue('AXIS') === 'strength') flags.mathLib = true;
+      /* 第六十二轮：雨滴传感器专用读值积木没有 PIN 字段，
+         但它用的就是 AO 接 P0，这里补一条 P0 的 ANALOG 声明 */
+      if (t === 'zk_rain_read' || t === 'zk_rain_wet') {
+        if (!flags.pins['0']) flags.pins['0'] = 'ANALOG';
+      }
     });
 
     /* 位图注册表需重置：随后先编译 body（登记用到的图片），

@@ -1376,7 +1376,57 @@
       pinOut: function (p, v) { st.pins['pin_' + p] = v; },
       pwm: function (p, v) { st.pins['pin_' + p] = v; },
       pinDin: function () { return 1; },
-      pinAin: function () { return Math.round(500 + Math.random() * 60); },
+      /* ============================================================
+       * 第六十二轮：读取模拟引脚要返回**接在这个口上的传感器**的值
+       *
+       * 以前无论 P0 上接了什么，都返回 500~560 的随机数 ——
+       * 教材示例「读取模拟引脚 P0 ≥ 200 就亮红灯」在仿真里永远成立，
+       * 学生拖雨量滑杆也看不出任何变化，等于这个积木是假的。
+       * 现在按 WireLib 写入的 ZKB.state.connected（{设备id: 端口}）
+       * 反查引脚上的设备，把它的状态换算成 ADC 读数（0~4095）。
+       * ============================================================ */
+      pinAin: function (p) {
+        var pin = 'P' + String(p == null ? '' : p);
+        var conn = (st && st.connected) || {};
+        var devId = null;
+        Object.keys(conn).forEach(function (id) {
+          var port = String(conn[id] || '');
+          if (port === pin || port === String(p) || port.indexOf(pin + '/') === 0) devId = id;
+        });
+        /* 没接线时退一步：只在 P0（雨滴传感器教材默认口）上兜底，
+           不能让 P1/P2… 也返回雨量，否则学生换引脚接线会读到假数据。 */
+        if (!devId && pin === 'P0' && st && st.added && st.added.length) {
+          var cand = st.added.filter(function (id) {
+            return ZKB.baseOf && ZKB.baseOf(id) === 'rain';
+          });
+          if (cand.length) devId = cand[0];
+        }
+        var base = devId ? (ZKB.baseOf ? ZKB.baseOf(devId) : devId) : '';
+        var d = (st.devices && st.devices[base]) || {};
+        switch (base) {
+          case 'rain':
+            return S.rainValue();
+          case 'soil':
+            return Math.max(0, Math.min(4095, Math.round(d.v != null ? d.v : 2000)));
+          case 'lightExt':
+            return Math.max(0, Math.min(4095, Math.round(d.v != null ? d.v : 900)));
+          case 'angle':
+            return Math.round((d.deg != null ? d.deg : 45) / 270 * 4095);
+          case 'mic':
+            return Math.max(0, Math.min(4095, Math.round(d.v != null ? d.v : 100)));
+          default:
+            return Math.round(500 + Math.random() * 60);
+        }
+      },
+
+      /* 第六十二轮：雨滴传感器专用读值（不依赖引脚号，学生直接用） */
+      rainValue: function () {
+        var d = (st.devices && st.devices.rain) || { wet: 20 };
+        var wet = Math.max(0, Math.min(100, Number(d.wet) || 0));
+        /* AO：雨越大 → 数字值越大（参考资料明确写了这个方向） */
+        return Math.round(wet / 100 * 4095);
+      },
+      rainWet: function () { return S.rainValue() >= 200; },
 
       dhtMeasure: function (inst) { devOf('dht', inst); },
       dht: function (inst, k) { var dd = devOf('dht', inst); return k === 't' ? dd.t : dd.h; },
@@ -1688,6 +1738,16 @@
        * 仅作用于舞台模式的非背景元素，真实硬件无对应功能（Python 导出为注释）
        * ============================================================ */
       stage: {
+        /* 第六十二轮：外观模块的「将舞台背景设为…」
+           —— 只改网页舞台，真机无对应硬件（Python 侧输出注释） */
+        setBackground: function (color) {
+          if (ZKB.Stage && ZKB.Stage.setBgColor) ZKB.Stage.setBgColor(color);
+          log('舞台背景设为 ' + color, 'log-sim');
+        },
+        setBackgroundPreset: function (key) {
+          if (ZKB.Stage && ZKB.Stage.setBgPreset) ZKB.Stage.setBgPreset(key);
+          log('舞台背景切换：' + key, 'log-sim');
+        },
         moveTo: function (uid, x, y) {
           uid = resolveEl(uid);
           if (!uid) { log('请先在舞台上添加元素（或在积木里填写元素名称）', 'log-err'); return; }

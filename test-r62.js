@@ -1,0 +1,341 @@
+/* ============================================================
+ * 第六十二轮测试：舞台背景积木 / 掌控板分类折叠与顺序 / 雨滴传感器 /
+ *                 舞台元素参数控件 / C 形积木拼接
+ *
+ * 用户需求：
+ *   1. 外观模块加入背景修改积木（如「将舞台背景设为纯白」）
+ *   2. 掌控板积木按用途分类呈现并自动折叠；运动、外观移到掌控板上方
+ *   3. 拓展库增加雨滴传感器，能通过引脚积木读模拟值
+ *   4. 舞台模式下的部分拓展设备（如温湿度）可在元素下方直接调参数
+ *   5. 如果 / 一直重复 / 重复 N 次等 C 形积木拖到别的积木上能自适应高度并拼接
+ * ============================================================ */
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { JSDOM, VirtualConsole } = require('jsdom');
+
+const ROOT = __dirname;
+const G8 = path.join(ROOT, '参考资料', '八年级（湘教版示例程序）');
+const USER_MXML = 'D:/Downloads/掌控图形化编程-20261104-2153.mxml';
+
+let pass = 0, fail = 0;
+function check(name, ok, detail) {
+  if (ok) { pass++; console.log('  ✓ ' + name); }
+  else {
+    fail++;
+    console.log('  ✗ ' + name + (detail !== undefined ? '  → ' + String(detail).slice(0, 400) : ''));
+  }
+}
+function section(t) { console.log('\n【' + t + '】'); }
+
+(async () => {
+  console.log('第六十二轮：舞台背景 / 掌控板折叠 / 雨滴传感器 / 舞台参数 / C 形拼接');
+
+  const server = http.createServer((rq, rs) => {
+    let p = decodeURIComponent(rq.url.split('?')[0]);
+    if (p === '/') p = '/index.html';
+    const fp = path.join(ROOT, p);
+    if (!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { rs.writeHead(404); rs.end(); return; }
+    rs.writeHead(200, {
+      'Content-Type': {
+        '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+      }[path.extname(fp)] || 'text/plain',
+    });
+    rs.end(fs.readFileSync(fp));
+  });
+  await new Promise((r) => server.listen(0, r));
+  const vc = new VirtualConsole();
+  const errs = [];
+  vc.on('jsdomError', (e) => errs.push(String(e && e.message)));
+  const dom = await JSDOM.fromURL('http://127.0.0.1:' + server.address().port + '/index.html', {
+    runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, virtualConsole: vc,
+  });
+  const win = dom.window;
+  await new Promise((r) => setTimeout(r, 2600));
+  const B = win.Blockly, ZKB = win.ZKB, doc = win.document;
+  const P = ZKB.Project;
+  const Stage = ZKB.Stage;
+  const SB = ZKB.SimBoard;
+
+  /* 无渲染工作区：jsdom 里渲染态工作区建块会因字体测量崩 */
+  function headless() { return new B.Workspace(); }
+
+  /* ================= A. 舞台背景积木 ================= */
+  section('A. 外观模块：舞台背景积木');
+  const bgXml = ZKB.buildToolboxXml([]);
+  check('★ 工具箱「外观」里有背景积木',
+    /<block type="zk_bg_color"><\/block>/.test(bgXml) &&
+    /<block type="zk_bg_preset"><\/block>/.test(bgXml));
+  check('背景积木在「外观」分类里（紧跟分类开头）',
+    bgXml.indexOf('name="外观"') < bgXml.indexOf('zk_bg_color') &&
+    bgXml.indexOf('zk_bg_color') < bgXml.indexOf('zk_look_show'));
+
+  const wBg = headless();
+  const hat = wBg.newBlock('zk_when_start');
+  const bc = wBg.newBlock('zk_bg_color');
+  bc.setFieldValue('#ffffff', 'COLOR');
+  const bp = wBg.newBlock('zk_bg_preset');
+  bp.setFieldValue('white', 'BG');
+  hat.nextConnection.connect(bc.previousConnection);
+  bc.nextConnection.connect(bp.previousConnection);
+  const simBg = ZKB.genSim(wBg);
+  check('★ 仿真代码调用 S.stage.setBackground("#ffffff")',
+    /S\.stage\.setBackground\("#ffffff"\)/.test(simBg), simBg.slice(0, 300));
+  check('★ 预设积木调用 S.stage.setBackgroundPreset("white")',
+    /S\.stage\.setBackgroundPreset\("white"\)/.test(simBg), simBg.slice(0, 300));
+  const pyBg = ZKB.genPython(wBg);
+  check('★ 真机侧输出「仅在网页舞台生效」的注释（不会生成无效硬件代码）',
+    /纯白|#ffffff/.test(pyBg) && /只在网页舞台|仿真/.test(pyBg), pyBg.slice(0, 400));
+
+  Stage.setBgPreset('white');
+  check('★ setBgPreset("white") 把背景刷成纯白',
+    Stage.bgState() && Stage.bgState().value === '#ffffff',
+    JSON.stringify(Stage.bgState()));
+  const tint = doc.getElementById('zk-bg-tint');
+  check('★ 背景覆层真的显示在舞台上（opacity=1）',
+    !!tint && tint.getAttribute('opacity') === '1' && tint.getAttribute('fill') === '#ffffff',
+    tint && tint.outerHTML.slice(0, 200));
+  Stage.setBgColor('#123456');
+  check('★ 取色器颜色也能直接设', Stage.bgState().value === '#123456');
+  const snap = Stage.serialize();
+  check('★ 背景随舞台存档一起保存', snap.bg && snap.bg.value === '#123456', JSON.stringify(snap.bg));
+  Stage.clearBg();
+  check('恢复默认背景后覆层隐藏', !Stage.bgState() && tint.getAttribute('opacity') === '0');
+  Stage.restore(snap);
+  check('★ 打开工程能还原背景', Stage.bgState() && Stage.bgState().value === '#123456',
+    JSON.stringify(Stage.bgState()));
+  /* parse → extra.stage 的完整链路 */
+  const mxmlBg = P.toMxml(headless(), [], { mode: 'mpython', stage: snap });
+  const parsedBg = P.parse(mxmlBg, '带背景.mxml');
+  check('★ 保存 .mxml 后能从文件里读回背景',
+    !!(parsedBg.extra && parsedBg.extra.stage && parsedBg.extra.stage.bg &&
+      parsedBg.extra.stage.bg.value === '#123456'));
+  Stage.clearBg();
+
+  /* ================= B. 掌控板分类折叠与顺序 ================= */
+  section('B. 掌控板分组与模块顺序');
+  const names = [];
+  const reCat = /<category name="([^"]+)"/g;
+  let m;
+  while ((m = reCat.exec(bgXml)) !== null) names.push(m[1]);
+  check('★ 运动 / 外观排在掌控板上方',
+    names.indexOf('运动') < names.indexOf('掌控板') &&
+    names.indexOf('外观') < names.indexOf('掌控板'), names.join(','));
+  check('★ 掌控板紧邻运动 / 外观之后（第 4 个模块）',
+    names.indexOf('掌控板') === 3, names.slice(0, 6).join(','));
+  const boardKids = ['彩灯', '按键', '板载传感器', '声音', '语音', '引脚'];
+  check('★ 掌控板拆成 ' + boardKids.length + ' 个子分类',
+    boardKids.every((n) => names.indexOf(n) >= 0), names.join(','));
+  check('★ 每个子分类都带折叠标记',
+    (bgXml.match(/zk-board-child="1"/g) || []).length === boardKids.length,
+    (bgXml.match(/zk-board-child="1"/g) || []).length);
+  check('★ 掌控板父分类本身不塞积木（只做折叠开关）',
+    /<category name="掌控板"[^>]*><\/category>/.test(bgXml) ||
+    /<category name="掌控板"[^>]*>[^<]*<\/category>/.test(bgXml));
+  check('★ 引脚子分类里有「读取模拟引脚」',
+    /name="引脚"[\s\S]{0,1200}zk_pin_ain/.test(bgXml));
+
+  /* DOM 折叠状态 */
+  const bodyCls0 = doc.body.className;
+  check('★ 默认自动折叠（body 没有 zk-board-open）', bodyCls0.indexOf('zk-board-open') < 0, bodyCls0);
+  const childRows = doc.querySelectorAll('.blocklyToolboxCategory.zk-board-child');
+  check('★ 6 个子分类都被标记为 zk-board-child', childRows.length === boardKids.length,
+    childRows.length);
+  ZKB.setBoardExpanded(true);
+  check('★ 点开后 body 加上 zk-board-open', doc.body.className.indexOf('zk-board-open') >= 0);
+  const arrow = doc.querySelector('.zk-board-arrow');
+  check('★ 父分类有展开箭头', !!arrow && arrow.textContent === '▾', arrow && arrow.textContent);
+  ZKB.setBoardExpanded(false);
+  check('再点一次收起', doc.body.className.indexOf('zk-board-open') < 0);
+
+  /* ================= C. 雨滴传感器 ================= */
+  section('C. 拓展库：雨滴传感器');
+  const rainMeta = ZKB.deviceMeta('rain');
+  check('★ 设备清单里有雨滴传感器', !!rainMeta && /雨滴/.test(rainMeta.name),
+    JSON.stringify(rainMeta));
+  check('★ AO 接 P0（与参考资料 / 示例程序一致）',
+    rainMeta && rainMeta.pins.indexOf('P0') >= 0, rainMeta && rainMeta.pins.join(','));
+  check('★ 有设备图标', /<svg/.test(ZKB.deviceIcon('rain', 40)));
+  check('★ 有设备介绍（含 LM393 / AO）',
+    !!(ZKB.DeviceIntro._intro.rain &&
+      /LM393/.test(ZKB.DeviceIntro._intro.rain.what) &&
+      /AO/.test(ZKB.DeviceIntro._intro.rain.how)));
+  check('★ 属于 io 接线族（要拉线到 P0）',
+    ZKB.WireLib.ifaceOf('rain') === 'io' && ZKB.WireLib.requiresConnection('rain') === true);
+  check('★ 工具箱有「雨滴传感器」分类，且含引脚积木',
+    /name="雨滴传感器"[\s\S]{0,600}zk_pin_ain/.test(ZKB.buildToolboxXml(['rain'])));
+  check('★ 积木依赖表里登记了 rain',
+    (ZKB.DEVICE_BLOCK_TYPES.rain || []).indexOf('zk_pin_ain') >= 0);
+  check('★ 打开含雨滴积木的工程会自动补设备',
+    ZKB.BLOCK_DEVICE_MAP.zk_rain_read === 'rain' && ZKB.BLOCK_DEVICE_MAP.zk_rain_wet === 'rain');
+
+  /* 卡片 */
+  SB.setDevices(['rain', 'dht', 'ultrasonic', 'lightExt']);
+  await new Promise((r) => setTimeout(r, 500));
+  const rainCard = doc.getElementById('card-rain');
+  check('★ 仿真里有雨滴传感器卡片', !!rainCard);
+  check('★ 卡片有雨量滑杆与模拟值读数',
+    !!doc.getElementById('sl-rain') && !!doc.getElementById('v-rain-val') &&
+    !!doc.getElementById('v-rain-wet'));
+
+  /* 状态 → 模拟值 */
+  ZKB.state.devices.rain.wet = 80;
+  SB.refreshCards();
+  check('★ 雨量 80% → 模拟值 3276',
+    (doc.getElementById('v-rain-val') || {}).textContent === '3276',
+    (doc.getElementById('v-rain-val') || {}).textContent);
+  const wRain = headless();
+  const h2 = wRain.newBlock('zk_when_start');
+  const rr = wRain.newBlock('zk_rain_read');
+  h2.nextConnection.connect(rr.previousConnection);
+  const simRain = ZKB.genSim(wRain);
+  check('★ 雨滴积木生成 S.rainValue()', /S\.rainValue\(\)/.test(simRain), simRain.slice(0, 200));
+  const pyRain = ZKB.genPython(wRain);
+  check('★ 真机侧生成 pin_0.read_analog() 且声明 ANALOG 模式',
+    /pin_0\.read_analog\(\)/.test(pyRain) && /ANALOG/.test(pyRain), pyRain.slice(0, 600));
+
+  /* 引脚积木读到的就是雨量（启动一次仿真拿运行时对象） */
+  ZKB.SimBoard.setConnected({ rain: 'P0' });
+  try { await ZKB.SimEngine.run(headless()); } catch (e) { /* 空工作区，忽略 */ }
+  try { ZKB.SimEngine.stop(); } catch (e) { }
+  const rt = ZKB.SimEngine.runtime && ZKB.SimEngine.runtime();
+  check('★ 运行时可读（rainValue / pinAin）', !!(rt && rt.rainValue && rt.pinAin));
+  if (rt) {
+    check('★ rainValue() 按雨量返回 ADC 值', rt.rainValue() === 3276, rt.rainValue());
+    check('★ pinAin(0) 接了雨滴传感器 → 返回同一个模拟值',
+      rt.pinAin(0) === 3276, rt.pinAin(0));
+    check('★ pinAin(1) 没接设备 → 走默认随机值', rt.pinAin(1) !== 3276, rt.pinAin(1));
+    ZKB.state.devices.rain.wet = 0;
+    check('★ 雨量归零后读到 0（示例里 ≥200 判断会熄灭彩灯）',
+      rt.pinAin(0) === 0, rt.pinAin(0));
+    ZKB.state.devices.rain.wet = 80;
+  }
+
+  /* ================= D. 舞台元素参数控件 ================= */
+  section('D. 舞台元素下方直接调参数');
+  check('★ 舞台登记了温湿度 / 雨量 / 距离 / 亮度四组参数',
+    ['dhtSensor', 'rainSensor', 'ultraSensor', 'lightSensor'].every(
+      (k) => !!Stage.paramSpecs()[k]));
+  Stage.clear();
+  const dhtEl = Stage.add('dhtSensor', 200, 200, true);
+  dhtEl.dev = 'dht';
+  const rainEl = Stage.add('rainSensor', 420, 200, true);
+  rainEl.dev = 'rain';
+  Stage.syncDevices();
+  await new Promise((r) => setTimeout(r, 700));   /* 等几帧让参数卡建出来 */
+  const fos = doc.querySelectorAll('foreignObject.stage-param-fo');
+  check('★ 舞台元素下方出现参数卡（foreignObject）', fos.length >= 2, fos.length);
+  const allInputs = doc.querySelectorAll('foreignObject.stage-param-fo input[type=range]');
+  check('★ 参数卡里有可拖动的滑杆', allInputs.length >= 3, allInputs.length);
+  const cardsText = Array.from(doc.querySelectorAll('.stage-param-card')).map((c) => c.textContent).join('|');
+  check('★ 温湿度卡片同时有「温度」「湿度」', /温度/.test(cardsText) && /湿度/.test(cardsText), cardsText);
+  check('★ 雨滴卡片有「雨量」', /雨量/.test(cardsText), cardsText);
+
+  /* 拖温度滑杆 → state.devices.dht.t 变化，仿真卡片同步 */
+  const tInput = Array.from(allInputs).find((el) => {
+    const row = el.parentElement;
+    return row && /温度/.test(row.textContent);
+  });
+  check('★ 找到温度滑杆', !!tInput);
+  if (tInput) {
+    tInput.value = '37';
+    tInput.dispatchEvent(new win.Event('input', { bubbles: true }));
+    check('★ 拖舞台滑杆直接改了温度值', ZKB.state.devices.dht.t === 37, ZKB.state.devices.dht.t);
+    check('★ 虚拟仿真卡片温度读数同步',
+      (doc.getElementById('v-dht-t') || {}).textContent === '37',
+      (doc.getElementById('v-dht-t') || {}).textContent);
+  }
+  /* 卡片上的 pointerdown 不应冒泡成「拖元素」 */
+  const cardEl = doc.querySelector('.stage-param-card');
+  let bubbled = false;
+  doc.getElementById('stage-svg').addEventListener('pointerdown', () => { bubbled = true; }, false);
+  if (cardEl) cardEl.dispatchEvent(new win.Event('pointerdown', { bubbles: true, cancelable: true }));
+  check('★ 卡片上的指针事件不会冒泡触发元素拖动', !bubbled);
+
+  /* ================= E. C 形积木拼接 ================= */
+  section('E. C 形积木自适应高度与拼接');
+  check('★ 吸附半径加大（默认 28 → ≥40）', B.config.snapRadius >= 40, B.config.snapRadius);
+  check('★ 空语句槽加高（默认 24 → ≥40）',
+    B.getMainWorkspace().getRenderer().getConstants().EMPTY_STATEMENT_INPUT_HEIGHT >= 40,
+    B.getMainWorkspace().getRenderer().getConstants().EMPTY_STATEMENT_INPUT_HEIGHT);
+  check('★ 暴露自动包裹接口 ZKB.wrapStatementBlock', typeof ZKB.wrapStatementBlock === 'function');
+
+  const wsC = headless();
+  const forev = wsC.newBlock('controls_forever');
+  const iff = wsC.newBlock('controls_if');
+  const rgb = wsC.newBlock('zk_rgb_one');
+  /* 「一直重复」后面先接着一串积木（模拟 C 形块拖到积木链上方） */
+  forev.nextConnection.connect(iff.previousConnection);
+  iff.nextConnection.connect(rgb.previousConnection);
+  check('包裹前：C 形块后面挂着 2 块积木',
+    forev.nextConnection.isConnected() && !forev.getInput('SUBSTACK').connection.isConnected());
+  const wrapped = ZKB.wrapStatementBlock(forev.id);
+  check('★ 拖到别的积木上会自动把下方积木「包进」执行槽',
+    wrapped && !forev.nextConnection.isConnected() &&
+    forev.getInput('SUBSTACK').connection.isConnected(),
+    'wrapped=' + wrapped);
+  check('★ 包进去的是原来那串（如果 + 设置彩灯）',
+    forev.getInput('SUBSTACK').connection.targetBlock() === iff &&
+    iff.getNextBlock() === rgb);
+  /* 结构自适应：槽里能继续往下接积木，整串仍挂在 C 形块内。
+     像素级高度变化放到真浏览器校验（tools/browser-check-r62.js）里量。 */
+  let last = rgb;
+  for (let i = 0; i < 3; i++) {
+    const w = wsC.newBlock('zk_wait_sec');
+    last.nextConnection.connect(w.previousConnection);
+    last = w;
+  }
+  let chainN = 0, cur = forev.getInput('SUBSTACK').connection.targetBlock();
+  while (cur) { chainN++; cur = cur.getNextBlock(); }
+  check('★ C 形块的执行槽容纳整串积木（自适应长度）', chainN === 5, chainN);
+  /* 槽内已有内容时不应重复包裹 */
+  const forev2 = wsC.newBlock('controls_forever');
+  const inner = wsC.newBlock('zk_rgb_one');
+  forev2.getInput('SUBSTACK').connection.connect(inner.previousConnection);
+  const tail = wsC.newBlock('zk_wait_sec');
+  forev2.nextConnection.connect(tail.previousConnection);
+  check('★ 执行槽里已有积木时不会被抢走',
+    ZKB.wrapStatementBlock(forev2.id) === false &&
+    forev2.getInput('SUBSTACK').connection.targetBlock() === inner &&
+    forev2.getNextBlock() === tail);
+
+  /* ================= F. 用户参考工程 ================= */
+  section('F. 参考程序能打开、能生成合法代码');
+  if (fs.existsSync(USER_MXML)) {
+    const raw = fs.readFileSync(USER_MXML, 'utf8');
+    const parsed = P.parse(raw, '掌控图形化编程.mxml');
+    check('★ 用户导出的 .mxml 能被解析', !!parsed && !!parsed.xml);
+    const remapped = P.remapTypes(parsed.xml);
+    const wUser = headless();
+    B.Xml.domToWorkspace(B.utils.xml.textToDom(remapped), wUser);
+    const nBlocks = wUser.getAllBlocks(false).length;
+    check('★ 打开后积木完整（≥20 块，含 if / 一直重复 嵌套）', nBlocks >= 20, nBlocks);
+    const pyUser = ZKB.genPython(wUser);
+    check('★ 参考程序生成的 Python 含「读取模拟引脚」判断',
+      /read_analog\(\)/.test(pyUser) && /while/.test(pyUser), pyUser.slice(0, 400));
+    const tmp = path.join(require('os').tmpdir(), 'zkb_r62_user.py');
+    fs.writeFileSync(tmp, pyUser, 'utf8');
+    let pyOk = true, pyErr = '';
+    try {
+      require('child_process').execFileSync('python', ['-c',
+        'import sys;compile(open(sys.argv[1],encoding="utf-8").read(),sys.argv[1],"exec")', tmp],
+        { stdio: 'pipe' });
+    } catch (e) { pyOk = false; pyErr = String(e.stderr || e.message).slice(0, 300); }
+    check('★ 生成的 Python 能通过 compile() 语法检查', pyOk, pyErr);
+    const simUser = ZKB.genSim(wUser);
+    let jsOk = true;
+    try { win.eval('(async function (S) {\n' + simUser + '\n})'); } catch (e) { jsOk = false; }
+    check('★ 生成的仿真代码能被 JS 解析', jsOk);
+  } else {
+    check('用户参考 .mxml 存在', false, USER_MXML + ' 不存在');
+  }
+  check('★ 参考资料 docx 里雨滴传感器接 P0 的结论已落到设备定义',
+    /P0/.test(rainMeta.pins.join(',')));
+
+  /* ================= 汇总 ================= */
+  console.log('\n────────────────────────────────');
+  console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');
+  if (errs.length) console.log('页面错误：' + errs.slice(0, 3).join(' | '));
+  server.close(); dom.window.close();
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

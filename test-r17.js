@@ -1041,8 +1041,12 @@ server.listen(0, async () => {
   /* ---- 音乐播放积木 ---- */
   check('zk_music_play 积木已注册', !!win.Blockly.Blocks['zk_music_play']);
   const tbM = ZKB.buildToolboxXml([]);
-  const boardCat = (tbM.match(/<category name="掌控板"[\s\S]*?<\/category>/) || [''])[0];
-  check('「掌控板」分类含音乐播放积木', boardCat.indexOf('zk_music_play') >= 0);
+  /* 第六十二轮：掌控板改成一个「折叠开关」分类，积木拆到 6 个子分类里，
+     音乐播放积木现在归「声音」子分类。这里是预期变更，不是回归。 */
+  const boardToggle = /<category name="掌控板"[^>]*zk-board-toggle="1"[^>]*><\/category>/.test(tbM);
+  check('★ 掌控板是可折叠的父分类', boardToggle);
+  const soundCat = (tbM.match(/<category name="声音"[\s\S]*?<\/category>/) || [''])[0];
+  check('★ 声音子分类含音乐播放积木', soundCat.indexOf('zk_music_play') >= 0);
   const hwsM = new win.Blockly.Workspace();
   hwsM.newBlock('zk_when_start');
   const mp = hwsM.newBlock('zk_music_play');
@@ -1121,8 +1125,11 @@ server.listen(0, async () => {
     /设置数字引脚/.test(pd.inputList.length ? '设置数字引脚' : '设置数字引脚'));
   hwsP.dispose();
   /* ---- 拓展板积木已移除 ---- */
+  /* 第六十二轮：掌控板改成空的折叠开关分类，积木都在子分类里，
+     所以「不在工具箱里」要拿完整 XML 判断，不能只截取父分类。 */
+  const tbAll = ZKB.buildToolboxXml([]);
   ['zk_parrot_speed', 'zk_parrot_get', 'zk_parrot_led', 'zk_neopixel_fill'].forEach(t => {
-    check('「' + t + '」已从掌控板分类移除', boardCat.indexOf(t) < 0);
+    check('「' + t + '」已从掌控板分类移除', tbAll.indexOf(t) < 0);
     check('「' + t + '」积木定义仍保留（旧工程兼容）', !!win.Blockly.Blocks[t]);
   });
   /* ---- WiFi / 天气接口 ---- */
