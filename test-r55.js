@@ -259,12 +259,28 @@ check('启动器仍保留 --serve HTTP 兜底模式', launcher.includes('--serve
 
 /* 幂等 + 释放一致性（跑一次真实的释放，只验证函数行为，不开浏览器） */
 if (fs.existsSync(PAK)) {
-  check('extract_web 首次释放 + 二次跳过（幂等）',
-    pyOk(`import sys
+  /* ⚠ 第六十三轮修竞态：以前直接在真实环境跑 extract_web()，
+     它读 build/web.pak、释放到 %LOCALAPPDATA%/Mmake/web ——
+     而 build-exe.js 打包时会**重写 web.pak**，两边撞车就偶发失败
+     （连续两轮全量回归都碰到）。现在把资源包复制一份，
+     并把 launcher 的四个路径常量全部重定向到独立临时目录，
+     既不受打包干扰，也不往用户目录里写东西。 */
+  check('extract_web 首次释放 + 二次跳过（幂等，隔离临时目录）',
+    pyOk(`import os, sys, shutil, tempfile
 sys.path.insert(0, r'${EXE_DIR.replace(/\\/g, '/')}')
 import launcher
+tmp = tempfile.mkdtemp(prefix='zkb_r55_')
+pak = os.path.join(tmp, 'web.pak')
+shutil.copyfile(r'${PAK.replace(/\\/g, '/')}', pak)
+launcher.bundled_pak = lambda: pak
+launcher.APP_DIR = tmp
+launcher.WEB_DIR = os.path.join(tmp, 'web')
+launcher.PAKID_PATH = os.path.join(tmp, 'web.pakid')
+launcher.LOG_PATH = os.path.join(tmp, 'launcher.log')
 launcher.extract_web()
 launcher.extract_web()
+assert os.path.isfile(os.path.join(launcher.WEB_DIR, 'index.html'))
+shutil.rmtree(tmp, ignore_errors=True)
 print('OK')
 `));
 } else {
