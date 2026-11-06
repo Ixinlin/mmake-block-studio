@@ -78,13 +78,17 @@ server.listen(0, async () => {
   check('缩略图不再固定 40×40', pot && !/width="40"/.test(pot), pot ? pot.slice(0, 90) : '-');
   check('缩略图自适应容器（width=100%）', pot && /width="100%"/.test(pot));
   check('缩略图保持宽高比（preserveAspectRatio）', pot && /preserveAspectRatio/.test(pot));
-  /* 各类元素都能生成缩略图 */
+  /* 第六十四轮：hidden（已下架，如旗杆）不需要缩略图。
+     完整性检查只针对仍在素材库上架的元素。 */
   let noThumb = [];
   Object.keys(ZKB.SceneLib.LIB).forEach(k => {
+    if (ZKB.SceneLib.LIB[k].hidden) return;
     const t = ZKB.SceneLib.thumbOf(k);
     if (!t || t.indexOf('<svg') < 0) noThumb.push(k);
   });
-  check('全部元素都能生成缩略图', noThumb.length === 0, noThumb.slice(0, 3).join(','));
+  check('全部上架元素都能生成缩略图', noThumb.length === 0, noThumb.slice(0, 3).join(','));
+  check('★ 已下架的旗杆不生成缩略图',
+    ZKB.SceneLib.LIB.flagpole.hidden === true && !ZKB.SceneLib.thumbOf('flagpole'));
 
   /* ========== 2. 3D 掌控板灯光 ========== */
   console.log('\n=== 2. 3D 掌控板灯光增强 ===');
