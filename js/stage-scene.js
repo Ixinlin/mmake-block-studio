@@ -749,7 +749,7 @@
   /* 为每个元素生成 thumb（惰性，渲染时若无则跳过） */
   function ensureThumbs() {
     Object.keys(LIB).forEach(function (k) {
-      if (!LIB[k].thumb) LIB[k].thumb = makeThumb(k);
+      if (!LIB[k].hidden && !LIB[k].thumb) LIB[k].thumb = makeThumb(k);
     });
   }
 
@@ -892,7 +892,7 @@
    * 校园场景元素
    * ============================================================ */
 
-  /* 教学楼（多层，带窗户与旗杆） */
+  /* 教学楼（多层，带窗户与校牌） */
   LIB.schoolBuilding = {
     name: '教学楼', w: 260, h: 210, cat: '校园',
     build: function (st) {
@@ -928,9 +928,16 @@
     dynamic: true
   };
 
-  /* 旗杆 + 国旗 */
+  /* 旗杆 + 国旗
+     第六十四轮：按用户要求从舞台模式「去掉旗杆元素」。
+     ⚠ 这里**保留 LIB 定义**（打 hidden 标记），而不是直接删：
+       · 老工程 / 本地舞台存档里可能存着 k:'flagpole'，删了会让 restoreItems
+         解析不到定义，虽然不崩但会留下隐患；
+       · 素材库、情景下拉都通过 SceneLib.keys()/byCat() 取列表，过滤 hidden
+         即可让它彻底不再出现，舞台 makeItem 也拒绝创建（见 stage.js）。
+     效果：新建、素材库、默认情景、老存档打开后都看不到旗杆。 */
   LIB.flagpole = {
-    name: '旗杆', w: 76, h: 200, cat: '校园',
+    name: '旗杆', w: 76, h: 200, cat: '校园', hidden: true,
     build: function (st) {
       var t = (Date.now ? 0 : 0);
       var s = shadow(38, 196, 16, 4);
@@ -1874,7 +1881,6 @@
       { k: 'schoolBuilding', x: 90, y: 130 },
       { k: 'schoolGate', x: 420, y: 300 },
       { k: 'playground', x: 430, y: 190 },
-      { k: 'flagpole', x: 330, y: 250 },
       { k: 'streetLamp', x: 300, y: 250 },
       { k: 'streetLamp', x: 730, y: 250 },
       { k: 'basketballHoop', x: 700, y: 150 },
@@ -2775,14 +2781,21 @@
 
   ZKB.SceneLib = {
     LIB: LIB, SCENES: SCENES, GRAD_DEFS: GRAD_DEFS,
-    keys: function () { return Object.keys(LIB); },
+    /* 第六十四轮：hidden 元素（如已下架的旗杆）不进素材库、不进下拉 */
+    keys: function () {
+      return Object.keys(LIB).filter(function (k) { return !LIB[k].hidden; });
+    },
     byCat: function (cat) {
-      return Object.keys(LIB).filter(function (k) { return LIB[k].cat === cat; });
+      return Object.keys(LIB).filter(function (k) {
+        return LIB[k].cat === cat && !LIB[k].hidden;
+      });
     },
     cats: function () {
       ensureThumbs();
       var s = {};
-      Object.keys(LIB).forEach(function (k) { s[LIB[k].cat] = 1; });
+      Object.keys(LIB).forEach(function (k) {
+        if (!LIB[k].hidden) s[LIB[k].cat] = 1;
+      });
       /* 分类展示顺序：生活物品 → 智能硬件 → 交通 → 校园 → 机器人 → 场景 */
       var ORDER = ['生活物品', '智能硬件', '交通', '校园', '机器人', '场景'];
       return Object.keys(s).sort(function (a, b) {

@@ -305,7 +305,10 @@
    * ============================================================ */
   function makeItem(k, x, y) {
     var def = LIB()[k];
-    if (!def) return null;
+    /* 第六十四轮：已下架元素（hidden）不允许再被创建 ——
+       这样老工程 / 本地存档里残留的旗杆，打开时也会被自动跳过，
+       而不是又冒出来一个学生已经删掉的素材。 */
+    if (!def || def.hidden) return null;
     return {
       uid: 'it' + (seq++), k: k,
       x: Math.round(x), y: Math.round(y),
