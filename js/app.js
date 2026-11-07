@@ -132,6 +132,17 @@
       if (userGesture && e.type === Blockly.Events.BLOCK_MOVE && e.blockId) {
         pendingWrap = e.blockId;
       }
+      /* 第六十五轮：把积木拖到左侧工具箱删除时，Blockly 会给工具箱加
+         blocklyToolboxDelete 类（CSS 里以前把整个背景抹成透明），
+         个别拖拽结束时序下这个类会残留，导致「积木区背景消失」。
+         删除事件后强制清一次，并重新同步分类配色。 */
+      if (e.type === Blockly.Events.BLOCK_DELETE) {
+        setTimeout(function () {
+          var tb = document.querySelector('.blocklyToolboxDiv');
+          if (tb) tb.classList.remove('blocklyToolboxDelete');
+          if (ZKB.syncCategoryColours) ZKB.syncCategoryColours();
+        }, 0);
+      }
       if (rafCode) cancelAnimationFrame(rafCode);
       rafCode = requestAnimationFrame(refreshCode);
     });
@@ -157,8 +168,6 @@
 
     /* 高级分组：点击展开/折叠 */
     bindAdvancedGroup();
-    /* 第六十二轮：掌控板拆成 6 个子分类，默认折叠 */
-    bindBoardGroup();
 
     /* 自制积木：直接在块上改名时同步调用块；删除定义时删除调用块 */
     ws.addChangeListener(function (e) {
@@ -421,73 +430,6 @@
     });
   }
 
-  /* ============================================================
-   * 第六十二轮：掌控板分组（默认折叠）
-   *
-   * 掌控板原先一个分类塞了 40+ 块积木，左侧列表被它撑得很长。
-   * 现在拆成 6 个子分类（彩灯 / 按键 / 板载传感器 / 声音 / 语音 / 引脚），
-   * 默认全部收起，点父分类「掌控板」展开 —— 与「高级」分组同一套机制：
-   * 子分类始终在工具箱 XML 里，靠 body 上的 zk-board-open + CSS 显隐，
-   * 展开状态持久化，工具箱重建后自动恢复。
-   * ============================================================ */
-  var BOARD_STATE_KEY = 'zkb_board_expanded_v1';
-  var boardBound = false;
-  var BOARD_NAMES = {
-    '彩灯': 1, '按键': 1, '板载传感器': 1, '声音': 1, '语音': 1, '引脚': 1
-  };
-
-  function bindBoardGroup() {
-    if (boardBound) { renderBoardGroup(); return; }
-    boardBound = true;
-    var toolbox = document.querySelector('.blocklyToolboxDiv');
-    if (!toolbox) return;
-    toolbox.addEventListener('click', function (e) {
-      var row = e.target.closest ? e.target.closest('.blocklyTreeRow') : null;
-      if (!row) return;
-      var label = row.querySelector('.blocklyTreeLabel');
-      if (!label || label.textContent.trim() !== '掌控板') return;
-      e.preventDefault();
-      e.stopPropagation();
-      setBoardExpanded(!boardExpanded());
-    }, true);
-    renderBoardGroup();
-  }
-  function boardExpanded() {
-    return !!(ZKB.Store && ZKB.Store.getLocal(BOARD_STATE_KEY) === true);
-  }
-  function setBoardExpanded(on) {
-    if (ZKB.Store) ZKB.Store.setLocal(BOARD_STATE_KEY, !!on);
-    renderBoardGroup();
-    if (ZKB.syncCategoryColours) ZKB.syncCategoryColours();
-  }
-  function renderBoardGroup() {
-    var expanded = boardExpanded();
-    document.body.classList.toggle('zk-board-open', expanded);
-    var toolbox = document.querySelector('.blocklyToolboxDiv');
-    if (!toolbox) return;
-    toolbox.querySelectorAll('.blocklyToolboxCategory').forEach(function (c) {
-      var lb = c.querySelector('.blocklyTreeLabel');
-      if (!lb) return;
-      var name = lb.textContent.trim();
-      if (BOARD_NAMES[name]) { c.classList.add('zk-board-child'); return; }
-      if (name === '掌控板') {
-        c.classList.add('zk-board-toggle');
-        var row = c.querySelector('.blocklyTreeRow');
-        if (!row) return;
-        var arrow = row.querySelector('.zk-board-arrow');
-        if (!arrow) {
-          arrow = document.createElement('span');
-          arrow.className = 'zk-board-arrow';
-          var icon = row.querySelector('.blocklyTreeIcon');
-          if (icon && icon.parentNode) icon.parentNode.insertBefore(arrow, icon.nextSibling);
-          else row.insertBefore(arrow, row.firstChild);
-        }
-        arrow.textContent = expanded ? '▾' : '▸';
-        row.title = expanded ? '点击收起掌控板积木' : '点击展开掌控板积木（彩灯/按键/板载传感器/声音/语音/引脚）';
-      }
-    });
-  }
-  ZKB.setBoardExpanded = setBoardExpanded;   /* 供测试与教学脚本调用 */
 
   /* ============================================================
 /* ============================================================
@@ -893,11 +835,8 @@
        分类 DOM（zk-adv-child 标记丢失），必须重新标记，否则原本折叠的
        子分类（文本/数据集合/文件串口/自制积木）会被显示出来 */
     renderAdvancedGroup();
-    /* 第六十二轮：掌控板分组的标记也要重新打 */
-    renderBoardGroup();
     [60, 200, 600].forEach(function (d) {
       setTimeout(renderAdvancedGroup, d);
-      setTimeout(renderBoardGroup, d);
     });
   }
 

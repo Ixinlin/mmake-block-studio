@@ -140,7 +140,7 @@ function section(t) { console.log('\n【' + t + '】'); }
       parsedBg.extra.stage.bg.value === '#123456'));
   Stage.clearBg();
 
-  /* ================= B. 掌控板分类折叠与顺序 ================= */
+  /* ================= B. 掌控板单分类与模块顺序 ================= */
   section('B. 掌控板分组与模块顺序');
   const names = [];
   const reCat = /<category name="([^"]+)"/g;
@@ -153,30 +153,33 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 主模块顺序 = 控制→逻辑→屏幕显示→运动→外观→变量→掌控板→高级',
     names.slice(0, 7).join(',') === '控制,逻辑,屏幕显示,运动,外观,变量,掌控板' &&
     names.indexOf('高级') > names.indexOf('掌控板'), names.slice(0, 12).join(','));
-  const boardKids = ['彩灯', '按键', '板载传感器', '声音', '语音', '引脚'];
-  check('★ 掌控板拆成 ' + boardKids.length + ' 个子分类',
-    boardKids.every((n) => names.indexOf(n) >= 0), names.join(','));
-  check('★ 每个子分类都带折叠标记',
-    (bgXml.match(/zk-board-child="1"/g) || []).length === boardKids.length,
-    (bgXml.match(/zk-board-child="1"/g) || []).length);
-  check('★ 掌控板父分类本身不塞积木（只做折叠开关）',
-    /<category name="掌控板"[^>]*><\/category>/.test(bgXml) ||
-    /<category name="掌控板"[^>]*>[^<]*<\/category>/.test(bgXml));
-  check('★ 引脚子分类里有「读取模拟引脚」',
-    /name="引脚"[\s\S]{0,1200}zk_pin_ain/.test(bgXml));
-
-  /* DOM 折叠状态 */
-  const bodyCls0 = doc.body.className;
-  check('★ 默认自动折叠（body 没有 zk-board-open）', bodyCls0.indexOf('zk-board-open') < 0, bodyCls0);
-  const childRows = doc.querySelectorAll('.blocklyToolboxCategory.zk-board-child');
-  check('★ 6 个子分类都被标记为 zk-board-child', childRows.length === boardKids.length,
-    childRows.length);
-  ZKB.setBoardExpanded(true);
-  check('★ 点开后 body 加上 zk-board-open', doc.body.className.indexOf('zk-board-open') >= 0);
-  const arrow = doc.querySelector('.zk-board-arrow');
-  check('★ 父分类有展开箭头', !!arrow && arrow.textContent === '▾', arrow && arrow.textContent);
-  ZKB.setBoardExpanded(false);
-  check('再点一次收起', doc.body.className.indexOf('zk-board-open') < 0);
+  /* 第六十五轮：不再折叠，改回单分类 + 积木上方类别标签 */
+  check('★ 掌控板只有一个分类（不再拆 6 个折叠子分类）',
+    (bgXml.match(/<category name="掌控板"/g) || []).length === 1 &&
+    !/zk-board-child/.test(bgXml) && !/zk-board-toggle/.test(bgXml));
+  const GROUPS = ['事件程序', '彩灯', '按键与触摸', '板载传感器',
+    '声音与音乐', '语音识别与朗读', '引脚与 ADC'];
+  check('★ 积木上方共 ' + GROUPS.length + ' 个类别标签',
+    GROUPS.every((g) => bgXml.indexOf('text="' + g + '"') >= 0) &&
+    (bgXml.match(/zk-board-group/g) || []).length === GROUPS.length,
+    (bgXml.match(/zk-board-group/g) || []).length);
+  const boardXml = (bgXml.match(/<category name="掌控板"[\s\S]*?<\/category>/) || [''])[0];
+  check('★ 全部掌控板积木都放在同一个分类里',
+    ['zk_pin_ain', 'zk_music_play', 'zk_rgb_one', 'zk_speech_speak', 'zk_when_btn']
+      .every((t) => boardXml.indexOf(t) >= 0));
+  check('★ 工具箱 DOM 里没有折叠子分类标记',
+    doc.querySelectorAll('.blocklyToolboxCategory.zk-board-child').length === 0 &&
+    doc.body.className.indexOf('zk-board-open') < 0);
+  /* 第六十五轮：拖到工具箱删除时背景不再被抹成透明 */
+  const cssText = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
+  check('★ CSS 不再有「删除时背景透明」规则',
+    !/\.blocklyToolboxDelete\{background:transparent/.test(cssText));
+  check('★ CSS 给删除态保留了积木区底色',
+    /\.blocklyToolboxDelete\{[\s\S]{0,200}background-color:#e9edf2/.test(cssText));
+  const appText = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  check('★ app.js 在删除事件后清理 blocklyToolboxDelete 并恢复配色',
+    /BLOCK_DELETE[\s\S]{0,400}classList\.remove\('blocklyToolboxDelete'\)/.test(appText) &&
+    /syncCategoryColours/.test(appText));
 
   /* ================= C. 雨滴传感器 ================= */
   section('C. 拓展库：雨滴传感器');

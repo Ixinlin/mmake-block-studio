@@ -11,6 +11,11 @@
   function cat(name, colour, blocksXml, extra) {
     return '<category name="' + name + '" colour="' + colour + '" ' + (extra || '') + '>' + blocksXml + '</category>';
   }
+  /* 第六十五轮：掌控板改回「一个分类」，各组积木上方显示类别标题。
+     web-class 会被 Blockly 挂到 flyout 的 label 元素上，样式见 css/style.css。 */
+  function grp(text) {
+    return '<label text="' + text + '" web-class="zk-board-group"></label>';
+  }
 
   /* ============================================================
    * 预置数值默认值的积木（影子块写在工具箱 XML 里）
@@ -155,12 +160,12 @@
  *   4. 运动     —— 舞台元素位移 / 方向（Scratch motion）
  *   5. 外观     —— 舞台背景 + 元素显示 / 大小 / 特效 / 层级
  *   6. 变量     —— 变量 + 列表（动态飞出）
- *   7. 掌控板   —— 拆成 6 个子分类（彩灯/按键/板载传感器/声音/语音/引脚），**默认折叠**
+ *   7. 掌控板   —— 一个分类平铺全部积木，各组上方用 label 显示类别（事件程序/彩灯/…）
  *   8. 高级     —— 文本 / 数据集合 / 文件串口 / 自制积木（默认折叠，点击展开）
  *
  *   第六十三轮：按用户指定的完整顺序重排为
  *     控制 → 逻辑 → 屏幕显示 → 运动 → 外观 → 变量 → 掌控板 → 高级
- *   （掌控板分组连同它的 6 个子分类一起移动，折叠逻辑不受影响）
+ *   第六十五轮：掌控板不再拆成 6 个折叠子分类，改回单分类 + 分组标签。
  * ============================================================ */
 
   /* 通用分类（常驻） */
@@ -244,39 +249,35 @@
       /* ---- 6. 变量（含列表，动态飞出） ---- */
       '<category name="变量" colour="' + C.variable + '" custom="ZKB_VARIABLE"></category>' +
 
-      /* ---- 7. 掌控板（分组，默认折叠）----
-         第六十二轮：以前一个「掌控板」分类塞了 40+ 块积木，
-         学生找一块「读取模拟引脚」要滚很久。现在按用途拆成
-         6 个子分类，默认收起，点「掌控板」才展开（状态会记住）。
-         第六十三轮：按用户指定的顺序移到「变量」之后、「高级」之前。 */
-      '<category name="掌控板" colour="' + C.rgb + '" zk-board-toggle="1"></category>' +
-      cat('彩灯', C.rgb,
+      /* ---- 7. 掌控板（单分类，积木上方显示类别）----
+         第六十五轮：按用户要求不再折叠显示 —— 掌控板所有积木放回
+         **同一个分类**里平铺，每组积木上方用 <label> 标出类别
+         （如参考图的「事件程序」），点开分类就能一次看到全部积木。
+         顺序仍是 控制→逻辑→屏幕显示→运动→外观→变量→掌控板→高级。 */
+      cat('掌控板', C.rgb,
+        grp('事件程序') +
+        b('zk_when_btn') + b('zk_when_touch') + b('zk_when_shake') +
+        grp('彩灯') +
         b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
-        b('zk_rgb_brightness') + b('zk_rgb_get') + b('zk_rgb_get_brightness'),
-        'zk-board-child="1"') +
-      cat('按键', C.onboard,
-        b('zk_is_btn') + b('zk_is_touch') + b('zk_when_btn') + b('zk_when_touch'),
-        'zk-board-child="1"') +
-      cat('板载传感器', C.onboard,
+        b('zk_rgb_brightness') + b('zk_rgb_get') + b('zk_rgb_get_brightness') +
+        grp('按键与触摸') +
+        b('zk_is_btn') + b('zk_is_touch') +
+        grp('板载传感器') +
         b('zk_light') + b('zk_sound') + b('zk_accel') + b('zk_tilt') +
-        b('zk_is_shake') + b('zk_when_shake'),
-        'zk-board-child="1"') +
-      cat('声音', C.music,
+        b('zk_is_shake') +
+        grp('声音与音乐') +
         b('zk_note') + b('zk_tone') + b('zk_music_stop') +
         b('zk_music_tempo') + b('zk_music_get_tempo') +
         b('zk_music_pitch') + b('zk_music_reset') + b('zk_music_play') +
-        b('zk_music_melody'),
-        'zk-board-child="1"') +
-      cat('语音', C.mic,
+        b('zk_music_melody') +
+        grp('语音识别与朗读') +
         b('zk_speech_recognize') + b('zk_speech_text') +
         b('zk_speech_conf') + b('zk_speech_is') +
         b('zk_speech_speak') + b('zk_speech_stop') +
-        b('zk_speech_speaking') + b('zk_speech_done'),
-        'zk-board-child="1"') +
-      cat('引脚', C.analog,
+        b('zk_speech_speaking') + b('zk_speech_done') +
+        grp('引脚与 ADC') +
         b('zk_pin_dout') + b('zk_pin_pwm') + b('zk_pin_din') + b('zk_pin_ain') +
-        b('zk_adc_read'),
-        'zk-board-child="1"') +
+        b('zk_adc_read')) +
 
       /* ---- 8. 高级（文本 / 数据集合 / 文件串口 / 自制积木）----
          子分类始终存在于工具箱 XML 中（Blockly 不支持运行时动态插入分类），
@@ -474,8 +475,6 @@
     /* 通用分类（当前结构） */
     ['控制', '逻辑', '屏幕显示', '变量', '掌控板', '高级',
       '运动', '外观',
-      /* 第六十二轮：掌控板拆出的 6 个子分类 */
-      '彩灯', '按键', '板载传感器', '声音', '语音', '引脚',
       '文本', '数据集合', '文件串口', '自制积木'].forEach(function (n) {
         m[n] = null;   /* 运行时由 buildToolboxXml 的 colour 填充 */
       });

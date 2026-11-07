@@ -117,10 +117,19 @@ body{
   border-radius:3px; opacity:1;
 }
 .blocklyTreeRow.blocklyTreeSelected .blocklyTreeIcon{background:#fff !important; opacity:.92;}
-.blocklyToolboxDelete{background:transparent !important;}
+/* 第六十五轮：拖积木到左侧工具箱删除时**保留积木区背景**。
+   以前 .blocklyToolboxDelete 把整个面板背景抹成 transparent，
+   视觉上就是「积木区的背景消失了」。现在保留底色，改用红色内框
+   + 淡红晕染提示「松手即删除」，面板始终看得见。 */
+.blocklyToolboxDelete{
+  background-color:#e9edf2 !important;
+  background:#e9edf2 !important;
+  box-shadow:inset 0 0 0 3px #e0483e, inset 0 0 26px rgba(224,72,62,.10);
+}
 /* 飞出层：背景跟随当前选中分类的浅色底 */
 .blocklyFlyoutBackground{fill:var(--zk-fly-bg, #f0f2f5) !important;}
-.blocklyFlyoutLabel{background:var(--zk-fly-title, #e3e7ec) !important;}
+/* label 的背景是 SVG rect，要用 fill（原来写 background 对 SVG 无效） */
+.blocklyFlyoutLabelBackground{fill:var(--zk-fly-title, #e3e7ec) !important;}
 .blocklyMainBackground{stroke:none !important;}
 
 /* 高级分组：可折叠
@@ -142,21 +151,30 @@ body.zk-adv-open .blocklyToolboxCategory.zk-adv-child .blocklyTreeRow{
 }
 .blocklyToolboxCategory.zk-adv-toggle > .blocklyTreeRow{cursor:pointer;}
 
-/* 第六十二轮：掌控板分组（默认折叠，点「掌控板」展开）
-   与「高级」分组同一套机制，但用独立的类名 / body 类，互不干扰 */
-.zk-board-arrow{
-  display:inline-block; margin-right:4px; font-size:11px; color:inherit;
-  opacity:.85; pointer-events:none; vertical-align:middle;
+/* ============================================================
+ * 第六十五轮：掌控板改回单分类，积木上方显示类别标题
+ * 参考图里「事件程序」那种粗体深蓝标题 + 浅绿背景条。
+ * web-class="zk-board-group" 会挂到 Blockly 的 label 元素上，
+ * 这里同时兼容「挂在 <g> 上」和「挂在背景 rect 上」两种实现。
+ * ============================================================ */
+.zk-board-group .blocklyFlyoutLabelText,
+.blocklyFlyoutLabel.zk-board-group .blocklyFlyoutLabelText,
+text.zk-board-group{
+  fill:#2b3a67 !important;
+  font-size:17px !important;
+  font-weight:700 !important;
+  font-family:"Microsoft YaHei","PingFang SC",sans-serif !important;
 }
-body:not(.zk-board-open) .blocklyToolboxCategory.zk-board-child{display:none !important;}
-body.zk-board-open .blocklyToolboxCategory.zk-board-child{
-  margin-left:12px; width:calc(100% - 12px);
+.zk-board-group .blocklyFlyoutLabelBackground,
+.blocklyFlyoutLabel.zk-board-group .blocklyFlyoutLabelBackground,
+rect.zk-board-group{
+  fill:#dcefdc !important;
+  stroke:#bcdcc2 !important;
+  /* 拉成整条浅色分类带（参考图里类别标题是横跨面板的一条），
+     文字仍靠左，和积木组明显分开 */
+  width:250px !important;
+  height:28px !important;
 }
-body.zk-board-open .blocklyToolboxCategory.zk-board-child .blocklyTreeRow{
-  height:30px; line-height:30px; font-size:12px;
-  border-left-style:dashed;
-}
-.blocklyToolboxCategory.zk-board-toggle > .blocklyTreeRow{cursor:pointer;}
 
 /* 第六十二轮：舞台元素下方的传感器参数卡（温湿度 / 雨量 / 光照…）
    用 SVG foreignObject 承载，坐标随 SVG 一起缩放，不用手动换算。 */

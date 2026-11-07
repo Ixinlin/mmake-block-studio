@@ -38,36 +38,53 @@ function check(name, ok, detail) {
     null, { timeout: 60000 });
   await page.waitForTimeout(1800);
 
-  /* ---------- 1. 掌控板分类：默认折叠 / 点击展开 ---------- */
-  console.log('\n【1. 掌控板分类折叠】');
-  const fold0 = await page.evaluate(() => {
-    const rows = Array.from(document.querySelectorAll('.blocklyToolboxCategory.zk-board-child'));
+  /* ---------- 1. 掌控板单分类 + 积木上方类别标签 ---------- */
+  console.log('\n【1. 掌控板单分类与类别标签】');
+  const board0 = await page.evaluate(() => ({
+    order: Array.from(document.querySelectorAll('.blocklyTreeLabel'))
+      .map((n) => n.textContent.trim()),
+    children: document.querySelectorAll('.blocklyToolboxCategory.zk-board-child').length,
+    toggles: document.querySelectorAll('.zk-board-toggle').length
+  }));
+  check('★ 左侧主模块顺序 = 控制→逻辑→屏幕显示→运动→外观→变量→掌控板→高级',
+    board0.order.slice(0, 7).join(',') === '控制,逻辑,屏幕显示,运动,外观,变量,掌控板' &&
+    board0.order.indexOf('高级') > board0.order.indexOf('掌控板'),
+    board0.order.slice(0, 10).join(','));
+  check('★ 不再有折叠子分类', board0.children === 0 && board0.toggles === 0,
+    JSON.stringify(board0).slice(0, 200));
+
+  const boardBox = await page.evaluate(() => {
+    const r = Array.from(document.querySelectorAll('.blocklyToolboxDiv .blocklyTreeRow'))
+      .find((x) => {
+        const l = x.querySelector('.blocklyTreeLabel');
+        return l && l.textContent.trim() === '掌控板';
+      });
+    if (!r) return null;
+    const q = r.getBoundingClientRect();
+    return { x: q.x + q.width / 2, y: q.y + q.height / 2 };
+  });
+  check('★ 找到「掌控板」分类行', !!boardBox);
+  if (boardBox) await page.mouse.click(boardBox.x, boardBox.y);
+  await page.waitForTimeout(800);
+  const grp = await page.evaluate(() => {
+    const gs = Array.from(document.querySelectorAll('.zk-board-group'));
+    const t = gs[0] && gs[0].querySelector('.blocklyFlyoutLabelText');
+    const rect = gs[0] && gs[0].querySelector('.blocklyFlyoutLabelBackground');
     return {
-      n: rows.length,
-      visible: rows.filter((r) => r.getBoundingClientRect().height > 0).length,
-      open: document.body.classList.contains('zk-board-open'),
-      order: Array.from(document.querySelectorAll('.blocklyTreeLabel'))
-        .map((n) => n.textContent.trim())
+      n: gs.length, texts: gs.map((g) => g.textContent.trim()),
+      font: t && getComputedStyle(t).fontSize,
+      weight: t && getComputedStyle(t).fontWeight,
+      fill: t && getComputedStyle(t).fill,
+      bandW: rect && rect.getBoundingClientRect().width
     };
   });
-  check('★ 6 个子分类都在工具箱里', fold0.n === 6, fold0.n);
-  check('★ 默认自动折叠（子分类不可见）', fold0.visible === 0 && !fold0.open,
-    JSON.stringify(fold0));
-  check('★ 左侧主模块顺序 = 控制→逻辑→屏幕显示→运动→外观→变量→掌控板→高级',
-    fold0.order.slice(0, 7).join(',') === '控制,逻辑,屏幕显示,运动,外观,变量,掌控板' &&
-    fold0.order.indexOf('高级') > fold0.order.indexOf('掌控板'),
-    fold0.order.slice(0, 10).join(','));
-
-  await page.click('.blocklyToolboxCategory.zk-board-toggle > .blocklyTreeRow');
-  await page.waitForTimeout(400);
-  const fold1 = await page.evaluate(() => {
-    const rows = Array.from(document.querySelectorAll('.blocklyToolboxCategory.zk-board-child'));
-    return { visible: rows.filter((r) => r.getBoundingClientRect().height > 0).length,
-      open: document.body.classList.contains('zk-board-open') };
-  });
-  check('★ 点「掌控板」后 6 个子分类展开', fold1.open && fold1.visible === 6,
-    JSON.stringify(fold1));
-  await page.click('.blocklyToolboxCategory.zk-board-toggle > .blocklyTreeRow');
+  check('★ 打开后显示 7 个类别标签', grp.n === 7, JSON.stringify(grp.texts));
+  check('★ 第一个类别标签是「事件程序」', grp.texts[0] === '事件程序', grp.texts[0]);
+  check('★ 标签是粗体深蓝字 + 横跨面板的浅色带',
+    parseInt(grp.font, 10) >= 16 && grp.weight === '700' &&
+    grp.fill === 'rgb(43, 58, 103)' && grp.bandW > 150,
+    JSON.stringify(grp));
+  if (boardBox) await page.mouse.click(boardBox.x, boardBox.y);
   await page.waitForTimeout(300);
 
   /* ---------- 2. 舞台背景刷白 ---------- */
