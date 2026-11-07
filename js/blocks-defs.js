@@ -1448,9 +1448,9 @@
     message0: '无线广播频道设为 %1',
     args0: [{ type: 'input_value', name: 'G', check: 'Number' }],
     previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true,
-    tooltip: '频道相同（0~83）的掌控板之间可以互相收发消息'
+tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能互相收发消息'
   }, function () {
-    this.getInput('G').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">7</field></shadow>'));
+    this.getInput('G').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">13</field></shadow>'));
   });
   def('zk_radio_send', {
     message0: '无线广播发送 %1',
@@ -1865,7 +1865,9 @@
     baro: ['zk_pressure', 'zk_altitude'],
     button: ['zk_ext_btn'],
     fan: ['zk_fan', 'zk_fan_power'],
-    radio: ['zk_radio_group', 'zk_radio_send', 'zk_when_radio', 'zk_radio_msg', 'zk_radio_on'],
+    /* 第六十六轮：无线广播积木常驻「控制」模块，这里同步登记新块 */
+    radio: ['zk_radio_group', 'zk_radio_send', 'zk_when_radio', 'zk_radio_msg',
+      'zk_radio_on', 'zk_when_radio_msg', 'zk_radio_receive'],
     wifi: ['zk_wifi_connect', 'zk_wifi_ok'],
     ntp: ['zk_ntp_sync', 'zk_time_now'],
     mqtt: ['zk_mqtt_connect', 'zk_mqtt_pub', 'zk_when_mqtt', 'zk_mqtt_msg',
@@ -3450,6 +3452,42 @@
     args0: [], output: 'Boolean', colour: C.analog,
     tooltip: '模拟值达到阈值（默认 200）即认为下雨\\n' +
       '等价于「读取模拟引脚 ≥ 200」，教材示例常用这个判断控制彩灯'
+  });
+
+  /* ============================================================
+   * 第六十六轮：控制模块的流程停止 / 无线广播补充积木
+   *
+   * 参考资料：
+   *   · mPython 官方 radio 教程（mpython.readthedocs.io .../radio.html）
+   *   · 参考资料/广播程序/广播程序.mxml 与 .py
+   *   · 积木规范/mpython-docs-master/docs/zh_CN/library/mPython/radio.rst
+   *     （radio.on/off、config(channel 1~13)、send、receive、receive(True)）
+   * ============================================================ */
+
+  /* 停止全部脚本：Scratch 的「停止全部」，终止型积木（后面不能再接积木）。
+     运行时会停掉所有并发任务（当开始 / 按键 / 广播事件等），不只是当前链。 */
+  def('zk_stop_all', {
+    message0: '停止全部脚本',
+    args0: [], previousStatement: null, colour: C.control,
+    tooltip: '立刻结束正在运行的全部程序（包括其它事件积木启动的程序）；此后不再响应事件。' +
+      '真机上等价于退出当前程序。'
+  });
+
+  /* 当收到指定内容的广播时（官方 mpython3_radio_recv_msg 帽子） */
+  def('zk_when_radio_msg', {
+    message0: '当收到广播内容 %1 时',
+    args0: [{ type: 'field_input', name: 'MSG', text: 'on' }],
+    nextStatement: null, colour: C.net, hat: 'cap', inputsInline: true,
+    tooltip: '只有在同频道收到内容完全一致的广播时才执行下面的积木'
+  });
+
+  /* 读取一条广播消息并取走（官方 radio.receive()；与「收到的广播内容」不同，
+     后者只是读取最后一次的内容，不会清空） */
+  def('zk_radio_receive', {
+    message0: '读取一条广播消息',
+    args0: [], output: 'String', colour: C.net,
+    tooltip: 'radio.receive()：取走队列里的一条消息；没有新消息时返回空文本。' +
+      '配合「无线广播频道设为」和「无线广播发送」做电报机实验'
   });
 
 })(window);

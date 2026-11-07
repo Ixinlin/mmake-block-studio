@@ -37,7 +37,7 @@ const KEYFILE = path.join(EXE_DIR, '_buildkey.py');
 const ICON = path.join(EXE_DIR, 'Mmake.ico');
 const VERSION_TPL = path.join(EXE_DIR, 'version-info.txt');
 
-const APP_VERSION = '1.1.9.0';      // exe 属性里显示的版本
+const APP_VERSION = '1.1.10.0';      // exe 属性里显示的版本
 const APP_VERSION_TUPLE = '1, 1, 3, 0';
 
 /* ------------------------------------------------------------------

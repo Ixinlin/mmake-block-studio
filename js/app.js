@@ -1209,7 +1209,9 @@
     zk_ble_hid: 'ble', zk_ble_connected: 'ble',
     zk_ble_key: 'ble', zk_ble_mouse: 'ble',
     zk_radio_send: 'radio', zk_radio_msg: 'radio',
-    zk_radio_group: 'radio', zk_when_radio: 'radio',
+    zk_radio_group: 'radio', zk_when_radio: 'radio', zk_radio_on: 'radio',
+    /* 第六十六轮：控制模块常驻的广播积木（含收到指定内容帽子 / 读取一条消息） */
+    zk_when_radio_msg: 'radio', zk_radio_receive: 'radio',
     zk_weather: 'weather',
     zk_k210_digit: 'camera', zk_k210_face_detect: 'camera',
     zk_k210_face_h: 'camera', zk_k210_face_num: 'camera',

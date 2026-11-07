@@ -11,10 +11,17 @@
   function cat(name, colour, blocksXml, extra) {
     return '<category name="' + name + '" colour="' + colour + '" ' + (extra || '') + '>' + blocksXml + '</category>';
   }
-  /* 第六十五轮：掌控板改回「一个分类」，各组积木上方显示类别标题。
+  /* 第六十五轮：分组类别标题（掌控板 / 控制模块共用）。
      web-class 会被 Blockly 挂到 flyout 的 label 元素上，样式见 css/style.css。 */
   function grp(text) {
     return '<label text="' + text + '" web-class="zk-board-group"></label>';
+  }
+  /* 第六十六轮：预置下拉值的积木（如「跳出循环」「继续下一轮循环」各一块） */
+  function bf(type, fields) {
+    var inner = Object.keys(fields).map(function (k) {
+      return '<field name="' + k + '">' + fields[k] + '</field>';
+    }).join('');
+    return '<block type="' + type + '">' + inner + '</block>';
   }
 
   /* ============================================================
@@ -46,6 +53,8 @@
     zk_parrot_led_bright: [['B', '50']],
     /* 第三十六轮：补充官方 API 能力的数值输入 */
     zk_music_pitch: [['P', '0']],
+    /* 第六十六轮：官方 radio.config(channel) 是 1~13，默认给 13（广播示例用的频道） */
+    zk_radio_group: [['G', '13']],
     /* 第三十七轮：LED 模块的亮度输入。
        zk_led_brightness / zk_led_bright_set 的 V 口是 input_value，
        但工具箱没带影子块，拖出来是个空口，学生没法直接填 0~100 的亮度，
@@ -154,13 +163,13 @@
 
   /* ============================================================
  * 分类结构（顺序即左侧显示顺序）：
- *   1. 控制     —— 事件 / 循环 / 等待 / 打印
+ *   1. 控制     —— 事件 / 按键 / 等待 / 循环 / 循环控制 / 停止 / 无线广播 / 打印（分组标签）
  *   2. 逻辑     —— 条件 / 比较 / 运算 + 数学运算
  *   3. 屏幕显示 —— OLED 绘图 + 屏幕图片/表情
  *   4. 运动     —— 舞台元素位移 / 方向（Scratch motion）
  *   5. 外观     —— 舞台背景 + 元素显示 / 大小 / 特效 / 层级
  *   6. 变量     —— 变量 + 列表（动态飞出）
- *   7. 掌控板   —— 一个分类平铺全部积木，各组上方用 label 显示类别（事件程序/彩灯/…）
+ *   7. 掌控板   —— 一个分类平铺全部积木，各组上方用 label 显示类别（彩灯/板载传感器/…）
  *   8. 高级     —— 文本 / 数据集合 / 文件串口 / 自制积木（默认折叠，点击展开）
  *
  *   第六十三轮：按用户指定的完整顺序重排为
@@ -171,14 +180,33 @@
   /* 通用分类（常驻） */
   function commonCategories() {
     return '' +
-      /* ---- 1. 控制 ---- */
+      /* ---- 1. 控制 ----
+         第六十六轮：按类别给每组积木上方加标题（与掌控板同一套 grp()），
+         并把掌控板里重复的「事件程序」隐藏、把「按键被按下 / 按键被触摸」
+         迁到这里；无线广播积木改为常驻，不再只有添加拓展设备才出现。 */
       cat('控制', C.control,
+        grp('事件程序') +
         b('zk_when_start') + b('zk_when_btn') + b('zk_when_touch') + b('zk_when_shake') +
+        grp('按键与触摸') +
+        b('zk_is_btn') + b('zk_is_touch') +
+        grp('等待') +
         b('zk_wait_sec') + b('zk_wait_ms') +
+        grp('循环') +
         b('controls_repeat_ext') + b('controls_forever') +
         b('controls_whileUntil') + b('controls_for') +
-        b('controls_flow_statements') + b('zk_print') +
-        b('zk_time_tick')) +
+        grp('循环控制') +
+        /* 原来只放一块默认「跳出循环」，学生不知道下拉里还有「继续下一轮循环」；
+           现在两块都预置好，直接拖即可。 */
+        bf('controls_flow_statements', { FLOW: 'BREAK' }) +
+        bf('controls_flow_statements', { FLOW: 'CONTINUE' }) +
+        grp('停止') +
+        b('zk_stop_all') +
+        grp('无线广播') +
+        b('zk_radio_on') + b('zk_radio_group') + b('zk_radio_send') +
+        b('zk_when_radio') + b('zk_when_radio_msg') +
+        b('zk_radio_msg') + b('zk_radio_receive') +
+        grp('输出与计时') +
+        b('zk_print') + b('zk_time_tick')) +
 
       /* ---- 2. 逻辑（含数学运算） ---- */
       cat('逻辑', C.logic,
@@ -250,18 +278,18 @@
       '<category name="变量" colour="' + C.variable + '" custom="ZKB_VARIABLE"></category>' +
 
       /* ---- 7. 掌控板（单分类，积木上方显示类别）----
-         第六十五轮：按用户要求不再折叠显示 —— 掌控板所有积木放回
-         **同一个分类**里平铺，每组积木上方用 <label> 标出类别
-         （如参考图的「事件程序」），点开分类就能一次看到全部积木。
+         第六十五轮：不再折叠显示，所有积木放回**同一个分类**平铺，
+         每组上方用 <label> 标出类别；第六十六轮隐藏了与控制模块重复的
+         事件积木、迁走按键积木，现留 彩灯/板载传感器/声音与音乐/
+         语音识别与朗读/引脚与 ADC 共 5 组。
          顺序仍是 控制→逻辑→屏幕显示→运动→外观→变量→掌控板→高级。 */
       cat('掌控板', C.rgb,
-        grp('事件程序') +
-        b('zk_when_btn') + b('zk_when_touch') + b('zk_when_shake') +
+        /* 第六十六轮：「当按键被按下 / 当触摸引脚被触摸 / 当摇晃掌控板」
+           与控制模块「事件程序」完全重复，按用户要求从掌控板隐藏；
+           「按键被按下？/ 按键被触摸？」两块移到控制模块「按键与触摸」。 */
         grp('彩灯') +
         b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
         b('zk_rgb_brightness') + b('zk_rgb_get') + b('zk_rgb_get_brightness') +
-        grp('按键与触摸') +
-        b('zk_is_btn') + b('zk_is_touch') +
         grp('板载传感器') +
         b('zk_light') + b('zk_sound') + b('zk_accel') + b('zk_tilt') +
         b('zk_is_shake') +
@@ -406,7 +434,9 @@
       'zk_mp3_volume', 'zk_mp3_playing', 'zk_mp3_folder'] },
     remote: { name: '红外遥控器', colour: C.ir, types: ['zk_remote_key', 'zk_remote_dir', 'zk_buzzer'] },
     /* —— 通讯网络 —— */
-    radio: { name: '无线广播', colour: C.net, types: ['zk_radio_on', 'zk_radio_group', 'zk_radio_send', 'zk_when_radio', 'zk_radio_msg'] },
+    /* 第六十六轮：无线广播积木已常驻「控制」模块，添加设备后不再重复出现一个分类。
+       设备卡片（虚拟仿真里调频道 / 收发模拟）仍然保留。 */
+    radio: { name: '无线广播', colour: C.net, types: [] },
     wifi: { name: 'WiFi', colour: C.net, types: ['zk_wifi_connect', 'zk_wifi_ok'] },
     ntp: { name: 'NTP 网络时间', colour: C.net, types: ['zk_ntp_sync', 'zk_time_now'] },
     mqtt: {
@@ -457,6 +487,8 @@
     var info = DEVICE_CAT[base];
     if (!info) return '';
     /* 第十四轮：每类设备只允许添加 1 个，分类名与积木均不再带序号 */
+    /* 第六十六轮：types 为空表示积木已常驻通用分类，不再生成空设备分类 */
+    if (!info.types.length && !(info.children && info.children.length)) return '';
     var blocks = info.types.map(b).join('');
     /* 第二十三轮：有子分类的设备（如 AI 摄像头）展开为飞出层 */
     if (info.children && info.children.length) {

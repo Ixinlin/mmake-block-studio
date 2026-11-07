@@ -78,8 +78,9 @@ function check(name, ok, detail) {
       bandW: rect && rect.getBoundingClientRect().width
     };
   });
-  check('★ 打开后显示 7 个类别标签', grp.n === 7, JSON.stringify(grp.texts));
-  check('★ 第一个类别标签是「事件程序」', grp.texts[0] === '事件程序', grp.texts[0]);
+  /* 第六十六轮：掌控板去重后只剩 5 组，第一组改为「彩灯」 */
+  check('★ 打开后显示 5 个类别标签', grp.n === 5, JSON.stringify(grp.texts));
+  check('★ 第一个类别标签是「彩灯」', grp.texts[0] === '彩灯', grp.texts[0]);
   check('★ 标签是粗体深蓝字 + 横跨面板的浅色带',
     parseInt(grp.font, 10) >= 16 && grp.weight === '700' &&
     grp.fill === 'rgb(43, 58, 103)' && grp.bandW > 150,

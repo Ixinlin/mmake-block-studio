@@ -756,6 +756,9 @@
   F['zk_radio_group'] = function (b) { return 'S.radioGroup(' + v(b, 'G', '7') + ');\n'; };
   F['zk_radio_send'] = function (b) { return 'await S.radioSend(' + v(b, 'MSG', '""') + ');\n'; };
   F['zk_radio_msg'] = function () { return ['S.radioMsg()', ATOM]; };
+  /* 第六十六轮：radio.receive() 取走一条消息 / 停止全部脚本 */
+  F['zk_radio_receive'] = function () { return ['S.radioReceive()', ATOM]; };
+  F['zk_stop_all'] = function () { return 'await S.stopAll();\n'; };
   /* 第四十五轮：语句版广播消息（官方 mxml 用） */
   F['zk_radio_msg_do'] = function (b) {
     return 'S.print("广播内容:", S.radioMsg());\n';
@@ -854,7 +857,9 @@
   ['zk_when_start', 'zk_when_btn', 'zk_when_touch', 'zk_when_shake', 'zk_when_ir',
     'zk_when_radio', 'zk_when_mqtt',
     /* 第六十轮：舞台 / 画笔入口 + SIoT 主题帽子 */
-    'zk_when_run', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg'].forEach(function (t) {
+    'zk_when_run', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
+    /* 第六十六轮：收到指定内容广播的帽子 */
+    'zk_when_radio_msg'].forEach(function (t) {
     F[t] = function () { return ''; };
   });
 
@@ -1114,6 +1119,10 @@
         code = 'S.on("ir", async function () {\n' + chainCode(top.getNextBlock()) + '});';
       } else if (t === 'zk_when_radio') {
         code = 'S.on("radio", async function () {\n' + chainCode(top.getNextBlock()) + '});';
+      } else if (t === 'zk_when_radio_msg') {
+        /* 第六十六轮：官方 mpython3_radio_recv_msg —— 内容完全匹配才触发 */
+        code = 'S.onRadioMsg(' + JSON.stringify(top.getFieldValue('MSG') || '') +
+          ', async function () {\n' + chainCode(top.getNextBlock()) + '});';
       } else if (t === 'zk_when_mqtt') {
         code = 'S.onMqtt(' + v(top, 'TOPIC', '""') + ', async function () {\n' +
           chainCode(top.getNextBlock()) + '});';

@@ -75,10 +75,11 @@ function check(name, ok, detail) {
     const gs = Array.from(document.querySelectorAll('.zk-board-group'));
     return { n: gs.length, texts: gs.map((g) => g.textContent.trim()) };
   });
-  check('★ 积木上方显示 7 个类别标签', groups.n === 7, JSON.stringify(groups.texts));
-  check('★ 第一组是「事件程序」', groups.texts[0] === '事件程序', groups.texts[0]);
-  check('★ 类别按 彩灯/按键/板载传感器/声音/语音/引脚 依次分组',
-    ['彩灯', '按键与触摸', '板载传感器', '声音与音乐', '语音识别与朗读', '引脚与 ADC']
+  /* 第六十六轮：掌控板隐藏了与控制模块重复的事件 / 按键两组，只剩 5 组 */
+  check('★ 积木上方显示 5 个类别标签', groups.n === 5, JSON.stringify(groups.texts));
+  check('★ 第一组是「彩灯」', groups.texts[0] === '彩灯', groups.texts[0]);
+  check('★ 类别按 彩灯/板载传感器/声音/语音/引脚 依次分组',
+    ['彩灯', '板载传感器', '声音与音乐', '语音识别与朗读', '引脚与 ADC']
       .every((t) => groups.texts.indexOf(t) >= 0), groups.texts.join(','));
   await page.screenshot({ path: SHOT_GROUPS });
   check('分组标签截图已保存', fs.existsSync(SHOT_GROUPS));

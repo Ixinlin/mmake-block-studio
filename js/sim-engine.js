@@ -401,6 +401,11 @@
      各处的 catch 认得它就静默返回，不当成"程序错误"弹日志。 */
   var ABORT = { __mmakeAbort: true };
   function isAbort(e) { return !!(e && e.__mmakeAbort); }
+  /* 第六十六轮：「停止全部脚本」积木用的硬停止标志。
+     与用户点「■ 停止」不同：后者让当前链优雅结束即可，
+     前者要求**所有并发任务**（当开始 / 按键 / 广播事件…）立刻中止，
+     所以 tick / sleep 在这些任务下一次让出时直接抛 ABORT。 */
+  var hardStop = false;
 
   /* ============================================================
    * 天气服务（ZKB.Weather）—— 第二十二轮扩展
@@ -717,15 +722,23 @@
     S = {
       running: function () { return running; },
       tick: function () {
-        return new Promise(function (res) {
+        if (hardStop) return Promise.reject(ABORT);
+        return new Promise(function (res, rej) {
           var wait = Math.max(0, LOOP_PACE - (Date.now() - lastBeat));
-          setTimeout(function () { lastBeat = Date.now(); res(); }, wait);
+          setTimeout(function () {
+            if (hardStop) return rej(ABORT);
+            lastBeat = Date.now(); res();
+          }, wait);
         });
       },
       sleep: function (ms) {
-        return new Promise(function (res) {
+        if (hardStop) return Promise.reject(ABORT);
+        return new Promise(function (res, rej) {
           var t0 = Date.now();
           (function wait() {
+            /* 第六十六轮：「停止全部脚本」要能打断**其它并发任务**里
+               正在进行的长等待（用户点停止时仍走原来的优雅退出）。 */
+            if (hardStop) return rej(ABORT);
             if (!running || Date.now() - t0 >= ms) { lastBeat = Date.now(); return res(); }
             setTimeout(wait, Math.min(20, ms - (Date.now() - t0)));
           })();
@@ -2136,6 +2149,40 @@
         return this.tick();
       },
       radioMsg: function () { return st.net.radio.lastMsg || ''; },
+      /* 第六十六轮：radio.receive() —— 读取并**取走**一条广播消息 */
+      radioReceive: function () {
+        var m = st.net.radio.lastMsg || '';
+        st.net.radio.lastMsg = '';
+        return m;
+      },
+      /* 官方 mpython3_radio_recv_msg：只有消息内容完全一致时才执行 */
+      onRadioMsg: function (want, fn) {
+        var key = String(want);
+        log('已订阅广播内容：' + key, 'log-sim');
+        ZKB.bus.on('radio', function () {
+          if (!running || hardStop) return;
+          if (String(st.net.radio.lastMsg || '') !== key) return;
+          Promise.resolve().then(fn).catch(function (e) {
+            if (isAbort(e)) return;
+            log('广播事件错误：' + e.message, 'log-err');
+          });
+        });
+      },
+      /* ============================================================
+       * 第六十六轮：「停止全部脚本」
+       *   1. 调 stop() 停掉音频 / 电机 / 清屏，并把 running 置 false
+       *      —— 之后 S.on 不再派发新事件、while(S.running()) 循环退出；
+       *   2. hardStop 让其它并发任务在下一次 tick/sleep/loopPoint 抛 ABORT；
+       *   3. onHalt() 同步右上角「运行 / 停止」按钮与状态栏；
+       *   4. 抛出 ABORT 结束当前链（run() 的 catch 会识别为主动停止）。
+       * ============================================================ */
+      stopAll: function () {
+        hardStop = true;
+        stop();
+        if (onHalt) onHalt();
+        log('执行「停止全部脚本」，已停止所有程序', 'log-sim');
+        throw ABORT;
+      },
 
       ntpSync: function () {
         log('NTP 网络对时中…', 'log-sim');
@@ -2438,6 +2485,8 @@
     zk_wifi_connect: 'wifi', zk_wifi_ok: 'wifi',
     zk_radio_group: 'radio', zk_radio_send: 'radio',
     zk_when_radio: 'radio', zk_radio_msg: 'radio',
+    /* 第六十六轮：广播指定消息帽子 / 读取一条消息；停止全部脚本不对应硬件 */
+    zk_when_radio_msg: 'radio', zk_radio_receive: 'radio',
     zk_ntp_sync: 'ntp', zk_time_now: 'ntp',
     zk_mqtt_connect: 'mqtt', zk_mqtt_pub: 'mqtt',
     zk_when_mqtt: 'mqtt', zk_mqtt_msg: 'mqtt',
@@ -2475,6 +2524,7 @@
        否则两首会叠着响，学生会以为程序里播错了曲子。 */
     if (ZKB.MusicLib && ZKB.MusicLib.stop) { try { ZKB.MusicLib.stop(); } catch (e) { } }
     ZKB.bus.clear();
+    hardStop = false;      /* 第六十六轮：新一轮运行复位「停止全部脚本」标志 */
     running = true;
     startedAt = Date.now();
     lastBeat = 0;
