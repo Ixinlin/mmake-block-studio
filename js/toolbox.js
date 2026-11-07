@@ -163,7 +163,7 @@
 
   /* ============================================================
  * 分类结构（顺序即左侧显示顺序）：
- *   1. 控制     —— 事件 / 按键 / 等待 / 循环 / 循环控制 / 停止 / 无线广播 / 打印（分组标签）
+ *   1. 控制     —— 事件 / 按键 / 等待 / 循环 / 循环控制 / 停止 / 打印（分组标签）
  *   2. 逻辑     —— 条件 / 比较 / 运算 + 数学运算
  *   3. 屏幕显示 —— OLED 绘图 + 屏幕图片/表情
  *   4. 运动     —— 舞台元素位移 / 方向（Scratch motion）
@@ -182,8 +182,9 @@
     return '' +
       /* ---- 1. 控制 ----
          第六十六轮：按类别给每组积木上方加标题（与掌控板同一套 grp()），
-         并把掌控板里重复的「事件程序」隐藏、把「按键被按下 / 按键被触摸」
-         迁到这里；无线广播积木改为常驻，不再只有添加拓展设备才出现。 */
+         并把掌控板里重复的「事件程序」隐藏、把「按键被按下 / 按键被触摸」迁到这里。
+         第六十七轮：无线广播积木从控制模块移回拓展设备分类 ——
+         只有先在拓展库添加「无线广播」设备，积木区才出现那 7 块积木。 */
       cat('控制', C.control,
         grp('事件程序') +
         b('zk_when_start') + b('zk_when_btn') + b('zk_when_touch') + b('zk_when_shake') +
@@ -201,10 +202,6 @@
         bf('controls_flow_statements', { FLOW: 'CONTINUE' }) +
         grp('停止') +
         b('zk_stop_all') +
-        grp('无线广播') +
-        b('zk_radio_on') + b('zk_radio_group') + b('zk_radio_send') +
-        b('zk_when_radio') + b('zk_when_radio_msg') +
-        b('zk_radio_msg') + b('zk_radio_receive') +
         grp('输出与计时') +
         b('zk_print') + b('zk_time_tick')) +
 
@@ -434,9 +431,13 @@
       'zk_mp3_volume', 'zk_mp3_playing', 'zk_mp3_folder'] },
     remote: { name: '红外遥控器', colour: C.ir, types: ['zk_remote_key', 'zk_remote_dir', 'zk_buzzer'] },
     /* —— 通讯网络 —— */
-    /* 第六十六轮：无线广播积木已常驻「控制」模块，添加设备后不再重复出现一个分类。
-       设备卡片（虚拟仿真里调频道 / 收发模拟）仍然保留。 */
-    radio: { name: '无线广播', colour: C.net, types: [] },
+    /* 第六十七轮：无线广播积木回到设备分类 —— 在拓展库添加「无线广播」后，
+       左侧才出现该分类及其 7 块积木（控制模块不再常驻，避免重复）。 */
+    radio: {
+      name: '无线广播', colour: C.net,
+      types: ['zk_radio_on', 'zk_radio_group', 'zk_radio_send',
+        'zk_when_radio', 'zk_when_radio_msg', 'zk_radio_msg', 'zk_radio_receive']
+    },
     wifi: { name: 'WiFi', colour: C.net, types: ['zk_wifi_connect', 'zk_wifi_ok'] },
     ntp: { name: 'NTP 网络时间', colour: C.net, types: ['zk_ntp_sync', 'zk_time_now'] },
     mqtt: {

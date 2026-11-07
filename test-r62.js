@@ -157,14 +157,14 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 掌控板只有一个分类（不再拆 6 个折叠子分类）',
     (bgXml.match(/<category name="掌控板"/g) || []).length === 1 &&
     !/zk-board-child/.test(bgXml) && !/zk-board-toggle/.test(bgXml));
-  /* 第六十六轮：掌控板去重后 5 组，控制模块新增 8 组，合计 13 个标签 */
+  /* 第六十七轮：掌控板去重后 5 组，控制模块 7 组（广播已移回设备分类），合计 12 个标签 */
   const GROUPS = ['彩灯', '板载传感器', '声音与音乐',
     '语音识别与朗读', '引脚与 ADC'];
   const ctrlXml = (bgXml.match(/<category name="控制"[\s\S]*?<\/category>/) || [''])[0];
   check('★ 掌控板积木上方共 ' + GROUPS.length + ' 个类别标签',
     GROUPS.every((g) => bgXml.indexOf('text="' + g + '"') >= 0));
-  check('★ 全工具箱分组标签共 13 个（控制 8 + 掌控板 5）',
-    (bgXml.match(/zk-board-group/g) || []).length === 13,
+  check('★ 全工具箱分组标签共 12 个（控制 7 + 掌控板 5）',
+    (bgXml.match(/zk-board-group/g) || []).length === 12,
     (bgXml.match(/zk-board-group/g) || []).length);
   const boardXml = (bgXml.match(/<category name="掌控板"[\s\S]*?<\/category>/) || [''])[0];
   check('★ 全部掌控板积木都放在同一个分类里',

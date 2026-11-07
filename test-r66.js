@@ -84,12 +84,13 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ================= B. 控制模块分组标签 ================= */
   section('B. 控制模块按类别显示分组文字');
+  /* 第六十七轮：无线广播积木移回拓展设备分类，控制模块不再有这一组 */
   const CTRL_GROUPS = ['事件程序', '按键与触摸', '等待', '循环', '循环控制',
-    '停止', '无线广播', '输出与计时'];
+    '停止', '输出与计时'];
   check('★ 控制模块有 ' + CTRL_GROUPS.length + ' 个分组标签',
     CTRL_GROUPS.every(g => ctrl.indexOf('text="' + g + '"') >= 0));
-  check('★ 全工具箱分组标签总数 = 控制 8 + 掌控板 5',
-    (tb.match(/zk-board-group/g) || []).length === 13,
+  check('★ 全工具箱分组标签总数 = 控制 7 + 掌控板 5',
+    (tb.match(/zk-board-group/g) || []).length === 12,
     (tb.match(/zk-board-group/g) || []).length);
   check('★ 标签都用 zk-board-group 样式',
     (ctrl.match(/web-class="zk-board-group"/g) || []).length === CTRL_GROUPS.length);
@@ -160,16 +161,22 @@ function section(t) { console.log('\n【' + t + '】'); }
     /stopAll: function[\s\S]{0,300}if \(onHalt\) onHalt\(\)/.test(eng));
 
   /* ================= E. 无线广播积木 ================= */
-  section('E. 控制模块无线广播积木');
+  section('E. 无线广播积木（添加设备后才出现）');
   const RADIO_TYPES = ['zk_radio_on', 'zk_radio_group', 'zk_radio_send',
     'zk_when_radio', 'zk_when_radio_msg', 'zk_radio_msg', 'zk_radio_receive'];
-  check('★ 控制模块常驻 ' + RADIO_TYPES.length + ' 块广播积木',
-    RADIO_TYPES.every(t => ctrl.indexOf('"' + t + '"') >= 0),
-    RADIO_TYPES.filter(t => ctrl.indexOf('"' + t + '"') < 0).join(','));
-  check('★ 广播积木都在「无线广播」分组下',
-    ctrl.indexOf('text="无线广播"') < ctrl.indexOf('"zk_radio_on"'));
-  check('★ 添加 radio 设备后不再重复生成一个空广播分类',
-    ZKB.buildToolboxXml(['radio']).indexOf('name="无线广播"') < 0);
+  check('★ 控制模块不再常驻广播积木',
+    RADIO_TYPES.every(t => ctrl.indexOf('"' + t + '"') < 0),
+    RADIO_TYPES.filter(t => ctrl.indexOf('"' + t + '"') >= 0).join(','));
+  check('★ 控制模块没有「无线广播」分组',
+    ctrl.indexOf('text="无线广播"') < 0);
+  check('★ 未添加设备时工具箱里没有「无线广播」分类',
+    tb.indexOf('name="无线广播"') < 0);
+  const radioTb = ZKB.buildToolboxXml(['radio']);
+  const radioCat = (radioTb.match(/<category name="无线广播"[\s\S]*?<\/category>/) || [''])[0];
+  check('★ 添加「无线广播」设备后积木区出现该分类', !!radioCat);
+  check('★ 该分类含全部 ' + RADIO_TYPES.length + ' 块广播积木',
+    RADIO_TYPES.every(t => radioCat.indexOf('"' + t + '"') >= 0),
+    RADIO_TYPES.filter(t => radioCat.indexOf('"' + t + '"') < 0).join(','));
   check('★ 广播频道默认 13（官方文档 1~13）',
     /zk_radio_group: \[\['G', '13'\]\]/.test(fs.readFileSync(path.join(ROOT, 'js', 'toolbox.js'), 'utf8')));
   check('★ 频道文案改成 1~13（原来误写 0~83）',
