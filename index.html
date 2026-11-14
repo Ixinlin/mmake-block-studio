@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 第六十九轮：允许双指捏合缩放（不锁死 user-scalable），刘海屏安全区自适配 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=4.0, user-scalable=yes, viewport-fit=cover">
   <title>掌控图形化编程 · 个人学习版</title>
-  <link rel="stylesheet" href="css/style.css?v=20261114a">
+  <link rel="stylesheet" href="css/style.css?v=20261114b">
 </head>
 <body>
   <div id="app">
@@ -98,11 +99,6 @@
             虚拟仿真
           </button>
           <span class="mode-hint" id="mode-hint">积木程序将在舞台中演示</span>
-          <!-- 第六十八轮：手机端一键隐藏 / 显示舞台与虚拟仿真面板 -->
-          <button class="pane-toggle mobile-only" id="btn-toggle-pane" title="隐藏或显示舞台 / 虚拟仿真面板">
-            <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 4v16" stroke="currentColor" stroke-width="2"/></svg>
-            <span id="pane-toggle-text">隐藏面板</span>
-          </button>
         </div>
 
         <!-- 舞台 -->
@@ -198,18 +194,6 @@
       </aside>
     </main>
 
-    <!-- ============ 左下角工具条（与积木区同级，置于最上层） ============ -->
-    <div id="bottom-tools">
-      <button id="btn-ext-lib" title="打开拓展库，添加传感器、执行器等设备">
-        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-        拓展库
-      </button>
-      <button id="btn-mat-lib" title="打开素材库：上传图片、表情、元素素材，查看情景">
-        <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="9.5" r="2" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        素材
-      </button>
-    </div>
-
     <!-- ============ 底部状态栏 ============ -->
     <footer id="statusbar">
       <span id="status-left">就绪</span>
@@ -217,18 +201,41 @@
     </footer>
   </div>
 
+  <!-- ============ 左下角工具条（置于最上层，不随主界面缩放） ============ -->
+  <div id="bottom-tools">
+    <button id="btn-ext-lib" title="打开拓展库，添加传感器、执行器等设备">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      拓展库
+    </button>
+    <button id="btn-mat-lib" title="打开素材库：上传图片、表情、元素素材，查看情景">
+      <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="9.5" r="2" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      素材
+    </button>
+  </div>
+
+  <!-- ============ 第六十九轮：手机端常驻控制条 ============
+       放在 #app 与 #right-pane 之外：面板收起后按钮依然存在，随时可以展开；
+       也不随界面缩放，保证触摸目标始终是原尺寸。 -->
+  <div id="mobile-bar">
+    <div class="mb-zoom">
+      <button class="mb-btn" id="btn-zoom-out" title="缩小界面（看得更多）">－</button>
+      <button class="mb-btn mb-val" id="btn-zoom-label" title="点击恢复 100%">100%</button>
+      <button class="mb-btn" id="btn-zoom-in" title="放大界面（看得更清楚）">＋</button>
+      <button class="mb-btn mb-fit" id="btn-zoom-fit" title="按屏幕宽高自动适应">适应</button>
+    </div>
+    <button class="pane-toggle mobile-only" id="btn-toggle-pane" aria-expanded="true" title="隐藏或展开舞台模式 / 虚拟仿真面板">
+      <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 4v16" stroke="currentColor" stroke-width="2"/></svg>
+      <span id="pane-toggle-text">隐藏面板</span>
+    </button>
+  </div>
+
+  <!-- 面板收起时贴在右侧的展开把手（大触摸区，一眼能找到） -->
+  <button id="btn-expand-pane" class="mobile-only" title="展开舞台模式 / 虚拟仿真面板">展开面板</button>
+
   <!-- 通用提示框 -->
   <div id="toast" class="hidden"></div>
 
-  <!-- 第六十八轮：手机竖屏时的横屏引导（横过来自动消失） -->
-  <div id="rotate-tip" class="hidden">
-    <div class="rt-card">
-      <div class="rt-icon">↻</div>
-      <h2>横屏使用效果更好</h2>
-      <p>编程区、积木区和舞台 / 虚拟仿真需要横向空间。请把手机横过来，页面会自动切换为横屏布局。</p>
-      <button id="rotate-dismiss" class="rt-btn">仍要竖屏使用</button>
-    </div>
-  </div>
+  <!-- 第六十九轮：已按要求移除「请切换为横屏」引导弹窗，竖屏直接使用紧凑布局 -->
 
   <!-- 第六十八轮：MQTT 消息弹窗（输出积木 / 模拟下发共用） -->
   <div id="mqtt-popup" class="hidden" aria-live="polite">
@@ -554,40 +561,40 @@
   <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hans.js"></script>
   <!-- 应用脚本（版本号用于刷新浏览器缓存） -->
-  <script src="js/blocks-defs.js?v=20261114a"></script>
-  <script src="js/device-blocks.js?v=20261114a"></script>
-  <script src="js/store.js?v=20261114a"></script>
-  <script src="js/project.js?v=20261114a"></script>
+  <script src="js/blocks-defs.js?v=20261114b"></script>
+  <script src="js/device-blocks.js?v=20261114b"></script>
+  <script src="js/store.js?v=20261114b"></script>
+  <script src="js/project.js?v=20261114b"></script>
   <!-- 第四十五轮：py 源码 → 积木 的逆向转换器（打开六年级 .py 示例能还原成真积木） -->
-  <script src="js/py2blocks.js?v=20261114a"></script>
-  <script src="js/xfyun.js?v=20261114a"></script>
-  <script src="js/ai-config.js?v=20261114a"></script>
-  <script src="js/toolbox.js?v=20261114a"></script>
-  <script src="js/gen-python.js?v=20261114a"></script>
-  <script src="js/gen-sim.js?v=20261114a"></script>
-  <script src="js/devices.js?v=20261114a"></script>
+  <script src="js/py2blocks.js?v=20261114b"></script>
+  <script src="js/xfyun.js?v=20261114b"></script>
+  <script src="js/ai-config.js?v=20261114b"></script>
+  <script src="js/toolbox.js?v=20261114b"></script>
+  <script src="js/gen-python.js?v=20261114b"></script>
+  <script src="js/gen-sim.js?v=20261114b"></script>
+  <script src="js/devices.js?v=20261114b"></script>
   <!-- 第五十轮：拓展库的详细文字介绍 + 分镜动画「视频介绍」
        要放在 devices.js 之后（依赖 ZKB.deviceMeta / ZKB.deviceIcon） -->
-  <script src="js/device-intro.js?v=20261114a"></script>
-  <script src="js/sim-board.js?v=20261114a"></script>
-  <script src="js/mqtt-bus.js?v=20261114a"></script>
-  <script src="js/sim-engine.js?v=20261114a"></script>
-  <script src="js/vision.js?v=20261114a"></script>
-  <script src="js/vision-ai.js?v=20261114a"></script>
-  <script src="js/speech.js?v=20261114a"></script>
-  <script src="js/oled-image.js?v=20261114a"></script>
-  <script src="js/stage-scene.js?v=20261114a"></script>
-  <script src="js/stage.js?v=20261114a"></script>
-  <script src="js/qrcode.js?v=20261114a"></script>
-  <script src="js/matlib.js?v=20261114a"></script>
-  <script src="js/music-lib.js?v=20261114a"></script>
-  <script src="js/board3d.js?v=20261114a"></script>
-  <script src="js/wirelib.js?v=20261114a"></script>
-  <script src="js/serial-link.js?v=20261114a"></script>
-  <script src="js/examples.js?v=20261114a"></script>
+  <script src="js/device-intro.js?v=20261114b"></script>
+  <script src="js/sim-board.js?v=20261114b"></script>
+  <script src="js/mqtt-bus.js?v=20261114b"></script>
+  <script src="js/sim-engine.js?v=20261114b"></script>
+  <script src="js/vision.js?v=20261114b"></script>
+  <script src="js/vision-ai.js?v=20261114b"></script>
+  <script src="js/speech.js?v=20261114b"></script>
+  <script src="js/oled-image.js?v=20261114b"></script>
+  <script src="js/stage-scene.js?v=20261114b"></script>
+  <script src="js/stage.js?v=20261114b"></script>
+  <script src="js/qrcode.js?v=20261114b"></script>
+  <script src="js/matlib.js?v=20261114b"></script>
+  <script src="js/music-lib.js?v=20261114b"></script>
+  <script src="js/board3d.js?v=20261114b"></script>
+  <script src="js/wirelib.js?v=20261114b"></script>
+  <script src="js/serial-link.js?v=20261114b"></script>
+  <script src="js/examples.js?v=20261114b"></script>
   <!-- 第四十九轮：信息科技教材（湘科版）示例程序 -->
-  <script src="js/textbook-examples.js?v=20261114a"></script>
-  <script src="js/app.js?v=20261114a"></script>
+  <script src="js/textbook-examples.js?v=20261114b"></script>
+  <script src="js/app.js?v=20261114b"></script>
 
   <!-- ============ AI 设置弹窗（科大讯飞凭据） ============ -->
   <div id="ai-cfg-mask" class="cfg-mask hidden">

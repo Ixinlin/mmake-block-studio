@@ -196,9 +196,12 @@
     var board = document.getElementById('b3-board-wrap');
     if (!panel || !board) return;
     var bb = board.getBoundingClientRect();
-    var pw = panel.offsetWidth || 252;
-    var ph = panel.offsetHeight || 240;
-    var gap = 12;
+    /* 第六十九轮：主界面可整体缩放，板子实测坐标是「视觉像素」，
+       offsetWidth 是「布局像素」，写入 fixed 的 left/top 又要换回布局像素。 */
+    var uz = (ZKB.getUiScale && ZKB.getUiScale()) || 1;
+    var pw = (panel.offsetWidth || 252) * uz;
+    var ph = (panel.offsetHeight || 240) * uz;
+    var gap = 12 * uz;
     var left = bb.left - pw - gap;
     /* 左侧空间不足时改浮到右侧；再不行就压住板子左侧内缘，保证一定可见 */
     if (left < 8) {
@@ -208,8 +211,8 @@
     /* 垂直居中对齐板子（小圆点就在板子屏幕下方，视觉上更连贯） */
     var top = bb.top + bb.height / 2 - ph / 2;
     top = Math.max(8, Math.min(top, window.innerHeight - ph - 8));
-    panel.style.left = Math.round(left) + 'px';
-    panel.style.top = Math.round(top) + 'px';
+    panel.style.left = Math.round(left / uz) + 'px';
+    panel.style.top = Math.round(top / uz) + 'px';
   }
   function closeVoicePanel() {
     var panel = document.getElementById('voice-panel');

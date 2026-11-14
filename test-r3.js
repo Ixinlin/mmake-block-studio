@@ -85,8 +85,11 @@ server.listen(0, async () => {
   check('按钮容器存在', !!tools);
   check('按钮不在 center-pane 内（避免被裁剪）', tools.parentElement !== centerPane,
     tools.parentElement.id || tools.parentElement.tagName);
-  check('按钮容器与 main 同级', tools.parentElement === main.parentElement,
-    '父=' + tools.parentElement.id);
+  /* 第六十九轮：主界面 #app 可整体缩放，工具条移到 #app 之外（body 直属），
+     保证触摸目标与弹窗坐标不受缩放影响。仍要求脱离布局流、置于最上层。 */
+  check('按钮容器在 #app 之外、不被缩放层裁剪',
+    tools.parentElement === doc.body && !doc.getElementById('app').contains(tools),
+    '父=' + tools.parentElement.tagName);
   const cssTools = /#bottom-tools\{[^}]*position:\s*fixed/.test(cssText);
   check('CSS 使用 position:fixed（脱离布局流）', cssTools);
   const zMatch = /#bottom-tools\{[^}]*z-index:\s*(\d+)/.exec(cssText);

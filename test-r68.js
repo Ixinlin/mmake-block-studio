@@ -4,7 +4,7 @@
  *
  * 用户需求：
  *   1. 拓展库 MQTT 增加输出积木（输出 MQTT 收到的消息内容），完善消息弹窗
- *   2. 手机端自动横屏，舞台 / 虚拟仿真可隐藏显示
+ *   2. 手机端舞台 / 虚拟仿真可隐藏显示（第六十九轮已移除横屏引导弹窗）
  *   3. 拓展库增加水质传感器、溶解氧传感器，通过引脚执行（如溶解氧 P1）
  * ============================================================ */
 const fs = require('fs');
@@ -122,33 +122,40 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 收到消息时也会弹窗', /_deliverMqtt[\s\S]{0,300}showMqttMessage/.test(eng));
   check('★ 输出积木走 S.mqttOutput', /mqttOutput: function/.test(eng));
 
-  /* ================= C. 手机端 ================= */
-  section('C. 手机端横屏与面板显隐');
+  /* ================= C. 手机端 =================
+     第六十九轮起：按用户要求去掉「请切换为横屏」引导弹窗与方向锁定，
+     面板开关移到右侧面板之外，收起后仍可一键展开。 */
+  section('C. 手机端面板显隐（已移除横屏引导）');
+  const htmlTxt = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
+  const appTxt = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
   check('★ 隐藏面板按钮存在', !!doc.getElementById('btn-toggle-pane'));
-  check('★ 横屏引导层存在', !!doc.getElementById('rotate-tip'));
+  check('★ 已移除「请切换为横屏」弹窗',
+    !doc.getElementById('rotate-tip') && htmlTxt.indexOf('rotate-tip') < 0 && !/#rotate-tip\{/.test(css));
+  check('★ 不再强制锁定屏幕方向', !/orientation\.lock\(/.test(appTxt));
   check('★ 接口齐全', typeof ZKB.setMobilePaneVisible === 'function' &&
     typeof ZKB.isMobileView === 'function' && typeof ZKB.syncRotateTip === 'function');
-  const css = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
   check('★ 按钮默认只在手机端显示（mobile-only）',
     /\.mobile-only\{display:none/.test(css) && /@media \(max-width:900px\)/.test(css));
   check('★ 隐藏类会让右侧面板消失',
     /body\.zkb-hide-pane #right-pane\{display:none/.test(css));
+  check('★ 面板开关不在 #right-pane 内（收起后不会被一起隐藏）',
+    !doc.getElementById('right-pane').contains(doc.getElementById('btn-toggle-pane')));
+  check('★ 另有右侧「展开面板」把手', !!doc.getElementById('btn-expand-pane'));
   ZKB.setMobilePaneVisible(false);
   check('★ 调用隐藏后 body 带 zkb-hide-pane', doc.body.classList.contains('zkb-hide-pane'));
-  check('★ 按钮文案变为「显示面板」',
-    doc.getElementById('pane-toggle-text').textContent === '显示面板');
+  check('★ 按钮文案变为「展开面板」',
+    doc.getElementById('pane-toggle-text').textContent === '展开面板');
   ZKB.setMobilePaneVisible(true);
   check('★ 调用显示后恢复', !doc.body.classList.contains('zkb-hide-pane') &&
     doc.getElementById('pane-toggle-text').textContent === '隐藏面板');
-  check('★ 旋转引导可关闭（不会一直挡住页面）', (function () {
-    doc.getElementById('rotate-tip').classList.remove('hidden');
-    doc.getElementById('rotate-dismiss').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
-    return true;
+  check('★ 点右侧把手可以重新展开面板', (function () {
+    ZKB.setMobilePaneVisible(false);
+    doc.getElementById('btn-expand-pane').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+    return !doc.body.classList.contains('zkb-hide-pane');
   })());
-  const appTxt = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
-  check('★ 尝试锁定横屏（浏览器支持时）', /orientation\.lock\('landscape'\)/.test(appTxt));
   check('★ 监听 resize / orientationchange',
-    /addEventListener\('resize', syncRotateTip\)/.test(appTxt) &&
+    /addEventListener\('resize', syncOrientation\)/.test(appTxt) &&
     /addEventListener\('orientationchange'/.test(appTxt));
 
   /* ================= D. 水质 / 溶解氧传感器 ================= */

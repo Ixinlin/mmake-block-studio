@@ -4,7 +4,7 @@
  *   node tools/browser-check-r68.js [网址]
  *
  *   1. MQTT：运行「弹窗输出 MQTT 消息」后右下角弹窗出现（主题/内容/时间）
- *   2. 手机端：竖屏横屏引导、隐藏/显示舞台与虚拟仿真面板
+ *   2. 手机端：竖屏自适应、隐藏/显示舞台与虚拟仿真面板（已无横屏引导）
  *   3. 拓展库：TDS 水质 / 溶解氧传感器卡片滑杆、舞台元素参数卡
  * ============================================================ */
 const path = require('path');
@@ -147,11 +147,12 @@ function check(name, ok, detail) {
   check('★ 桌面页没有 JS 运行时错误', errors.length === 0, errors.join(' | '));
   await page.close();
 
-  /* ================= 手机：横屏引导 + 面板显隐 ================= */
-  console.log('\n【3. 手机端横屏与面板显隐】');
+  /* ================= 手机：竖屏自适应 + 面板显隐 =================
+     第六十九轮起不再弹横屏引导；竖屏默认收起面板，靠常驻按钮 / 把手展开。 */
+  console.log('\n【3. 手机端竖屏布局与面板显隐】');
   /* 不用 Playwright 的 isMobile:true —— 它在无 deviceScaleFactor 时会把
-     layout viewport 撑到 857px（截图只剩左上角），导致引导卡片看着像"跑到屏幕外"。
-     小视口 + touch + 手机 UA 已足够触发页面自身的手机判定，也更贴近真实 CSS 布局。 */
+     layout viewport 撑到 857px（截图只剩左上角）。小视口 + touch + 手机 UA
+     已足够触发页面自身的手机判定，也更贴近真实 CSS 布局。 */
   const mob = await browser.newContext({
     viewport: { width: 390, height: 844 }, hasTouch: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'
@@ -165,31 +166,20 @@ function check(name, ok, detail) {
   await mp.waitForTimeout(1800);
   const m0 = await mp.evaluate(() => ({
     isMobile: window.ZKB.isMobileView(),
-    tipVisible: !document.getElementById('rotate-tip').classList.contains('hidden'),
+    noTip: !document.getElementById('rotate-tip'),
     portrait: document.body.classList.contains('zkb-portrait'),
-    btnVisible: getComputedStyle(document.getElementById('btn-toggle-pane')).display !== 'none'
+    btnVisible: getComputedStyle(document.getElementById('btn-toggle-pane')).display !== 'none',
+    scale: window.ZKB.getUiScale()
   }));
   check('★ 识别为手机视图', m0.isMobile, JSON.stringify(m0));
-  check('★ 竖屏自动显示横屏引导', m0.tipVisible && m0.portrait, JSON.stringify(m0));
-  check('★ 手机端显示「隐藏面板」按钮', m0.btnVisible, JSON.stringify(m0));
+  check('★ 竖屏不再弹出横屏引导', m0.noTip && m0.portrait, JSON.stringify(m0));
+  check('★ 手机端显示「展开面板」按钮', m0.btnVisible, JSON.stringify(m0));
+  check('★ 竖屏自动适应了缩放倍率', m0.scale > 0 && m0.scale < 1, JSON.stringify(m0));
   await mp.screenshot({ path: SHOT_MOBILE });
   check('★ 手机端截图已保存', fs.existsSync(SHOT_MOBILE));
-  /* 竖屏遮罩是全屏 fixed，Playwright 的坐标点击会被遮罩自身拦截；
-     这里直接触发按钮的 click 事件（等价于用户点按钮）。 */
-  await mp.evaluate(() => document.getElementById('rotate-dismiss').click());
-  await mp.waitForTimeout(300);
-  check('★ 点「仍要竖屏使用」后引导消失',
-    await mp.evaluate(() => document.getElementById('rotate-tip').classList.contains('hidden')));
-  await mp.evaluate(() => document.getElementById('btn-toggle-pane').click());
-  await mp.waitForTimeout(300);
-  const hidden = await mp.evaluate(() => ({
-    hidden: document.body.classList.contains('zkb-hide-pane'),
-    pane: getComputedStyle(document.getElementById('right-pane')).display,
-    txt: document.getElementById('pane-toggle-text').textContent
-  }));
-  check('★ 隐藏后舞台 / 虚拟仿真面板不显示', hidden.hidden && hidden.pane === 'none',
-    JSON.stringify(hidden));
-  check('★ 按钮文案变为「显示面板」', hidden.txt === '显示面板', hidden.txt);
+  /* 竖屏默认收起，点常驻按钮展开 */
+  const first = await mp.evaluate(() => document.body.classList.contains('zkb-hide-pane'));
+  check('★ 竖屏首次进入自动收起面板，编程区占满宽度', first, String(first));
   await mp.evaluate(() => document.getElementById('btn-toggle-pane').click());
   await mp.waitForTimeout(300);
   const shown = await mp.evaluate(() => ({
@@ -197,8 +187,25 @@ function check(name, ok, detail) {
     pane: getComputedStyle(document.getElementById('right-pane')).display,
     txt: document.getElementById('pane-toggle-text').textContent
   }));
-  check('★ 再点一次面板恢复显示', !shown.hidden && shown.pane !== 'none' &&
-    shown.txt === '隐藏面板', JSON.stringify(shown));
+  check('★ 点按钮后舞台 / 虚拟仿真展开', !shown.hidden && shown.pane !== 'none',
+    JSON.stringify(shown));
+  check('★ 按钮文案变为「隐藏面板」', shown.txt === '隐藏面板', shown.txt);
+  await mp.evaluate(() => document.getElementById('btn-toggle-pane').click());
+  await mp.waitForTimeout(300);
+  const hidden = await mp.evaluate(() => ({
+    hidden: document.body.classList.contains('zkb-hide-pane'),
+    pane: getComputedStyle(document.getElementById('right-pane')).display,
+    txt: document.getElementById('pane-toggle-text').textContent,
+    handle: getComputedStyle(document.getElementById('btn-expand-pane')).display
+  }));
+  check('★ 隐藏后舞台 / 虚拟仿真面板不显示', hidden.hidden && hidden.pane === 'none',
+    JSON.stringify(hidden));
+  check('★ 按钮文案变为「展开面板」', hidden.txt === '展开面板', hidden.txt);
+  check('★ 隐藏后右侧展开把手自动出现', hidden.handle !== 'none', JSON.stringify(hidden));
+  await mp.evaluate(() => document.getElementById('btn-expand-pane').click());
+  await mp.waitForTimeout(300);
+  check('★ 点把手后面板重新展开',
+    await mp.evaluate(() => !document.body.classList.contains('zkb-hide-pane')));
   check('★ 手机页没有 JS 运行时错误', mobErrors.length === 0, mobErrors.join(' | '));
 
   console.log('\n════════════════════════════════════════');

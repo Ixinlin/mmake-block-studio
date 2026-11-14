@@ -604,12 +604,14 @@
       '</div>';
     m.innerHTML = html;
     m.classList.remove('hidden');
-    /* 贴边保护 */
+    /* 贴边保护。第六十九轮：菜单挂在 body 时坐标 1:1；浏览器全屏时会
+       临时挪进 #stage-view（在缩放后的 #app 内），此时要把视觉像素换回布局像素。 */
     var r = m.getBoundingClientRect();
     var px = Math.min(x, window.innerWidth - r.width - 8);
     var py = Math.min(y, window.innerHeight - r.height - 8);
-    m.style.left = Math.max(4, px) + 'px';
-    m.style.top = Math.max(4, py) + 'px';
+    var uz = (m.closest && m.closest('#app') && ZKB.getUiScale && ZKB.getUiScale()) || 1;
+    m.style.left = Math.max(4, px / uz) + 'px';
+    m.style.top = Math.max(4, py / uz) + 'px';
 
     /* 绑定菜单交互 */
     m.querySelectorAll('[data-act]').forEach(function (n) {

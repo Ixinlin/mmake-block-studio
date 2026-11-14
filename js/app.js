@@ -1841,17 +1841,20 @@
   }
 
   /* ============================================================
-   * 第六十八轮：手机端横屏引导 + 舞台 / 虚拟仿真面板显隐
+   * 第六十九轮：手机端竖屏 / 横屏自适应 + 整界面缩放 + 面板显隐
    *
-   * 浏览器不能替用户旋转系统屏幕（screen.orientation.lock 只在全屏且
-   * 得到用户手势时可用），所以这里做三件事：
-   *   1. 竖屏手机首次进入 → 全屏引导「请横过来」，转成横屏自动消失；
-   *   2. 若浏览器允许，静默尝试锁定横屏，失败不影响任何功能；
-   *   3. 手机界面提供「隐藏面板 / 显示面板」按钮，把右侧舞台与虚拟仿真
-   *      收起来，让积木区占满宽度；选择会记住。
+   *   1. 去掉「请切换为横屏」弹窗，也不再试图锁定屏幕方向；
+   *      竖屏 / 横屏各用一套紧凑布局，旋转时自动重算缩放比例。
+   *   2. --ui-zoom 写在 <html> 上、作用在 body（CSS 里做了宽高反向补偿），
+   *      「－ / 百分比 / ＋ / 适应」和浏览器原生双指捏合都能缩放；
+   *      手动调过倍率就退出自动适应，点「适应」再回到自动。
+   *   3. 面板开关放在 #right-pane 之外：收起后按钮与右侧展开把手都还在，
+   *      随时可以再展开，不会像上一轮那样把自己一起藏掉。
    * ============================================================ */
   var MOBILE_PANE_KEY = 'zkb_mobile_pane_v1';
-  var ROTATE_TIP_KEY = 'zkb_rotate_dismissed_v1';
+  var UI_SCALE_KEY = 'zkb_ui_scale_v1';
+  var UI_SCALE_MIN = 0.55, UI_SCALE_MAX = 1.6, UI_SCALE_STEP = 0.1;
+  var uiScale = 1, uiAuto = true;
 
   function isMobileView() {
     var ua = navigator.userAgent || '';
@@ -1860,60 +1863,124 @@
     return !!(/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (small && coarse) ||
       (small && window.innerWidth <= 520));
   }
-  function setMobilePaneVisible(on) {
+  function clampScale(v) {
+    v = Number(v);
+    if (!isFinite(v) || v <= 0) return 1;
+    return Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, Math.round(v * 100) / 100));
+  }
+  /* 自适应倍率：以「视口宽度 / 设计宽度」为准。
+     竖屏基准 500px：390px 手机约 80%，字仍看得清、又能多放一列积木；
+     横屏基准 900px：844px 手机约 95%，几乎原尺寸。下限 70% 防止过小，
+     桌面端恒为 1，不改变原有体验。 */
+  function suggestedScale() {
+    if (!isMobileView()) return 1;
+    var w = window.innerWidth || 1280, h = window.innerHeight || 720;
+    var base = (h > w) ? 500 : 900;
+    var s = Math.round((w / base) * 20) / 20;
+    return clampScale(Math.min(1, Math.max(0.7, s)));
+  }
+  /* 缩放 / 显隐都会改变工作区尺寸，Blockly 必须重新量一次，
+     否则拖拽落点会偏；舞台与仿真是 SVG / 流式布局，会自己跟着容器走。 */
+  function relayout() {
+    try { if (ws) Blockly.svgResize(ws); } catch (e) { }
+  }
+  function setUiScale(scale, manual) {
+    uiScale = clampScale(scale);
+    if (manual) uiAuto = false;
+    document.documentElement.style.setProperty('--ui-zoom', String(uiScale));
+    var lab = $('btn-zoom-label');
+    if (lab) {
+      lab.textContent = Math.round(uiScale * 100) + '%';
+      lab.title = '当前界面缩放 ' + Math.round(uiScale * 100) + '%' +
+        (uiAuto ? '（自动适应）' : '（手动）') + '，点击恢复 100%';
+    }
+    var fit = $('btn-zoom-fit');
+    if (fit) fit.classList.toggle('on', !!uiAuto);
+    try { if (ZKB.Store) ZKB.Store.setLocal(UI_SCALE_KEY, uiAuto ? 'auto' : uiScale); } catch (e) { }
+    setTimeout(relayout, 0);
+    return uiScale;
+  }
+  function autoFitUiScale() {
+    uiAuto = true;
+    return setUiScale(suggestedScale(), false);
+  }
+  function stepUiScale(dir) { return setUiScale(uiScale + dir * UI_SCALE_STEP, true); }
+  function resetUiScale() { return setUiScale(1, true); }
+  function getUiScale() { return uiScale; }
+  function isUiAuto() { return uiAuto; }
+
+  function setMobilePaneVisible(on, persist) {
     on = !!on;
     document.body.classList.toggle('zkb-hide-pane', !on);
     var t = $('pane-toggle-text');
-    if (t) t.textContent = on ? '隐藏面板' : '显示面板';
-    if (ZKB.Store) ZKB.Store.setLocal(MOBILE_PANE_KEY, on);
-    /* 面板宽度变了，Blockly 必须重新量一次，否则拖拽坐标会偏 */
-    try { if (ws) Blockly.svgResize(ws); } catch (e) { }
+    if (t) t.textContent = on ? '隐藏面板' : '展开面板';
+    var btn = $('btn-toggle-pane');
+    if (btn) {
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      btn.title = on ? '隐藏舞台模式 / 虚拟仿真' : '展开舞台模式 / 虚拟仿真';
+    }
+    if (persist !== false && ZKB.Store) {
+      try { ZKB.Store.setLocal(MOBILE_PANE_KEY, on); } catch (e) { }
+    }
+    setTimeout(relayout, 0);
     return on;
   }
-  function syncRotateTip() {
+  function syncOrientation() {
     var portrait = window.innerHeight > window.innerWidth;
     document.body.classList.toggle('zkb-portrait', isMobileView() && portrait);
-    var dismissed = false;
-    try { dismissed = sessionStorage.getItem(ROTATE_TIP_KEY) === '1'; } catch (e) { }
-    var show = isMobileView() && portrait && !dismissed;
-    var tip = $('rotate-tip');
-    if (tip) tip.classList.toggle('hidden', !show);
-    if (show && window.screen && window.screen.orientation &&
-        window.screen.orientation.lock) {
-      try {
-        var p = window.screen.orientation.lock('landscape');
-        if (p && p.catch) p.catch(function () { });
-      } catch (e) { }
-    }
-    return show;
+    if (uiAuto) setUiScale(suggestedScale(), false);
+    else setTimeout(relayout, 0);
+    return portrait;
   }
   function initMobileLayout() {
-    var saved = true;
-    try {
-      if (ZKB.Store) {
-        var v = ZKB.Store.getLocal(MOBILE_PANE_KEY);
-        if (typeof v === 'boolean') saved = v;
-      }
-    } catch (e) { }
-    setMobilePaneVisible(saved);
-    var btn = $('btn-toggle-pane');
-    if (btn) btn.addEventListener('click', function () {
+    /* 缩放偏好：'auto' 或具体数字；没存过就按屏幕自适应 */
+    var savedScale = null;
+    try { if (ZKB.Store) savedScale = ZKB.Store.getLocal(UI_SCALE_KEY); } catch (e) { }
+    if (typeof savedScale === 'number' && isFinite(savedScale)) {
+      uiAuto = false;
+      setUiScale(savedScale, false);
+    } else {
+      autoFitUiScale();
+    }
+
+    /* 面板偏好：没存过且是竖屏手机 → 默认收起，让编程区先占满宽度；
+       默认状态不写入存储，转到横屏／桌面会自动恢复显示。 */
+    var savedPane = null;
+    try { if (ZKB.Store) savedPane = ZKB.Store.getLocal(MOBILE_PANE_KEY); } catch (e) { }
+    var defaultPane = !(isMobileView() && window.innerHeight > window.innerWidth);
+    setMobilePaneVisible(typeof savedPane === 'boolean' ? savedPane : defaultPane,
+      typeof savedPane === 'boolean');
+
+    function togglePane() {
       setMobilePaneVisible(document.body.classList.contains('zkb-hide-pane'));
+    }
+    ['btn-toggle-pane', 'btn-expand-pane'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener('click', togglePane);
     });
-    var dismiss = $('rotate-dismiss');
-    if (dismiss) dismiss.addEventListener('click', function () {
-      try { sessionStorage.setItem(ROTATE_TIP_KEY, '1'); } catch (e) { }
-      syncRotateTip();
-    });
-    window.addEventListener('resize', syncRotateTip);
+    var zo = $('btn-zoom-out'), zi = $('btn-zoom-in'),
+        zf = $('btn-zoom-fit'), zl = $('btn-zoom-label');
+    if (zo) zo.addEventListener('click', function () { stepUiScale(-1); });
+    if (zi) zi.addEventListener('click', function () { stepUiScale(1); });
+    if (zf) zf.addEventListener('click', autoFitUiScale);
+    if (zl) zl.addEventListener('click', resetUiScale);
+
+    window.addEventListener('resize', syncOrientation);
     window.addEventListener('orientationchange', function () {
-      setTimeout(syncRotateTip, 250);
+      setTimeout(syncOrientation, 260);
     });
-    syncRotateTip();
+    syncOrientation();
   }
   ZKB.setMobilePaneVisible = setMobilePaneVisible;
   ZKB.isMobileView = isMobileView;
-  ZKB.syncRotateTip = syncRotateTip;
+  ZKB.setUiScale = setUiScale;
+  ZKB.getUiScale = getUiScale;
+  ZKB.autoFitUiScale = autoFitUiScale;
+  ZKB.resetUiScale = resetUiScale;
+  ZKB.isUiAuto = isUiAuto;
+  ZKB.syncOrientation = syncOrientation;
+  /* 兼容旧脚本：不再弹窗，只同步方向 */
+  ZKB.syncRotateTip = syncOrientation;
 
   function bindUI() {
     /* 模式页签 */
@@ -1921,7 +1988,7 @@
       t.addEventListener('click', function () { setMode(t.getAttribute('data-mode')); });
     });
 
-    /* 第六十八轮：手机端横屏引导与面板显隐（放在 bindUI 之后调用） */
+    /* 第六十九轮：手机端自适应、界面缩放与面板显隐 */
     initMobileLayout();
     bindFeedback();
     bindStageUI();

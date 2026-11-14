@@ -23,7 +23,21 @@ body{
   font-size:13px; color:var(--c-text); background:var(--c-bg);
   overflow:hidden; user-select:none;
 }
-#app{display:flex; flex-direction:column; height:100vh;}
+/* 第六十九轮：只缩放主界面 #app，不缩放 body。
+   · 弹窗 / 右键菜单 / 悬浮操作条都挂在 #app 之外，坐标换算（clientX、
+     getBoundingClientRect）保持 1:1，不受缩放影响；
+   · 宽高除以倍率反向补偿，缩放后 #app 仍严丝合缝铺满屏幕；
+   · zoom 会为 #app 内的 fixed 元素建立包含块，工作区浮层不会跑出可视区。 */
+#app{
+  display:flex; flex-direction:column;
+  zoom:var(--ui-zoom,1);
+  width:calc(100vw / var(--ui-zoom,1));
+  height:calc(100vh / var(--ui-zoom,1));
+}
+/* 老版本 Firefox 没有 CSS zoom 时用 transform 兜底（同样有宽高补偿） */
+@supports not (zoom:1){
+  #app{ zoom:1; transform:scale(var(--ui-zoom,1)); transform-origin:0 0; }
+}
 .hidden{display:none !important;}
 
 /* ============ 顶栏 ============ */
@@ -195,7 +209,7 @@ rect.zk-board-group{
 /* 左下角工具条：作为 #app 的直接子元素，与左侧积木区同级并置于最上层。
    放在 #main 之外可避免被 center-pane 的 overflow/stacking context 裁剪或压住。 */
 #bottom-tools{
-  position:fixed; left:0; bottom:var(--status-h); z-index:900;
+  position:fixed; left:0; bottom:calc(var(--status-h) * var(--ui-zoom,1)); z-index:900;
   display:flex; gap:8px; align-items:center;
   padding:10px 12px; pointer-events:none;   /* 容器不拦截点击，只有按钮可点 */
 }
@@ -1748,7 +1762,7 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
  * 避免循环里输出 MQTT 消息时把屏幕刷满。
  * ============================================================ */
 #mqtt-popup{
-  position:fixed; right:16px; bottom:56px; z-index:1200;
+  position:fixed; right:16px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 30px); z-index:1200;
   width:min(320px,86vw); max-height:52vh; display:flex; flex-direction:column;
   background:#fff; border:1px solid #c9d6e4; border-radius:12px;
   box-shadow:0 12px 36px rgba(20,34,52,.24); overflow:hidden;
@@ -1979,58 +1993,117 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 
 /* 窄屏适配 */
 /* ============================================================
- * 第六十八轮：手机端 / 横屏适配
- *   · 小屏自动压缩左侧积木区与右侧面板，保留三栏
- *   · 「隐藏面板」按钮把舞台 / 虚拟仿真收起来，编程区占满剩余宽度
- *   · 竖屏时先给一次横屏引导；用户点「仍要竖屏」或转横屏后不再打扰
+ * 第六十九轮：手机端竖屏 / 横屏 + 整界面缩放
+ *   · 去掉「请切换为横屏」弹窗，竖屏 / 横屏各自用一套紧凑布局
+ *   · 右下角常驻缩放条：－ / 百分比 / ＋ / 适应，另有系统双指捏合
+ *   · 缩放作用在 body 的 --ui-zoom（见文件头），宽高反向补偿铺满屏幕
+ *   · 面板显隐按钮移到 #right-pane 之外：收起后仍可一键展开
  * ============================================================ */
 .mobile-only{display:none !important;}
 .pane-toggle{
   border:1px solid var(--c-border); background:#fff; color:var(--c-text2);
-  border-radius:6px; padding:4px 9px; font-size:11px; cursor:pointer;
+  border-radius:18px; padding:0 10px; height:32px; font-size:11px; cursor:pointer;
   font-family:inherit; display:inline-flex; align-items:center; gap:4px;
+  white-space:nowrap; box-shadow:0 3px 12px rgba(0,0,0,.16);
 }
 .pane-toggle:hover{background:#f0f5fc; color:var(--c-primary);}
+.pane-toggle svg{flex:0 0 16px;}
 body.zkb-hide-pane #right-pane{display:none !important;}
-body.zkb-hide-pane #btn-toggle-pane{background:#e8f1ff; color:#1e5aa8;}
+body.zkb-hide-pane #btn-toggle-pane{background:#1e5aa8; color:#fff; border-color:#1e5aa8;}
 
-#rotate-tip{
-  position:fixed; inset:0; z-index:3100; display:flex;
-  align-items:center; justify-content:center; padding:22px;
-  background:rgba(18,26,38,.88);
+/* ---------- 常驻缩放条（桌面也可用，手机端才多出面板按钮） ---------- */
+#mobile-bar{
+  position:fixed; right:8px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 8px); z-index:1250;
+  display:flex; align-items:center; gap:6px;
 }
-.rt-card{
-  width:min(340px,88vw); max-height:86vh; overflow:auto;
-  background:#fff; border-radius:16px; padding:26px 22px 22px;
-  text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.34);
+.mb-zoom{
+  display:flex; align-items:center; gap:3px; padding:3px 5px;
+  background:rgba(255,255,255,.96); border:1px solid var(--c-border);
+  border-radius:20px; box-shadow:0 3px 12px rgba(0,0,0,.16);
 }
-.rt-icon{font-size:44px; color:#2f6cb5; line-height:1; margin-bottom:10px;}
-.rt-card h2{font-size:18px; color:#22303f; margin:0 0 10px;}
-.rt-card p{font-size:13px; line-height:1.7; color:#5d6b7c; margin:0 0 18px;}
-.rt-btn{
-  border:none; border-radius:20px; padding:9px 22px; background:#2f6cb5; color:#fff;
-  font-size:13px; cursor:pointer; font-family:inherit;
+.mb-btn{
+  height:26px; min-width:26px; padding:0 6px; border:none; border-radius:13px;
+  background:#eef2f7; color:#33404f; font-size:14px; line-height:1;
+  font-family:inherit; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
 }
+.mb-btn:hover{background:#dfeaf7; color:#1e5aa8;}
+.mb-btn:active{transform:scale(.92);}
+.mb-btn.mb-val{min-width:46px; font-size:11px; font-weight:700; background:transparent; color:#1e5aa8;}
+.mb-btn.mb-fit{min-width:34px; font-size:11px;}
+
+/* 面板收起时的右侧展开把手：始终浮在最上层，不会被面板一起藏掉 */
+#btn-expand-pane{
+  position:fixed; right:0; top:46%; transform:translateY(-50%); z-index:1260;
+  border:1px solid #1e5aa8; border-right:none; border-radius:12px 0 0 12px;
+  background:#1e5aa8; color:#fff; padding:10px 6px;
+  font-size:11px; letter-spacing:3px; font-family:inherit; cursor:pointer;
+  writing-mode:vertical-rl; box-shadow:-3px 3px 12px rgba(0,0,0,.22);
+}
+body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
+#btn-expand-pane:hover{background:#2c72cc;}
 
 @media (max-width:900px){
-  :root{ --toolbox-w:148px; --right-w:250px; }
+  /* 用 vw 做流体宽度：横屏自动放宽，竖屏自动收窄，缩放后再乘倍率 */
+  :root{
+    --toolbox-w:clamp(112px, 22vw, 168px);
+    --right-w:clamp(190px, 34vw, 280px);
+    --console-h:104px;
+  }
   .mobile-only{display:inline-flex !important;}
   #toolbox-pane{width:var(--toolbox-w); flex-basis:var(--toolbox-w);}
   .blocklyToolboxDiv{width:var(--toolbox-w) !important;}
   #center-pane{min-width:0;}
   #right-pane{width:var(--right-w); flex-basis:var(--right-w);}
-  #mode-tabs{flex-wrap:wrap; gap:4px;}
+  #mode-tabs{flex-wrap:wrap; gap:4px; padding:6px 6px 0;}
   .mode-tab{font-size:11px; padding:5px 8px;}
-  #mode-hint{display:none;}
-  #status-right{display:none;}
+  #mode-hint,#status-right{display:none;}
+  #topbar{gap:8px; padding:0 8px;}
+  .tb-group{gap:4px;}
+  .tb-btn{height:30px; padding:0 8px; font-size:11.5px; gap:4px;}
   .brand-text strong{font-size:12px;}
-  #bottom-tools{padding:7px 8px;}
-  #mqtt-popup{right:8px; bottom:46px; width:min(260px,80vw); max-height:40vh;}
+  #bottom-tools{padding:6px; gap:6px; bottom:calc(var(--status-h) * var(--ui-zoom,1));}
+  #btn-ext-lib,#btn-mat-lib{height:32px; padding:0 10px; font-size:11px;}
+  #mqtt-popup{right:8px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 48px); width:min(260px,80vw); max-height:40vh;}
+  #stage-toolbar{
+    gap:6px; padding:5px 2px 6px; max-height:118px; overflow-y:auto;
+    align-content:flex-start;
+  }
+  .stg-group{flex-wrap:wrap;}
+  #stage-toolbar .mini-btn{font-size:10px; padding:2px 6px;}
+  .stg-size input[type=number]{width:44px; height:24px;}
 }
-/* 竖屏且用户选择继续使用时，进一步压缩，保证编程区还能看 */
-body.zkb-portrait #toolbox-pane{width:120px; flex-basis:120px;}
-body.zkb-portrait .blocklyToolboxDiv{width:120px !important;}
-body.zkb-portrait #right-pane{width:210px; flex-basis:210px;}
+/* 竖屏：顶栏允许换成两行，工具条与缩放条上下错开，互不遮挡。
+   面板首次进入时由 JS 默认收起，编程区拿到整块宽度，需要时再展开。 */
+@media (max-width:600px){
+  :root{ --topbar-h:76px; }
+  #topbar{flex-wrap:wrap; align-content:center; row-gap:5px; padding:5px 8px;}
+  #topbar .tb-spacer{display:none;}
+  .brand svg{width:22px; height:22px;}
+  .tb-btn{height:28px; padding:0 7px; font-size:11px;}
+  .menu{top:32px;}
+  body.zkb-portrait #bottom-tools{bottom:calc(var(--status-h) * var(--ui-zoom,1) + 44px);}
+  #mobile-bar{right:6px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 6px); gap:4px;}
+  .mb-btn{height:24px; min-width:24px;}
+  .mb-btn.mb-val{min-width:40px;}
+  .pane-toggle{height:30px; padding:0 8px;}
+  #btn-expand-pane{top:42%;}
+
+  /* 竖屏展开面板时改成「上编程区 + 下全宽舞台 / 仿真」的上下布局：
+     右侧 190px 的窄栏放不下舞台工具条，全宽面板才看得清。
+     悬浮控件整体抬到面板上方（面板高度约 42vh），不会压住控制台。 */
+  body.zkb-portrait:not(.zkb-hide-pane) #main{flex-direction:column;}
+  body.zkb-portrait:not(.zkb-hide-pane) #center-pane{min-height:0;}
+  body.zkb-portrait:not(.zkb-hide-pane) #right-pane{
+    width:auto; flex:0 0 44%; min-height:0;
+    border-left:none; border-top:2px solid var(--c-primary);
+  }
+  body.zkb-portrait:not(.zkb-hide-pane) #console-wrap{height:68px; flex-basis:68px;}
+  body.zkb-portrait:not(.zkb-hide-pane) #stage-hint{display:none;}
+  body.zkb-portrait:not(.zkb-hide-pane) #mobile-bar{bottom:42vh;}
+  body.zkb-portrait:not(.zkb-hide-pane) #bottom-tools{bottom:calc(42vh + 44px);}
+  body.zkb-portrait:not(.zkb-hide-pane) #mqtt-popup{bottom:calc(42vh + 48px);}
+}
 
 @media (max-width: 1180px){ .brand-text span{display:none;} }
 @media (max-width: 980px){ .brand-text{display:none;} #mode-hint{display:none;} }

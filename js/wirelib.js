@@ -1620,9 +1620,11 @@
       '<button data-act="remove" class="pm-danger">从拓展库移除该硬件</button>';
 
     m.classList.remove('hidden');
+    /* 第六十九轮：只有菜单被挪进缩放后的 #app 内时才需要换算坐标 */
     var r = m.getBoundingClientRect();
-    m.style.left = Math.max(4, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
-    m.style.top = Math.max(4, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
+    var uz = (m.closest && m.closest('#app') && ZKB.getUiScale && ZKB.getUiScale()) || 1;
+    m.style.left = Math.max(4, Math.min(x, window.innerWidth - r.width - 8) / uz) + 'px';
+    m.style.top = Math.max(4, Math.min(y, window.innerHeight - r.height - 8) / uz) + 'px';
 
     m.querySelectorAll('[data-act="k"]').forEach(function (inp) {
       inp.addEventListener('input', function () {
