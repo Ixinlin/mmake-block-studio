@@ -147,6 +147,12 @@
     zk_wait_until: []
   };
   function b(type) {
+    /* 第六十八轮：参考图里「输出」积木的口里默认就是「MQTT 收到的消息内容」，
+       拖出来即可运行，不用再去别处找值块。 */
+    if (type === 'zk_mqtt_output') {
+      return '<block type="zk_mqtt_output"><value name="MSG">' +
+        '<block type="zk_mqtt_msg"></block></value></block>';
+    }
     var sh = SHADOW_XML[type];
     if (!sh) return '<block type="' + type + '"></block>';
     var inner = sh.map(function (p) {
@@ -445,6 +451,9 @@
       types: ['zk_siot_init', 'zk_mqtt_do_connect', 'zk_mqtt_ok',
         'zk_mqtt_sub', 'zk_mqtt_pub', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
         'zk_when_mqtt', 'zk_mqtt_msg',
+        /* 第六十八轮：输出 MQTT 消息（弹窗）。zk_print 是通用输出积木，
+           按参考图也能与「MQTT 收到的消息内容」组合使用。 */
+        'zk_mqtt_output', 'zk_print',
         /* 通用 MQTT（不走 SIoT 平台）的直连写法 */
         'zk_mqtt_connect']
     },
@@ -469,6 +478,15 @@
     speech2: { name: '离线语音识别', colour: C.mic, types: ['zk_speech2_init', 'zk_speech2_result'] },
     /* 第六十轮：画笔（拓展库「其他」类别里的设备，非硬件）。
        分类名用「画笔」，与 Scratch 一致；积木只作用于舞台。 */
+    /* 第六十八轮：水质监测两件套（模拟量，接到 P0 / P1 后由引脚积木读值） */
+    tds: {
+      name: 'TDS 水质传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_tds_read']
+    },
+    oxygen: {
+      name: '溶解氧传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_oxygen_read']
+    },
     /* 第六十二轮：雨滴传感器（AO 模拟量接 P0，用引脚积木读雨量） */
     rain: {
       name: '雨滴传感器', colour: C.analog,

@@ -2310,6 +2310,15 @@
       dev: 'rain', title: '雨滴传感器 · 拖动改变雨量',
       fields: [{ key: 'wet', label: '雨量', min: 0, max: 100, step: 1, unit: '%' }]
     },
+    /* 第六十八轮：水质 / 溶解氧舞台元素也能直接调参 */
+    tdsSensor: {
+      dev: 'tds', title: 'TDS 水质 · 拖动改变浓度',
+      fields: [{ key: 'ppm', label: 'TDS', min: 0, max: 1000, step: 5, unit: 'ppm' }]
+    },
+    oxygenSensor: {
+      dev: 'oxygen', title: '溶解氧 · 拖动改变含量',
+      fields: [{ key: 'mg', label: '溶氧', min: 0, max: 15, step: 0.1, unit: 'mg/L' }]
+    },
     lightSensor: {
       dev: 'lightExt', title: '光线 · 直接拖动调节',
       fields: [{ key: 'v', label: '亮度', min: 0, max: 4095, step: 10, unit: '' }]
@@ -2363,7 +2372,8 @@
 
   function updateStageParams() {
     if (!gParam || !ZKB.state) return;
-    var seen = {};
+    /* 第六十八轮：多个传感器并排时参数卡会互相压住，这里按矩形做简单避让 */
+    var seen = {}, placed = [];
     items.forEach(function (it) {
       var spec = STAGE_PARAM_SPECS[it.k];
       if (!spec) return;
@@ -2377,6 +2387,14 @@
       paramNodes[it.uid] = rec;
       var p = itemCornerPos(it, it.w / 2, it.h);
       var x = p.x - 91, y = p.y + 30;   /* 标签 20px + 一点间距 */
+      var w = 182, h = 22 + spec.fields.length * 22 + 8;
+      for (var k = 0; k < placed.length; k++) {
+        var q = placed[k];
+        if (x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y) {
+          y = q.y + q.h + 6;
+        }
+      }
+      placed.push({ x: x, y: y, w: w, h: h });
       rec.fo.setAttribute('x', x.toFixed(1));
       rec.fo.setAttribute('y', y.toFixed(1));
       spec.fields.forEach(function (f) {
@@ -2578,7 +2596,9 @@
     /* 第六十轮：画笔（非硬件，添加后舞台出现画笔元素作为落笔载体） */
     pen: 'pen',
     /* 第六十二轮：雨滴传感器 */
-    rain: 'rainSensor'
+    rain: 'rainSensor',
+    /* 第六十八轮：水质 / 溶解氧 */
+    tds: 'tdsSensor', oxygen: 'oxygenSensor'
   };
   var linkedItems = {};   /* devId → uid */
 

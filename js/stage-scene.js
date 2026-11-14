@@ -1244,6 +1244,83 @@
     dynamic: true
   };
 
+  /* ============================================================
+   * 第六十八轮：TDS 水质传感器 / 溶解氧传感器舞台元素
+   * 元素下方挂参数卡（stage.js STAGE_PARAM_SPECS），拖动即改
+   * ZKB.state.devices，虚拟仿真卡片与「读取模拟引脚」同步。
+   * ============================================================ */
+  LIB.tdsSensor = {
+    name: 'TDS 水质传感器', w: 96, h: 80, cat: '生活物品', dynamic: true,
+    build: function (st) {
+      var d = (st && st.devices && st.devices.tds) || { ppm: 120 };
+      var v = Math.max(0, Math.min(1000, Number(d.ppm) || 0));
+      var s = shadow(48, 74, 40, 4);
+      /* 信号转接板 */
+      s += '<rect x="5" y="10" width="38" height="42" rx="3" fill="#1f6f8b" stroke="#124b60" stroke-width="1.5"/>';
+      s += '<text x="24" y="28" font-size="9" fill="#c8f0fa" text-anchor="middle" font-family="monospace">TDS</text>';
+      s += '<circle cx="35" cy="44" r="2.6" fill="#76e0a0"/>';
+      s += '<rect x="10" y="54" width="24" height="8" rx="1" fill="#e8e2cf"/>';
+      /* 探头 */
+      s += '<rect x="55" y="6" width="13" height="56" rx="5" fill="#2b3038" stroke="#15181d"/>';
+      s += '<rect x="57" y="10" width="9" height="8" rx="1" fill="#4b515c"/>';
+      s += '<g fill="#8fd6ee"><circle cx="61.5" cy="52" r="1.8"/><circle cx="61.5" cy="58" r="1.8"/></g>';
+      /* 水杯与水 */
+      s += '<path d="M74 26 h18 l-2 38 h-14 z" fill="#cbeaf7" stroke="#7ab6d0"/>';
+      s += '<path d="M75 40 h16 l-1 23 h-14 z" fill="#5ec8f2" opacity=".65"/>';
+      /* 读数 */
+      s += '<rect x="10" y="64" width="50" height="12" rx="3" fill="rgba(8,28,40,.88)"/>';
+      s += '<text x="35" y="73" font-size="8" text-anchor="middle" fill="#8be9ff" ' +
+        'font-family="monospace">' + Math.round(v) + ' ppm</text>';
+      /* 引脚 */
+      s += '<g fill="#c79a3a"><rect x="12" y="76" width="4" height="4"/>' +
+        '<rect x="22" y="76" width="4" height="4"/><rect x="32" y="76" width="4" height="4"/></g>';
+      return s;
+    },
+    label: function (st) {
+      var d = (st && st.devices && st.devices.tds) || { ppm: 120 };
+      return 'TDS ' + Math.round(d.ppm || 0) + ' ppm';
+    }
+  };
+
+  LIB.oxygenSensor = {
+    name: '溶解氧传感器', w: 96, h: 80, cat: '生活物品', dynamic: true,
+    build: function (st) {
+      var d = (st && st.devices && st.devices.oxygen) || { mg: 8.2 };
+      var v = Math.max(0, Math.min(15, Number(d.mg) || 0));
+      var s = shadow(48, 74, 40, 4);
+      /* 信号转接板 */
+      s += '<rect x="5" y="10" width="36" height="42" rx="3" fill="#216b52" stroke="#124835" stroke-width="1.5"/>';
+      s += '<text x="23" y="28" font-size="9" fill="#cdf3df" text-anchor="middle" font-family="monospace">DO</text>';
+      s += '<circle cx="33" cy="44" r="2.6" fill="#76e0a0"/>';
+      /* BNC 电极 */
+      s += '<rect x="48" y="6" width="14" height="52" rx="5" fill="#cfd6dc" stroke="#8e9aa4"/>';
+      s += '<rect x="50" y="9" width="10" height="8" rx="1" fill="#9aa7b1"/>';
+      s += '<rect x="51" y="52" width="8" height="8" rx="1" fill="#31424e"/>';
+      /* 气泡：数量随溶氧升高 */
+      var n = Math.ceil(v / 3);
+      for (var i = 0; i < n; i++) {
+        var x = 72 + (i % 3) * 7, y = 50 - Math.floor(i / 3) * 10;
+        s += '<circle cx="' + x + '" cy="' + y + '" r="' + (2 + (i % 2)) +
+          '" fill="none" stroke="#4fb6e8" stroke-width="1.2" opacity=".85"/>';
+      }
+      /* 水 */
+      s += '<path d="M68 22 h22 l-2 40 h-18 z" fill="#cbeaf7" stroke="#7ab6d0"/>';
+      s += '<path d="M69 36 h20 l-1 25 h-18 z" fill="#69c8ee" opacity=".55"/>';
+      /* 读数 */
+      s += '<rect x="10" y="64" width="52" height="12" rx="3" fill="rgba(8,32,24,.88)"/>';
+      s += '<text x="36" y="73" font-size="8" text-anchor="middle" fill="#9bf0c6" ' +
+        'font-family="monospace">' + (Math.round(v * 10) / 10) + ' mg/L</text>';
+      /* 引脚 */
+      s += '<g fill="#c79a3a"><rect x="11" y="76" width="4" height="4"/>' +
+        '<rect x="21" y="76" width="4" height="4"/><rect x="31" y="76" width="4" height="4"/></g>';
+      return s;
+    },
+    label: function (st) {
+      var d = (st && st.devices && st.devices.oxygen) || { mg: 8.2 };
+      return '溶氧 ' + (Math.round((d.mg || 0) * 10) / 10) + ' mg/L';
+    }
+  };
+
   /* 超声波传感器（HC-SR04）：舞台模式下向正前方发射测距波束，
      实时显示到最近障碍物元素（行人/路树…）的距离 */
   LIB.ultraSensor = {

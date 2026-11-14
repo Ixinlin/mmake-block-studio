@@ -80,6 +80,10 @@
   F['zk_print'] = function (b) {
     return 'S.log(' + v(b, 'V', '""') + ');\n';
   };
+  /* 第六十八轮：MQTT 消息弹窗输出（口里默认放 zk_mqtt_msg） */
+  F['zk_mqtt_output'] = function (b) {
+    return 'S.mqttOutput(' + v(b, 'MSG', 'S.mqttMsg()') + ');\n';
+  };
 
   /* ---------- OLED ---------- */
   F['zk_oled_clear'] = function () { return 'S.oled.clear();\n'; };
@@ -307,6 +311,13 @@
   };
   F['zk_rain_read'] = function () { return ['S.rainValue()', ATOM]; };
   F['zk_rain_wet'] = function () { return ['S.rainWet()', ATOM]; };
+  /* 第六十八轮：水质 / 溶解氧（引脚只影响真机侧，仿真读设备状态） */
+  F['zk_tds_read'] = function (b) {
+    return ['S.tdsPpm(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
+  F['zk_oxygen_read'] = function (b) {
+    return ['S.oxygenMg(' + (b.getFieldValue('PIN') || '1') + ')', ATOM];
+  };
 
   /* ---------- 拓展设备（多实例：INST 字段为设备序号，默认 1） ---------- */
   function inst(b) { return Number(b.getFieldValue('INST')) || 1; }

@@ -933,6 +933,64 @@
     lastLogCount = 1;
   };
 
+  /* ============================================================
+   * 第六十八轮：MQTT 输出消息的弹窗
+   *   · 右下角浮动卡片，同时保留控制台日志
+   *   · 相同「主题 + 内容」1.5 秒内合并为一条并计数（循环输出不刷屏）
+   *   · 最多保留 6 条，可手动清空 / 关闭；关闭后再次输出会自动重新打开
+   * ============================================================ */
+  var mpItems = [];
+  var mpPopup = null, mpList = null, mpCount = null;
+  function mpDom() {
+    if (mpPopup) return;
+    mpPopup = $('mqtt-popup'); mpList = $('mp-list'); mpCount = $('mp-count');
+    if (!mpPopup) return;
+    $('mp-clear').addEventListener('click', function () { ZKB.clearMqttMessages(); });
+    $('mp-close').addEventListener('click', function () { mpPopup.classList.add('hidden'); });
+  }
+  function mpRender() {
+    if (!mpPopup) return;
+    if (!mpItems.length) {
+      mpList.innerHTML = '<div class="mp-empty">还没有 MQTT 消息</div>';
+      mpCount.textContent = '';
+      return;
+    }
+    mpCount.textContent = '共 ' + mpItems.length + ' 条';
+    mpList.innerHTML = mpItems.map(function (it) {
+      return '<div class="mp-item">' +
+        '<div class="mp-meta"><span class="mp-topic"></span>' +
+        '<span></span>' +
+        (it.n > 1 ? '<span class="mp-badge">×' + it.n + '</span>' : '') +
+        '</div><div class="mp-msg"></div></div>';
+    }).join('');
+    /* 用 textContent 填内容，避免消息里的 < > & 破坏 DOM */
+    Array.prototype.forEach.call(mpList.children, function (node, i) {
+      var it = mpItems[i];
+      node.querySelector('.mp-topic').textContent = it.topic || '(未指定主题)';
+      node.children[0].children[1].textContent = it.time;
+      node.querySelector('.mp-msg').textContent = it.msg;
+    });
+  }
+  ZKB.showMqttMessage = function (topic, msg, source) {
+    mpDom();
+    if (!mpPopup) return;
+    var t = String(topic == null ? '' : topic);
+    var m = String(msg == null ? '' : msg);
+    var now = Date.now();
+    var last = mpItems[0];
+    if (last && last.topic === t && last.msg === m && now - last.at < 1500) {
+      last.n++; last.at = now;
+    } else {
+      mpItems.unshift({ topic: t, msg: m, n: 1, at: now,
+        time: new Date().toLocaleTimeString('zh-CN', { hour12: false }) });
+      if (mpItems.length > 6) mpItems.length = 6;
+    }
+    mpPopup.classList.remove('hidden');
+    mpRender();
+  };
+  ZKB.clearMqttMessages = function () { mpItems = []; mpRender(); };
+  ZKB.mqttMessageCount = function () { return mpItems.length; };
+
   var toastTimer = 0;
   ZKB.toast = function (msg) {
     var el = $('toast');
@@ -1202,6 +1260,10 @@
     /* 第六十轮：SIoT 全套 → MQTT 设备；画笔 → 画笔设备；蓝牙 → 蓝牙设备 */
     zk_siot_init: 'mqtt', zk_mqtt_do_connect: 'mqtt', zk_mqtt_ok: 'mqtt',
     zk_mqtt_sub: 'mqtt', zk_when_mqtt_topic: 'mqtt', zk_when_mqtt_msg: 'mqtt',
+    /* 第六十八轮：弹窗输出 MQTT 消息 */
+    zk_mqtt_output: 'mqtt',
+    /* 第六十八轮：水质 / 溶解氧（模拟量，按接线引脚读值） */
+    zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
     zk_when_run: 'pen', zk_pen_clear: 'pen', zk_pen_stamp: 'pen',
     zk_pen_down: 'pen', zk_pen_up: 'pen', zk_pen_color_to: 'pen',
     zk_pen_color_add: 'pen', zk_pen_color_set: 'pen',
@@ -1778,12 +1840,89 @@
     });
   }
 
+  /* ============================================================
+   * 第六十八轮：手机端横屏引导 + 舞台 / 虚拟仿真面板显隐
+   *
+   * 浏览器不能替用户旋转系统屏幕（screen.orientation.lock 只在全屏且
+   * 得到用户手势时可用），所以这里做三件事：
+   *   1. 竖屏手机首次进入 → 全屏引导「请横过来」，转成横屏自动消失；
+   *   2. 若浏览器允许，静默尝试锁定横屏，失败不影响任何功能；
+   *   3. 手机界面提供「隐藏面板 / 显示面板」按钮，把右侧舞台与虚拟仿真
+   *      收起来，让积木区占满宽度；选择会记住。
+   * ============================================================ */
+  var MOBILE_PANE_KEY = 'zkb_mobile_pane_v1';
+  var ROTATE_TIP_KEY = 'zkb_rotate_dismissed_v1';
+
+  function isMobileView() {
+    var ua = navigator.userAgent || '';
+    var small = window.matchMedia && window.matchMedia('(max-width:900px)').matches;
+    var coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+    return !!(/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (small && coarse) ||
+      (small && window.innerWidth <= 520));
+  }
+  function setMobilePaneVisible(on) {
+    on = !!on;
+    document.body.classList.toggle('zkb-hide-pane', !on);
+    var t = $('pane-toggle-text');
+    if (t) t.textContent = on ? '隐藏面板' : '显示面板';
+    if (ZKB.Store) ZKB.Store.setLocal(MOBILE_PANE_KEY, on);
+    /* 面板宽度变了，Blockly 必须重新量一次，否则拖拽坐标会偏 */
+    try { if (ws) Blockly.svgResize(ws); } catch (e) { }
+    return on;
+  }
+  function syncRotateTip() {
+    var portrait = window.innerHeight > window.innerWidth;
+    document.body.classList.toggle('zkb-portrait', isMobileView() && portrait);
+    var dismissed = false;
+    try { dismissed = sessionStorage.getItem(ROTATE_TIP_KEY) === '1'; } catch (e) { }
+    var show = isMobileView() && portrait && !dismissed;
+    var tip = $('rotate-tip');
+    if (tip) tip.classList.toggle('hidden', !show);
+    if (show && window.screen && window.screen.orientation &&
+        window.screen.orientation.lock) {
+      try {
+        var p = window.screen.orientation.lock('landscape');
+        if (p && p.catch) p.catch(function () { });
+      } catch (e) { }
+    }
+    return show;
+  }
+  function initMobileLayout() {
+    var saved = true;
+    try {
+      if (ZKB.Store) {
+        var v = ZKB.Store.getLocal(MOBILE_PANE_KEY);
+        if (typeof v === 'boolean') saved = v;
+      }
+    } catch (e) { }
+    setMobilePaneVisible(saved);
+    var btn = $('btn-toggle-pane');
+    if (btn) btn.addEventListener('click', function () {
+      setMobilePaneVisible(document.body.classList.contains('zkb-hide-pane'));
+    });
+    var dismiss = $('rotate-dismiss');
+    if (dismiss) dismiss.addEventListener('click', function () {
+      try { sessionStorage.setItem(ROTATE_TIP_KEY, '1'); } catch (e) { }
+      syncRotateTip();
+    });
+    window.addEventListener('resize', syncRotateTip);
+    window.addEventListener('orientationchange', function () {
+      setTimeout(syncRotateTip, 250);
+    });
+    syncRotateTip();
+  }
+  ZKB.setMobilePaneVisible = setMobilePaneVisible;
+  ZKB.isMobileView = isMobileView;
+  ZKB.syncRotateTip = syncRotateTip;
+
   function bindUI() {
     /* 模式页签 */
     document.querySelectorAll('.mode-tab').forEach(function (t) {
       t.addEventListener('click', function () { setMode(t.getAttribute('data-mode')); });
     });
 
+    /* 第六十八轮：手机端横屏引导与面板显隐（放在 bindUI 之后调用） */
+    initMobileLayout();
     bindFeedback();
     bindStageUI();
     if (ZKB.MatLib) ZKB.MatLib.init();

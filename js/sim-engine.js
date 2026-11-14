@@ -1406,11 +1406,14 @@
           var port = String(conn[id] || '');
           if (port === pin || port === String(p) || port.indexOf(pin + '/') === 0) devId = id;
         });
-        /* 没接线时退一步：只在 P0（雨滴传感器教材默认口）上兜底，
-           不能让 P1/P2… 也返回雨量，否则学生换引脚接线会读到假数据。 */
-        if (!devId && pin === 'P0' && st && st.added && st.added.length) {
+        /* 没接线时退一步：按各传感器的**默认引脚**兜底
+           （rain/tds → P0，oxygen → P1），不能让别的引脚也返回同一设备的值。
+           第六十八轮：水质 / 溶解氧也是模拟传感器，一并登记。 */
+        if (!devId && st && st.added && st.added.length) {
+          var defPin = { rain: 'P0', tds: 'P0', oxygen: 'P1' };
           var cand = st.added.filter(function (id) {
-            return ZKB.baseOf && ZKB.baseOf(id) === 'rain';
+            var base = ZKB.baseOf ? ZKB.baseOf(id) : id;
+            return defPin[base] === pin;
           });
           if (cand.length) devId = cand[0];
         }
@@ -1419,6 +1422,10 @@
         switch (base) {
           case 'rain':
             return S.rainValue();
+          case 'tds':
+            return S.tdsAdc();
+          case 'oxygen':
+            return S.oxygenAdc();
           case 'soil':
             return Math.max(0, Math.min(4095, Math.round(d.v != null ? d.v : 2000)));
           case 'lightExt':
@@ -1440,6 +1447,31 @@
         return Math.round(wet / 100 * 4095);
       },
       rainWet: function () { return S.rainValue() >= 200; },
+
+      /* ============================================================
+       * 第六十八轮：水质 TDS / 溶解氧
+       *   掌控板 ADC：0~4095 对应 0~3.3V
+       *   TDS 信号板 0~2.3V ↔ 0~1000ppm
+       *   DO  信号板 0~3.0V，25℃ 单点校准 1600mV ↔ 8.25mg/L
+       *   卡片 / 舞台元素上调的是物理量，pinAin 返回反算的 ADC，
+       *   这样「读取模拟引脚 P0 / P1 ≥ 阈值」在仿真里也会跟着变。
+       * ============================================================ */
+      tdsPpm: function () {
+        var d = (st.devices && st.devices.tds) || { ppm: 120 };
+        return Math.round((Number(d.ppm) || 0) * 10) / 10;
+      },
+      tdsAdc: function () {
+        return Math.max(0, Math.min(4095,
+          Math.round(S.tdsPpm() * 2.3 / 3.3 * 4095 / 1000)));
+      },
+      oxygenMg: function () {
+        var d = (st.devices && st.devices.oxygen) || { mg: 8.2 };
+        return Math.round((Number(d.mg) || 0) * 100) / 100;
+      },
+      oxygenAdc: function () {
+        return Math.max(0, Math.min(4095,
+          Math.round(S.oxygenMg() * 1600 / 8.25 * 4095 / 3300)));
+      },
 
       dhtMeasure: function (inst) { devOf('dht', inst); },
       dht: function (inst, k) { var dd = devOf('dht', inst); return k === 't' ? dd.t : dd.h; },
@@ -2237,6 +2269,8 @@
       _deliverMqtt: function (topic, msg) {
         st.net.mqtt.lastTopic = topic;
         st.net.mqtt.lastMsg = msg;
+        /* 第六十八轮：模拟服务器下发消息时也弹一次窗，课堂演示不用盯日志 */
+        if (ZKB.showMqttMessage) ZKB.showMqttMessage(topic, msg, '收到');
         if (ZKB.Stage) ZKB.Stage.netEvent('mqtt');
         var fns = this.mqttSubs[topic] || [];
         fns.forEach(function (fn) {
@@ -2244,6 +2278,14 @@
         });
       },
       mqttMsg: function () { return st.net.mqtt.lastMsg || ''; },
+      mqttTopic: function () { return st.net.mqtt.lastTopic || ''; },
+      /* 第六十八轮：「弹窗输出 MQTT 消息」积木 —— 控制台 + 右下角消息卡片 */
+      mqttOutput: function (msg) {
+        var topic = st.net.mqtt.lastTopic || '';
+        var text = String(msg == null ? '' : msg);
+        log('MQTT 输出 [' + (topic || '未指定主题') + '] ' + text, 'log-sim');
+        if (ZKB.showMqttMessage) ZKB.showMqttMessage(topic, text, '输出');
+      },
 
       /* ============================================================
        * 第六十轮：SIoT（掌控板 3.0 官方 iot 接口）
@@ -2485,6 +2527,8 @@
     zk_wifi_connect: 'wifi', zk_wifi_ok: 'wifi',
     zk_radio_group: 'radio', zk_radio_send: 'radio',
     zk_when_radio: 'radio', zk_radio_msg: 'radio',
+    zk_mqtt_output: 'mqtt',   /* 第六十八轮：弹窗输出 MQTT 消息 */
+    zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
     /* 第六十六轮：广播指定消息帽子 / 读取一条消息；停止全部脚本不对应硬件 */
     zk_when_radio_msg: 'radio', zk_radio_receive: 'radio',
     zk_ntp_sync: 'ntp', zk_time_now: 'ntp',

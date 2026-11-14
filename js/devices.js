@@ -505,6 +505,52 @@
       '</svg>';
   };
 
+  /* ============================================================
+   * 第六十八轮：水质传感器（TDS）与溶解氧传感器（DO）
+   *   参考资料：
+   *     · HS-S79-PL TDS 水质传感器（hellostem / lc.hellostem）
+   *     · DFRobot SEN0244 模拟 TDS 传感器：0~2.3V、0~1000ppm、PH2.0-3P
+   *     · DFRobot SEN0237 溶解氧传感器：0~3.0V、0~20mg/L、PH2.0-3P
+   *   两者都是 **模拟量**，接掌控板 ADC 引脚（TDS→P0，DO→P1），
+   *   用「读取模拟引脚」积木或专用值积木读数。
+   * ============================================================ */
+  ICONS.tds = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      /* 信号转接板 */
+      '<rect x="4" y="14" width="24" height="22" rx="3" fill="#1f6f8b" stroke="#124b60" stroke-width="1.2"/>' +
+      '<text x="16" y="27" font-size="6" fill="#bfeaf5" text-anchor="middle" font-family="monospace">TDS</text>' +
+      '<circle cx="23" cy="32" r="2" fill="#76e0a0"/>' +
+      /* PH2.0 端子与引脚 */
+      '<rect x="8" y="36" width="12" height="6" rx="1" fill="#e8e2cf"/>' +
+      '<g fill="#c79a3a"><rect x="10" y="40" width="2" height="4"/>' +
+      '<rect x="14" y="40" width="2" height="4"/><rect x="18" y="40" width="2" height="4"/></g>' +
+      /* 探头（防水笔状） */
+      '<rect x="31" y="6" width="9" height="30" rx="3" fill="#2b3038" stroke="#15181d"/>' +
+      '<rect x="32" y="8" width="7" height="5" rx="1" fill="#4b515c"/>' +
+      '<g fill="#8fd6ee"><circle cx="35.5" cy="30" r="1.4"/>' +
+      '<circle cx="35.5" cy="34" r="1.4"/></g>' +
+      /* 水滴 */
+      '<path d="M42 14 q4 6 0 8 q-4 -2 0 -8" fill="#5ec8f2"/>' +
+      '</svg>';
+  };
+  ICONS.oxygen = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      /* 信号转接板 */
+      '<rect x="4" y="14" width="22" height="22" rx="3" fill="#216b52" stroke="#124835" stroke-width="1.2"/>' +
+      '<text x="15" y="27" font-size="6" fill="#c8f2dd" text-anchor="middle" font-family="monospace">DO</text>' +
+      '<circle cx="21" cy="32" r="2" fill="#76e0a0"/>' +
+      '<g fill="#c79a3a"><rect x="8" y="36" width="3" height="5"/>' +
+      '<rect x="13" y="36" width="3" height="5"/><rect x="18" y="36" width="3" height="5"/></g>' +
+      /* BNC 电极 */
+      '<rect x="30" y="8" width="10" height="31" rx="4" fill="#cfd6dc" stroke="#8e9aa4"/>' +
+      '<rect x="31" y="11" width="8" height="6" rx="1" fill="#9aa7b1"/>' +
+      '<rect x="32" y="34" width="6" height="9" rx="1" fill="#31424e"/>' +
+      /* 氧气气泡 */
+      '<g fill="none" stroke="#4fb6e8" stroke-width="1.5"><circle cx="43" cy="16" r="2.4"/>' +
+      '<circle cx="42" cy="25" r="1.7"/><circle cx="44" cy="32" r="1.2"/></g>' +
+      '</svg>';
+  };
+
   /* ---------------- 设备清单 ---------------- */
   ZKB.DEVICE_LIST = [
     { id: 'dht', name: '温湿度传感器', desc: 'DHT11 数字温湿度', pins: ['P1'], cat: 'sensor' },
@@ -521,6 +567,9 @@
     { id: 'lightExt', name: '光线传感器', desc: '模拟量光照强度', pins: ['P2'], cat: 'sensor' },
     /* 第六十二轮：雨滴传感器（AO 接 P0，参考教材示例「读取模拟引脚 P0 ≥ 200」） */
     { id: 'rain', name: '雨滴传感器', desc: 'LM393 雨滴感应板，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
+    /* 第六十八轮：水质监测两件套（模拟量，接 ADC 引脚） */
+    { id: 'tds', name: 'TDS 水质传感器', desc: 'HS-S79-PL / SEN0244，0~1000ppm，AO 接 P0', pins: ['P0'], cat: 'sensor' },
+    { id: 'oxygen', name: '溶解氧传感器', desc: 'SEN0237，0~20mg/L，AO 接 P1', pins: ['P1'], cat: 'sensor' },
     /* —— 以下为依据 DFRobot 资料新增的硬件 —— */
     { id: 'tracker', name: '巡线传感器', desc: 'SEN0241 巡线&光感（5 路）', pins: ['P13', 'P14'], cat: 'sensor' },
     { id: 'gravity', name: 'AS7341 颜色', desc: 'SEN0364 可见光颜色（I2C）', pins: ['I2C 5V'], cat: 'sensor' },

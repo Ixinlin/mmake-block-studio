@@ -59,6 +59,8 @@
       soil: { v: 2000 },
       /* 第六十二轮：雨滴传感器雨量（0~100%），AO 模拟值 = wet/100*4095 */
       rain: { wet: 20 },
+      /* 第六十八轮：水质 TDS(ppm) / 溶解氧(mg/L) 仿真初值 */
+      tds: { ppm: 120 }, oxygen: { mg: 8.2 },
       pm25: { v: 35 },
       baro: { p: 1013 },
       button: { on: false },
@@ -358,6 +360,15 @@
         return '<div class="val">模拟值 <b id="v-rain-val">819</b> / 4095</div>' +
           '<div class="val">雨量 <b id="v-rain-wet">20</b> %</div>' +
           slider('rain', '雨量（0 无雨 · 100 暴雨）', 0, 100, 20);
+      /* 第六十八轮：水质监测两件套 —— 拖滑杆造数据，引脚积木按接线读 ADC */
+      case 'tds':
+        return '<div class="val">TDS <b id="v-tds-ppm">120</b> ppm</div>' +
+          '<div class="val">模拟值 <b id="v-tds-adc">342</b> / 4095</div>' +
+          slider('tds', 'TDS 浓度（0 纯净水 · 1000 高溶解物）', 0, 1000, 120);
+      case 'oxygen':
+        return '<div class="val">溶解氧 <b id="v-oxygen-mg">8.2</b> mg/L</div>' +
+          '<div class="val">模拟值 <b id="v-oxygen-adc">1973</b> / 4095</div>' +
+          slider('oxygen', '溶解氧（0 缺氧 · 15 饱和）', 0, 15, 8.2, 0.1);
       case 'ultrasonic':
         return '<div class="val">距离 <b id="v-ultra">30</b> cm</div>' +
           slider('ultra', '障碍物距离', 2, 200, 30);
@@ -774,9 +785,11 @@
     var el = card.querySelector('#' + id);
     if (el) el.textContent = v;
   }
-  function slider(id, label, min, max, val) {
+  /* 第六十八轮：step 可选，溶解氧需要 0.1 mg/L 的小数精度 */
+  function slider(id, label, min, max, val, step) {
     return '<label style="font-size:10px;color:#9aa3af">' + label +
-      '<input type="range" id="sl-' + id + '" min="' + min + '" max="' + max + '" value="' + val + '"></label>';
+      '<input type="range" id="sl-' + id + '" min="' + min + '" max="' + max +
+      '" step="' + (step || 1) + '" value="' + val + '"></label>';
   }
 
   /* ---------------- 颜色卡片预设 ---------------- */
@@ -1674,6 +1687,20 @@
         DV.wet = x;
         setTxt(card, 'v-rain-wet', x);
         setTxt(card, 'v-rain-val', Math.round(x / 100 * 4095));
+      });
+    }
+    if (base === 'tds') {
+      bindSl('sl-tds', function (x) {
+        DV.ppm = x;
+        setTxt(card, 'v-tds-ppm', x);
+        setTxt(card, 'v-tds-adc', Math.round(x * 2.3 / 3.3 * 4095 / 1000));
+      });
+    }
+    if (base === 'oxygen') {
+      bindSl('sl-oxygen', function (x) {
+        DV.mg = x;
+        setTxt(card, 'v-oxygen-mg', x);
+        setTxt(card, 'v-oxygen-adc', Math.round(x * 1600 / 8.25 * 4095 / 3300));
       });
     }
     if (base === 'servo') {
@@ -3053,6 +3080,18 @@
             set('v-rain-val', Math.round(d.rain.wet / 100 * 4095));
             var sl = card.querySelector('#sl-rain');
             if (sl && sl.value !== String(d.rain.wet)) sl.value = d.rain.wet;
+          }
+          if (d.tds) {
+            set('v-tds-ppm', d.tds.ppm);
+            set('v-tds-adc', Math.round(d.tds.ppm * 2.3 / 3.3 * 4095 / 1000));
+            var slT = card.querySelector('#sl-tds');
+            if (slT && slT.value !== String(d.tds.ppm)) slT.value = d.tds.ppm;
+          }
+          if (d.oxygen) {
+            set('v-oxygen-mg', d.oxygen.mg);
+            set('v-oxygen-adc', Math.round(d.oxygen.mg * 1600 / 8.25 * 4095 / 3300));
+            var slO = card.querySelector('#sl-oxygen');
+            if (slO && slO.value !== String(d.oxygen.mg)) slO.value = d.oxygen.mg;
           }
         });
       } catch (e) { }

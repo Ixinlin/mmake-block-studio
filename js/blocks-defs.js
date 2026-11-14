@@ -1830,6 +1830,9 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   ZKB.DEVICE_BLOCK_TYPES = {
     /* 第六十二轮：雨滴传感器（模拟量，接 P0，用引脚积木或专用积木读值） */
     rain: ['zk_pin_ain', 'zk_rain_read', 'zk_rain_wet'],
+    /* 第六十八轮：水质监测（模拟量，靠「读取模拟引脚」接线读数） */
+    tds: ['zk_pin_ain', 'zk_tds_read'],
+    oxygen: ['zk_pin_ain', 'zk_oxygen_read'],
     dht: ['zk_dht_measure', 'zk_dht_val'],
     ultrasonic: ['zk_ultra'],
     servo: ['zk_servo'],
@@ -3488,6 +3491,46 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     args0: [], output: 'String', colour: C.net,
     tooltip: 'radio.receive()：取走队列里的一条消息；没有新消息时返回空文本。' +
       '配合「无线广播频道设为」和「无线广播发送」做电报机实验'
+  });
+
+  /* ============================================================
+   * 第六十八轮：水质 / 溶解氧传感器
+   *
+   * 两块都是「值积木」，带引脚下拉（默认 TDS=P0、溶解氧=P1），
+   * 真机按掌控板 ADC（0~4095 / 3.3V）把模拟值换算成 ppm / mg/L：
+   *   TDS  ppm = adc * 3.3 / 4095 / 2.3 * 1000      （0~2.3V ↔ 0~1000ppm）
+   *   DO   mg/L = adc * 3300 / 4095 * 8.25 / 1600    （25℃ 单点校准 1600mV）
+   * 仿真里直接读设备卡片 / 舞台元素上的数值，引脚积木也能按接线读到
+   * 换算后的 ADC 值（见 sim-engine.pinAin）。
+   * ============================================================ */
+  var ANALOG_PINS = [['P0', '0'], ['P1', '1'], ['P2', '2'], ['P3', '3'], ['P4', '4']];
+  def('zk_tds_read', {
+    message0: '水质 TDS 值 %1 (ppm)',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ANALOG_PINS }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读 TDS 总溶解固体值（0~1000ppm），默认 AO 接 P0；' +
+      '也可以在「引脚」分类里用「读取模拟引脚」拿原始 ADC 值'
+  });
+  def('zk_oxygen_read', {
+    message0: '溶解氧值 %1 (mg/L)',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ANALOG_PINS.slice(1, 5) }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读水中溶解氧含量（0~20mg/L），默认 AO 接 P1；' +
+      '教材示例常用「读取模拟引脚 P1 ≥ 阈值」判断是否缺氧'
+  });
+
+  /* ============================================================
+   * 第六十八轮：MQTT 输出积木
+   * 参考图里「输出 [MQTT 收到的消息内容]」接在收到消息的帽子下面。
+   * 这块积木除了写控制台，还会在右下角弹出消息卡片（主题 / 内容 / 时间），
+   * 课堂上不用盯着日志也能看到收到什么。
+   * ============================================================ */
+  def('zk_mqtt_output', {
+    message0: '弹窗输出 MQTT 消息 %1',
+    args0: [{ type: 'input_value', name: 'MSG' }],
+    previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true,
+    tooltip: '把 MQTT 消息弹窗显示出来（含主题、内容、时间），同时在控制台打印。' +
+      '常接在「当 MQTT 主题…收到消息时」下面，口里默认放「MQTT 收到的消息内容」'
   });
 
 })(window);

@@ -58,6 +58,10 @@
   PY.forBlock['zk_print'] = function (b) {
     return 'print(' + v(b, 'V', "''") + ')\n';
   };
+  /* 第六十八轮：真机没有弹窗，输出换成串口打印 */
+  PY.forBlock['zk_mqtt_output'] = function (b) {
+    return 'print("MQTT:", ' + v(b, 'MSG', '_mqtt_msg') + ')\n';
+  };
 
   /* 永久循环（兼容无积木时） */
   PY.forBlock['controls_forever'] = function (block) {
@@ -314,6 +318,19 @@
   /* ---- 第六十二轮：雨滴传感器（AO 接 P0） ---- */
   PY.forBlock['zk_rain_read'] = function () { return ['pin_0.read_analog()', O]; };
   PY.forBlock['zk_rain_wet'] = function () { return ['(pin_0.read_analog() >= 200)', O]; };
+
+  /* ---- 第六十八轮：水质 TDS / 溶解氧（掌控板 ADC 0~4095 / 3.3V） ----
+     TDS：信号板 0~2.3V 对应 0~1000ppm（线性教学近似；
+           DFRobot 官方用三次多项式 + 温度补偿，见设备介绍）
+     DO ：25℃ 单点校准，1600mV 对应饱和溶解氧 8.25mg/L */
+  PY.forBlock['zk_tds_read'] = function (b) {
+    var p = Number(b.getFieldValue('PIN') || 0);
+    return ['(pin_' + p + '.read_analog() * 3.3 / 4095 / 2.3 * 1000)', O];
+  };
+  PY.forBlock['zk_oxygen_read'] = function (b) {
+    var p = Number(b.getFieldValue('PIN') || 1);
+    return ['(pin_' + p + '.read_analog() * 3300 / 4095 * 8.25 / 1600)', O];
+  };
 
   /* ============================================================
    * 拓展设备
@@ -2277,6 +2294,9 @@
       zk_ntp_sync: 'ntp', zk_time_now: 'ntp',
       zk_mqtt_connect: 'mqtt', zk_mqtt_pub: 'mqtt',
       zk_when_mqtt: 'mqtt', zk_mqtt_msg: 'mqtt',
+      /* 第六十八轮：弹窗输出 MQTT 消息 */
+      zk_mqtt_output: 'mqtt',
+      zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
       /* 第六十轮：SIoT / 蓝牙 */
       zk_siot_init: 'siot', zk_mqtt_do_connect: 'siot', zk_mqtt_ok: 'siot',
       zk_mqtt_sub: 'siot', zk_when_mqtt_topic: 'siot', zk_when_mqtt_msg: 'siot',
@@ -2375,6 +2395,11 @@
          但它用的就是 AO 接 P0，这里补一条 P0 的 ANALOG 声明 */
       if (t === 'zk_rain_read' || t === 'zk_rain_wet') {
         if (!flags.pins['0']) flags.pins['0'] = 'ANALOG';
+      }
+      /* 第六十八轮：水质 / 溶解氧积木自带引脚下拉，按所选引脚声明 ANALOG */
+      if (t === 'zk_tds_read' || t === 'zk_oxygen_read') {
+        var ap = String(b.getFieldValue('PIN') || (t === 'zk_tds_read' ? '0' : '1'));
+        if (!flags.pins[ap]) flags.pins[ap] = 'ANALOG';
       }
     });
 
