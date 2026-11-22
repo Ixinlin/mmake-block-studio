@@ -125,6 +125,8 @@
     mic: 'io', lightExt: 'io', soil: 'io', pm25: 'io', button: 'io',
     rain: 'io',   /* 第六十二轮：雨滴传感器 AO 接 P0（3Pin IO 口） */
     tds: 'io', oxygen: 'io',   /* 第六十八轮：水质 / 溶解氧，模拟量走 3Pin IO */
+    /* 第七十轮：水位 / 旋钮（AO 模拟量）、有源蜂鸣器（数字量）都是 3Pin IO 口族 */
+    water: 'io', knob: 'io', activeBuzzer: 'io',
     fan: 'io', tracker: 'io', angle: 'io', irTx: 'io', irRx: 'io',
     ledModule: 'io', rgbStrip: 'io', remote: 'io',
     gps: 'net', speech2: 'net',

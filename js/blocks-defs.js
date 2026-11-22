@@ -1833,6 +1833,11 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     /* 第六十八轮：水质监测（模拟量，靠「读取模拟引脚」接线读数） */
     tds: ['zk_pin_ain', 'zk_tds_read'],
     oxygen: ['zk_pin_ain', 'zk_oxygen_read'],
+    /* 第七十轮：水位 / 旋钮（模拟量）/ 有源蜂鸣器（数字量） */
+    water: ['zk_pin_ain', 'zk_water_read', 'zk_water_pct'],
+    knob: ['zk_pin_ain', 'zk_knob_read', 'zk_knob_pct'],
+    activeBuzzer: ['zk_pin_dout', 'zk_active_buzzer_on',
+      'zk_active_buzzer_off', 'zk_active_buzzer_state'],
     dht: ['zk_dht_measure', 'zk_dht_val'],
     ultrasonic: ['zk_ultra'],
     servo: ['zk_servo'],
@@ -3517,6 +3522,70 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     output: 'Number', colour: C.analog, inputsInline: true,
     tooltip: '读水中溶解氧含量（0~20mg/L），默认 AO 接 P1；' +
       '教材示例常用「读取模拟引脚 P1 ≥ 阈值」判断是否缺氧'
+  });
+
+  /* ============================================================
+   * 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器
+   *
+   * 参考程序：参考资料/参考/{水位传感器,旋钮电位器,有源蜂鸣器}.mxml + .py
+   *   官方类型  mpython_bluebit_read_analog_WATER / _RotateDimmer
+   *             LeDong_Active_buzzer_set_true / _set_false
+   *   真机写法  p0 = MPythonPin(0, PinMode.ANALOG); p0.read_analog()
+   *             p0 = MPythonPin(0, PinMode.OUT);  p0.write_digital(0/1)
+   *
+   * 引脚下拉按参考图：模拟量 P0 / P1 / P2 / P3(EXT)；
+   * 蜂鸣器给出掌控板全部可用数字口（含板载复用口的别名标注）。
+   * ============================================================ */
+  var BLUEBIT_ANALOG_PINS = [
+    ['P0', '0'], ['P1', '1'], ['P2', '2'], ['P3(EXT)', '3']
+  ];
+  var ACTIVE_BUZZER_PINS = [
+    ['P0', '0'], ['P1', '1'], ['P2', '2'],
+    ['P5(button_A)', '5'], ['P6(buzzer)', '6'], ['P7(RGB)', '7'],
+    ['P8', '8'], ['P9', '9'], ['P10', '10'], ['P11(button_B)', '11'],
+    ['P13', '13'], ['P14', '14'], ['P15', '15'], ['P16', '16']
+  ];
+  def('zk_water_read', {
+    message0: '水位传感器 模拟值 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: BLUEBIT_ANALOG_PINS }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读取水位传感器 AO 的模拟值（0~4095），水位越高数值越大；' +
+      '默认接 P0。仿真里可在卡片或舞台元素下方拖动「水位」'
+  });
+  def('zk_water_pct', {
+    message0: '水位传感器 水位百分比',
+    args0: [], output: 'Number', colour: C.analog,
+    tooltip: '把模拟值换算成 0~100% 的水位，方便直接做「水位 ≥ 80% 就报警」'
+  });
+  def('zk_knob_read', {
+    message0: '旋钮电位器 模拟值 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: BLUEBIT_ANALOG_PINS }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读取旋钮电位器 AO 的模拟值（0~4095），旋到底约 4095；' +
+      '默认接 P0。仿真里可在卡片或舞台元素下方拖动「旋钮位置」'
+  });
+  def('zk_knob_pct', {
+    message0: '旋钮电位器 位置百分比',
+    args0: [], output: 'Number', colour: C.analog,
+    tooltip: '把模拟值换算成 0~100% 的旋钮位置，可用来调音量、亮度、速度'
+  });
+  def('zk_active_buzzer_on', {
+    message0: '打开 有源蜂鸣器 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ACTIVE_BUZZER_PINS }],
+    previousStatement: null, nextStatement: null, colour: C.key, inputsInline: true,
+    tooltip: '给数字引脚写高电平，有源蜂鸣器持续响（内部自带振荡，不需要给频率）'
+  });
+  def('zk_active_buzzer_off', {
+    message0: '关闭 有源蜂鸣器 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ACTIVE_BUZZER_PINS }],
+    previousStatement: null, nextStatement: null, colour: C.key, inputsInline: true,
+    tooltip: '给数字引脚写低电平，蜂鸣器停止发声'
+  });
+  def('zk_active_buzzer_state', {
+    message0: '有源蜂鸣器 引脚 %1 正在响？',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ACTIVE_BUZZER_PINS }],
+    output: 'Boolean', colour: C.key, inputsInline: true,
+    tooltip: '读回数字引脚电平判断是否还在响（仿真里跟随「打开 / 关闭」积木）'
   });
 
   /* ============================================================

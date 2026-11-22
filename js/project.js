@@ -522,7 +522,14 @@
     'mpython_AIcamera_sensor_camera_snapshot': 'zk_camera_result',
     'mpython_AIcamera_kpu_load': 'zk_camera_seen',
     'mpython_AIcamera_kpu_initialize_yolo2': 'zk_camera_seen',
-    'mpython_AIcamera_kpu_run_yolo2': 'zk_vision_obj_start'
+    'mpython_AIcamera_kpu_run_yolo2': 'zk_vision_obj_start',
+    /* 第七十轮：参考资料/参考/ 里三个官方示例程序的积木类型。
+       导入时把引脚 shadow（read_analog_P / set_digital_P）里的值
+       提升为块级 PIN 字段，见 SHADOW_LIFT。 */
+    'mpython_bluebit_read_analog_WATER': 'zk_water_read',
+    'mpython_bluebit_read_analog_RotateDimmer': 'zk_knob_read',
+    'LeDong_Active_buzzer_set_true': 'zk_active_buzzer_on',
+    'LeDong_Active_buzzer_set_false': 'zk_active_buzzer_off'
   });
 
   /* ============================================================
@@ -652,6 +659,20 @@
     hunan_mpython_bluebit_ATGM336H_init: [
       { v: 'tx', map: { uart_tx_pin: 'TX' } },
       { v: 'rx', map: { uart_rx_pin: 'RX' } }
+    ],
+    /* 第七十轮：官方 Bluebit 模拟量 / 乐动蜂鸣器的引脚都在 value 的 shadow 里，
+       本项目用块级 PIN 下拉。导入后若不提升，引脚会被 alignInputNames 删掉。 */
+    'mpython_bluebit_read_analog_WATER': [
+      { v: 'read_analog_P', map: { read_analog_pin: 'PIN' } }
+    ],
+    'mpython_bluebit_read_analog_RotateDimmer': [
+      { v: 'read_analog_P', map: { read_analog_pin: 'PIN' } }
+    ],
+    'LeDong_Active_buzzer_set_true': [
+      { v: 'set_digital_P', map: { set_digital: 'PIN' } }
+    ],
+    'LeDong_Active_buzzer_set_false': [
+      { v: 'set_digital_P', map: { set_digital: 'PIN' } }
     ]
   };
 
@@ -1220,7 +1241,15 @@
     'zk_speech2_init': { type: 'hunan_mpython_bluebit_ledong_speech_recognition_init', f: { COM: 'COMNUM' }, v: { TX: 'tx', RX: 'rx' } },
     'zk_speech2_result': { type: 'hunan_mpython_bluebit_ledong_speech_recognition_result' },
     'zk_str2num': { type: 'hunan_string_to_number', v: { S: 'TEXT' } },
-    'zk_oled_line5': { type: 'hunan_mpython_display_DispChar_5lines', v: { T: 'message', LINE: 'DispChar_5lines' } }
+    'zk_oled_line5': { type: 'hunan_mpython_display_DispChar_5lines', v: { T: 'message', LINE: 'DispChar_5lines' } },
+    /* 第七十轮：导出的工程用官方 bluebit / LeDong 积木类型，
+       引脚由 EXPORT_HOOKS 还原成官方的 value+shadow 结构。 */
+    'zk_water_read': { type: 'mpython_bluebit_read_analog_WATER' },
+    'zk_water_pct': { type: 'mpython_bluebit_read_analog_WATER' },
+    'zk_knob_read': { type: 'mpython_bluebit_read_analog_RotateDimmer' },
+    'zk_knob_pct': { type: 'mpython_bluebit_read_analog_RotateDimmer' },
+    'zk_active_buzzer_on': { type: 'LeDong_Active_buzzer_set_true' },
+    'zk_active_buzzer_off': { type: 'LeDong_Active_buzzer_set_false' }
   };
 
   /* 反查：官方类型 → 本项目类型（EXPORT_MAP 的逆，用于判断能否双向） */
@@ -1246,6 +1275,32 @@
    *   导出时把 COLOR 拆成 R/G/B 三个 <value> + math_number 影子块，
    *   已经存在的口不动（不覆盖学生自己填的数）。
    * ------------------------------------------------------------ */
+  /* 第七十轮：官方 bluebit / LeDong 的引脚放在 value 的 shadow 里，
+     本项目是块级 PIN 字段。导出时还原成官方结构，官方 mPython 才能读到引脚。 */
+  function bluebitShadowHook(valueName, shadowType, fieldName) {
+    return function (el, doc) {
+      var pin = '', pinNode = null, i, c;
+      for (i = 0; i < el.childNodes.length; i++) {
+        c = el.childNodes[i];
+        if (c.nodeType === 1 && c.nodeName === 'field' && c.getAttribute('name') === 'PIN') {
+          pin = String(c.textContent || '').trim();
+          pinNode = c;
+        }
+        if (c.nodeType === 1 && c.nodeName === 'value' &&
+            c.getAttribute('name') === valueName) return;   /* 已有口就不动 */
+      }
+      if (pinNode) el.removeChild(pinNode);
+      var v = doc.createElement('value');
+      v.setAttribute('name', valueName);
+      var sh = doc.createElement('shadow');
+      sh.setAttribute('type', shadowType);
+      var fd = doc.createElement('field');
+      fd.setAttribute('name', fieldName);
+      fd.textContent = pin || '0';
+      sh.appendChild(fd); v.appendChild(sh); el.appendChild(v);
+    };
+  }
+
   var EXPORT_HOOKS = {
     zk_rgb_one: function (el, doc) {
       var hex = '';
@@ -1278,6 +1333,15 @@
       });
     }
   };
+  ['zk_water_read', 'zk_water_pct'].forEach(function (k) {
+    EXPORT_HOOKS[k] = bluebitShadowHook('read_analog_P', 'read_analog_pin', 'read_analog_pin');
+  });
+  ['zk_knob_read', 'zk_knob_pct'].forEach(function (k) {
+    EXPORT_HOOKS[k] = bluebitShadowHook('read_analog_P', 'read_analog_pin', 'read_analog_pin');
+  });
+  ['zk_active_buzzer_on', 'zk_active_buzzer_off'].forEach(function (k) {
+    EXPORT_HOOKS[k] = bluebitShadowHook('set_digital_P', 'set_digital', 'set_digital');
+  });
 
   /* ------------------------------------------------------------
    * 把 XML 文本按 EXPORT_MAP 改写成官方类型

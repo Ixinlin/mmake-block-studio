@@ -153,6 +153,23 @@
       return '<block type="zk_mqtt_output"><value name="MSG">' +
         '<block type="zk_mqtt_msg"></block></value></block>';
     }
+    /* 第七十轮：逻辑模块的「文本判断」预置组合。
+       内置 logic_compare 的两个口本身不限类型，但工具箱里拖出来是「0 = 0」，
+       学生要判断 MQTT 消息 / 文本得先删掉两块数字、再去别处找文本块，
+       课堂上很容易卡住。这里直接给出参考图里的成品组合。 */
+    if (type === 'logic_compare_text') {
+      return '<block type="logic_compare"><field name="OP">EQ</field>' +
+        '<value name="A"><block type="zk_mqtt_msg"></block></value>' +
+        '<value name="B"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+        '</block>';
+    }
+    if (type === 'logic_compare_text2') {
+      return '<block type="logic_compare"><field name="OP">EQ</field>' +
+        '<value name="A"><shadow type="text"><field name="TEXT">abc</field></shadow></value>' +
+        '<value name="B"><shadow type="text"><field name="TEXT">abc</field></shadow></value>' +
+        '</block>';
+    }
+    if (type === 'text') return bf('text', { TEXT: 'on' });
     var sh = SHADOW_XML[type];
     if (!sh) return '<block type="' + type + '"></block>';
     var inner = sh.map(function (p) {
@@ -218,9 +235,18 @@
            用 Blockly 内置的 controls_ifelse（自带 else 分支）。
            原来只有 controls_if，学生想写「否则」还得拖 mutator 加分支，
            门槛太高。 */
+        grp('条件与判断') +
         b('controls_if') + b('controls_ifelse') +
         b('logic_compare') + b('logic_operation') +
         b('logic_negate') + b('logic_boolean') + b('logic_null') + b('logic_ternary') +
+        /* 第七十轮：比较积木不仅能比数字，也能比文本。
+           直接给出「MQTT 收到的消息内容 = "on"」的成品组合，
+           以及文本值块 / MQTT 消息值块，学生拖出来改一个词就能用。
+           下拉里的 = ≠ < ≤ > ≥ 来自内置 logic_compare，六个都支持文本。 */
+        grp('文本判断（MQTT 消息 / 文本）') +
+        b('logic_compare_text') + b('logic_compare_text2') +
+        b('text') + b('zk_mqtt_msg') + b('text_length') +
+        grp('数学运算') +
         b('math_number') + b('math_arithmetic') + b('math_random_int') +
         /* 第四十六轮：「把（）限制在最低（）到最高（）之间」改用自建的
            zk_constrain —— 第一个口是**变量下拉**（不是数字口），
@@ -491,6 +517,20 @@
     rain: {
       name: '雨滴传感器', colour: C.analog,
       types: ['zk_pin_ain', 'zk_rain_read', 'zk_rain_wet']
+    },
+    /* 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器 */
+    water: {
+      name: '水位传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_water_read', 'zk_water_pct']
+    },
+    knob: {
+      name: '旋钮电位器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_knob_read', 'zk_knob_pct']
+    },
+    activeBuzzer: {
+      name: '有源蜂鸣器', colour: C.key,
+      types: ['zk_pin_dout', 'zk_active_buzzer_on',
+        'zk_active_buzzer_off', 'zk_active_buzzer_state']
     },
     pen: {
       name: '画笔', colour: C.pen,

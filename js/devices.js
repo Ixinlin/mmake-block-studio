@@ -551,6 +551,56 @@
       '</svg>';
   };
 
+  /* ============================================================
+   * 第七十轮：水位传感器（Bluebit Water Level）/ 旋钮电位器 / 有源蜂鸣器
+   *   参考图与参考程序见 参考资料/参考/
+   *   · 水位：黑色 PCB + 黄色「Water Level」丝印 + 平行感应走线
+   *   · 旋钮：灰色面板 + 黑色旋钮 + 红色底座
+   *   · 蜂鸣器：灰色面板 + 黑色圆形蜂鸣器 + 红色底座
+   * ============================================================ */
+  ICONS.water = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="4" y="8" width="40" height="32" rx="5" fill="#20252c" stroke="#0d1116" stroke-width="1.4"/>' +
+      '<path d="M4 13 h40 v6 h-40 z" fill="#f4c22b"/>' +
+      '<text x="24" y="17.6" font-size="5.4" fill="#20252c" text-anchor="middle" ' +
+      'font-family="monospace" font-weight="bold">Water Level</text>' +
+      '<g stroke="#f4c22b" stroke-width="1.4" fill="none">' +
+      '<path d="M13 25 h22 M13 29 h22 M13 33 h22"/>' +
+      '<path d="M17 23 v12 M24 23 v12 M31 23 v12"/></g>' +
+      '<rect x="36" y="23" width="5" height="10" rx="1" fill="#d7dde3"/>' +
+      '<circle cx="9" cy="12" r="1.2" fill="#8d99a5"/>' +
+      '<g fill="#d9a441"><rect x="9" y="40" width="3" height="4"/>' +
+      '<rect x="15" y="40" width="3" height="4"/></g>' +
+      '</svg>';
+  };
+  ICONS.knob = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="5" y="12" width="38" height="26" rx="3" fill="#c3322c" stroke="#8f211d"/>' +
+      '<rect x="5" y="8" width="38" height="26" rx="3" fill="#777d84" stroke="#4d535a" stroke-width="1.2"/>' +
+      '<circle cx="13" cy="16" r="2.6" fill="#9f2b26"/><circle cx="35" cy="16" r="2.6" fill="#9f2b26"/>' +
+      '<circle cx="24" cy="21" r="9" fill="#2b3036" stroke="#15181d" stroke-width="1.2"/>' +
+      '<rect x="22.4" y="12.5" width="3.2" height="9" rx="1.2" fill="#41474e"/>' +
+      '<circle cx="24" cy="21" r="3" fill="#4b525a"/>' +
+      '<path d="M17 28 h14" stroke="#c9ced4" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<g fill="#d9a441"><rect x="12" y="34" width="3" height="5"/>' +
+      '<rect x="18" y="34" width="3" height="5"/></g>' +
+      '</svg>';
+  };
+  ICONS.activeBuzzer = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="5" y="12" width="38" height="26" rx="3" fill="#c3322c" stroke="#8f211d"/>' +
+      '<rect x="5" y="8" width="38" height="26" rx="3" fill="#777d84" stroke="#4d535a" stroke-width="1.2"/>' +
+      '<circle cx="13" cy="16" r="2.6" fill="#9f2b26"/><circle cx="35" cy="16" r="2.6" fill="#9f2b26"/>' +
+      '<circle cx="24" cy="21" r="9" fill="#23272c" stroke="#111418" stroke-width="1.2"/>' +
+      '<circle cx="24" cy="21" r="6" fill="#31373e"/>' +
+      '<circle cx="24" cy="21" r="2.2" fill="#121619"/>' +
+      '<g fill="#4c535b"><circle cx="24" cy="16" r=".9"/><circle cx="29" cy="21" r=".9"/>' +
+      '<circle cx="24" cy="26" r=".9"/><circle cx="19" cy="21" r=".9"/></g>' +
+      '<g fill="#d9a441"><rect x="12" y="34" width="3" height="5"/>' +
+      '<rect x="18" y="34" width="3" height="5"/></g>' +
+      '</svg>';
+  };
+
   /* ---------------- 设备清单 ---------------- */
   ZKB.DEVICE_LIST = [
     { id: 'dht', name: '温湿度传感器', desc: 'DHT11 数字温湿度', pins: ['P1'], cat: 'sensor' },
@@ -570,6 +620,10 @@
     /* 第六十八轮：水质监测两件套（模拟量，接 ADC 引脚） */
     { id: 'tds', name: 'TDS 水质传感器', desc: 'HS-S79-PL / SEN0244，0~1000ppm，AO 接 P0', pins: ['P0'], cat: 'sensor' },
     { id: 'oxygen', name: '溶解氧传感器', desc: 'SEN0237，0~20mg/L，AO 接 P1', pins: ['P1'], cat: 'sensor' },
+    /* 第七十轮：参考程序里的三个 Bluebit / 乐动模块 */
+    { id: 'water', name: '水位传感器', desc: 'Bluebit Water Level，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
+    { id: 'knob', name: '旋钮电位器', desc: 'Bluebit 旋钮，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
+    { id: 'activeBuzzer', name: '有源蜂鸣器', desc: '乐动有源蜂鸣器，高低电平控制，接 P0', pins: ['P0'], cat: 'actuator' },
     /* —— 以下为依据 DFRobot 资料新增的硬件 —— */
     { id: 'tracker', name: '巡线传感器', desc: 'SEN0241 巡线&光感（5 路）', pins: ['P13', 'P14'], cat: 'sensor' },
     { id: 'gravity', name: 'AS7341 颜色', desc: 'SEN0364 可见光颜色（I2C）', pins: ['I2C 5V'], cat: 'sensor' },

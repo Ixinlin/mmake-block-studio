@@ -332,6 +332,33 @@
     return ['(pin_' + p + '.read_analog() * 3300 / 4095 * 8.25 / 1600)', O];
   };
 
+  /* ---- 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器 ----
+     参考程序（参考资料/参考/*.py）：
+       p0 = MPythonPin(0, PinMode.ANALOG); p0.read_analog()
+       p0 = MPythonPin(0, PinMode.OUT);  p0.write_digital(0/1)
+     本项目统一由 flags.pins 生成 pin_N = MPythonPin(N, PinMode.…)。 */
+  PY.forBlock['zk_water_read'] = function (b) {
+    return ['pin_' + (b.getFieldValue('PIN') || '0') + '.read_analog()', O];
+  };
+  PY.forBlock['zk_water_pct'] = function () {
+    return ['(pin_0.read_analog() * 100 / 4095)', O];
+  };
+  PY.forBlock['zk_knob_read'] = function (b) {
+    return ['pin_' + (b.getFieldValue('PIN') || '0') + '.read_analog()', O];
+  };
+  PY.forBlock['zk_knob_pct'] = function () {
+    return ['(pin_0.read_analog() * 100 / 4095)', O];
+  };
+  PY.forBlock['zk_active_buzzer_on'] = function (b) {
+    return 'pin_' + (b.getFieldValue('PIN') || '0') + '.write_digital(1)\n';
+  };
+  PY.forBlock['zk_active_buzzer_off'] = function (b) {
+    return 'pin_' + (b.getFieldValue('PIN') || '0') + '.write_digital(0)\n';
+  };
+  PY.forBlock['zk_active_buzzer_state'] = function (b) {
+    return ['(pin_' + (b.getFieldValue('PIN') || '0') + '.read_digital() == 1)', O];
+  };
+
   /* ============================================================
    * 拓展设备
    * ============================================================ */
@@ -2400,6 +2427,18 @@
       if (t === 'zk_tds_read' || t === 'zk_oxygen_read') {
         var ap = String(b.getFieldValue('PIN') || (t === 'zk_tds_read' ? '0' : '1'));
         if (!flags.pins[ap]) flags.pins[ap] = 'ANALOG';
+      }
+      /* 第七十轮：水位 / 旋钮按所选引脚声明 ANALOG，百分比积木默认 P0 */
+      if (t === 'zk_water_read' || t === 'zk_water_pct' ||
+          t === 'zk_knob_read' || t === 'zk_knob_pct') {
+        var wp = String(b.getFieldValue('PIN') || '0');
+        if (!flags.pins[wp]) flags.pins[wp] = 'ANALOG';
+      }
+      /* 有源蜂鸣器：数字输出口；「正在响？」读回电平也用同一个口 */
+      if (t === 'zk_active_buzzer_on' || t === 'zk_active_buzzer_off' ||
+          t === 'zk_active_buzzer_state') {
+        var bp = String(b.getFieldValue('PIN') || '0');
+        if (!flags.pins[bp]) flags.pins[bp] = 'OUT';
       }
     });
 

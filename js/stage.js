@@ -2321,6 +2321,15 @@
       dev: 'oxygen', title: '溶解氧 · 拖动改变含量',
       fields: [{ key: 'mg', label: '溶氧', min: 0, max: 15, step: 0.1, unit: 'mg/L' }]
     },
+    /* 第七十轮：水位 / 旋钮在舞台元素下方也能直接拖 */
+    waterSensor: {
+      dev: 'water', title: '水位传感器 · 拖动改变水位',
+      fields: [{ key: 'pct', label: '水位', min: 0, max: 100, step: 1, unit: '%' }]
+    },
+    knobPot: {
+      dev: 'knob', title: '旋钮电位器 · 拖动旋转',
+      fields: [{ key: 'pct', label: '位置', min: 0, max: 100, step: 1, unit: '%' }]
+    },
     lightSensor: {
       dev: 'lightExt', title: '光线 · 直接拖动调节',
       fields: [{ key: 'v', label: '亮度', min: 0, max: 4095, step: 10, unit: '' }]
@@ -2600,7 +2609,9 @@
     /* 第六十二轮：雨滴传感器 */
     rain: 'rainSensor',
     /* 第六十八轮：水质 / 溶解氧 */
-    tds: 'tdsSensor', oxygen: 'oxygenSensor'
+    tds: 'tdsSensor', oxygen: 'oxygenSensor',
+    /* 第七十轮：水位 / 旋钮 / 有源蜂鸣器 */
+    water: 'waterSensor', knob: 'knobPot', activeBuzzer: 'activeBuzzerBox'
   };
   var linkedItems = {};   /* devId → uid */
 

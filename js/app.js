@@ -1264,6 +1264,11 @@
     zk_mqtt_output: 'mqtt',
     /* 第六十八轮：水质 / 溶解氧（模拟量，按接线引脚读值） */
     zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
+    /* 第七十轮：水位 / 旋钮 / 有源蜂鸣器 */
+    zk_water_read: 'water', zk_water_pct: 'water',
+    zk_knob_read: 'knob', zk_knob_pct: 'knob',
+    zk_active_buzzer_on: 'activeBuzzer', zk_active_buzzer_off: 'activeBuzzer',
+    zk_active_buzzer_state: 'activeBuzzer',
     zk_when_run: 'pen', zk_pen_clear: 'pen', zk_pen_stamp: 'pen',
     zk_pen_down: 'pen', zk_pen_up: 'pen', zk_pen_color_to: 'pen',
     zk_pen_color_add: 'pen', zk_pen_color_set: 'pen',

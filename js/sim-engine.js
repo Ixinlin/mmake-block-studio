@@ -1386,7 +1386,27 @@
       },
       stopMusic: function () { audio.stop(); },
 
-      pinOut: function (p, v) { st.pins['pin_' + p] = v; },
+      pinOut: function (p, v) {
+        st.pins['pin_' + p] = v;
+        /* 第七十轮：接了有源蜂鸣器的口，用通用「设置数字引脚」积木也能响 / 停。
+           学生按参考程序写 write_digital(1) 时，卡片和声音要同步变化。 */
+        try {
+          var pin = 'P' + String(p), conn = (st && st.connected) || {}, hit = false;
+          Object.keys(conn).forEach(function (id) {
+            var base = ZKB.baseOf ? ZKB.baseOf(id) : id;
+            var port = String(conn[id] || '');
+            if (base === 'activeBuzzer' && (port === pin || port === String(p) ||
+                port.indexOf(pin + '/') === 0)) hit = true;
+          });
+          /* 没接线但已添加设备时，按默认引脚 P0 兜底 */
+          if (!hit && st && st.added && st.added.length && String(p) === '0') {
+            hit = st.added.some(function (id) {
+              return (ZKB.baseOf ? ZKB.baseOf(id) : id) === 'activeBuzzer';
+            });
+          }
+          if (hit) S.activeBuzzer(p, v);
+        } catch (e) { }
+      },
       pwm: function (p, v) { st.pins['pin_' + p] = v; },
       pinDin: function () { return 1; },
       /* ============================================================
@@ -1402,7 +1422,16 @@
         var pin = 'P' + String(p == null ? '' : p);
         var conn = (st && st.connected) || {};
         var devId = null;
+        /* 第七十轮：同一个口上可能还接着执行器（如 P0 同时接水位传感器和
+           有源蜂鸣器）。反查时必须只认「能输出模拟量」的设备，
+           否则最后一个设备会把传感器覆盖掉，读数退回随机数。 */
+        var ANALOG_DEVS = {
+          rain: 1, tds: 1, oxygen: 1, soil: 1, lightExt: 1,
+          angle: 1, mic: 1, water: 1, knob: 1
+        };
         Object.keys(conn).forEach(function (id) {
+          var base = ZKB.baseOf ? ZKB.baseOf(id) : id;
+          if (!ANALOG_DEVS[base]) return;
           var port = String(conn[id] || '');
           if (port === pin || port === String(p) || port.indexOf(pin + '/') === 0) devId = id;
         });
@@ -1410,7 +1439,9 @@
            （rain/tds → P0，oxygen → P1），不能让别的引脚也返回同一设备的值。
            第六十八轮：水质 / 溶解氧也是模拟传感器，一并登记。 */
         if (!devId && st && st.added && st.added.length) {
-          var defPin = { rain: 'P0', tds: 'P0', oxygen: 'P1' };
+          /* 第七十轮：水位 / 旋钮默认也接 P0（官方参考积木默认引脚） */
+          var defPin = { rain: 'P0', tds: 'P0', oxygen: 'P1',
+            water: 'P0', knob: 'P0' };
           var cand = st.added.filter(function (id) {
             var base = ZKB.baseOf ? ZKB.baseOf(id) : id;
             return defPin[base] === pin;
@@ -1426,6 +1457,11 @@
             return S.tdsAdc();
           case 'oxygen':
             return S.oxygenAdc();
+          /* 第七十轮：水位 / 旋钮接到模拟口时，引脚积木直接读到换算后的 ADC */
+          case 'water':
+            return S.waterAdc();
+          case 'knob':
+            return S.knobAdc();
           case 'soil':
             return Math.max(0, Math.min(4095, Math.round(d.v != null ? d.v : 2000)));
           case 'lightExt':
@@ -1471,6 +1507,42 @@
       oxygenAdc: function () {
         return Math.max(0, Math.min(4095,
           Math.round(S.oxygenMg() * 1600 / 8.25 * 4095 / 3300)));
+      },
+
+      /* ============================================================
+       * 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器
+       *   · 卡片与舞台元素上调的是 0~100% 物理量，
+       *     pinAin 返回反算的 ADC（0~4095），两者始终一致；
+       *   · 有源蜂鸣器是高/低电平开关，仿真里真的发出提示音，
+       *     点「停止」时 stop() 会 audio.stop() 静音。
+       * ============================================================ */
+      waterPct: function () {
+        var d = (st.devices && st.devices.water) || { pct: 35 };
+        return Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
+      },
+      waterAdc: function () { return Math.round(S.waterPct() / 100 * 4095); },
+      knobPct: function () {
+        var d = (st.devices && st.devices.knob) || { pct: 50 };
+        return Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
+      },
+      knobAdc: function () { return Math.round(S.knobPct() / 100 * 4095); },
+      activeBuzzer: function (p, on) {
+        var d = (st.devices && st.devices.activeBuzzer) || null;
+        var isOn = !!Number(on);
+        if (d) d.on = isOn;
+        st.pins['pin_' + p] = isOn ? 1 : 0;
+        if (isOn) audio.tone(2093); else audio.stop();
+        log('有源蜂鸣器（P' + p + '）' + (isOn ? '响' : '停'), 'log-sim');
+        try {
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) {
+            ZKB.SimBoard.refreshCards('activeBuzzer');
+          }
+        } catch (e) { }
+      },
+      activeBuzzerOn: function (p) {
+        if (p != null && st.pins['pin_' + p] != null) return !!st.pins['pin_' + p];
+        var d = (st.devices && st.devices.activeBuzzer) || {};
+        return !!d.on;
       },
 
       dhtMeasure: function (inst) { devOf('dht', inst); },

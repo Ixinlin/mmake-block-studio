@@ -61,6 +61,8 @@
       rain: { wet: 20 },
       /* 第六十八轮：水质 TDS(ppm) / 溶解氧(mg/L) 仿真初值 */
       tds: { ppm: 120 }, oxygen: { mg: 8.2 },
+      /* 第七十轮：水位 / 旋钮（0~100%）、有源蜂鸣器开关 */
+      water: { pct: 35 }, knob: { pct: 50 }, activeBuzzer: { on: false },
       pm25: { v: 35 },
       baro: { p: 1013 },
       button: { on: false },
@@ -372,6 +374,20 @@
         return '<div class="val">溶解氧 <b id="v-oxygen-mg">8.2</b> mg/L</div>' +
           '<div class="val">模拟值 <b id="v-oxygen-adc">1973</b> / 4095</div>' +
           slider('oxygen', '溶解氧（0 缺氧 · 15 饱和）', 0, 15, 8.2, 0.1);
+      /* 第七十轮：水位 / 旋钮拖滑杆造模拟量；蜂鸣器可手动开关试听 */
+      case 'water':
+        return '<div class="val">水位 <b id="v-water-pct">35</b> %</div>' +
+          '<div class="val">模拟值 <b id="v-water-adc">1433</b> / 4095</div>' +
+          slider('water', '水位（0 无水 · 100 满水）', 0, 100, 35);
+      case 'knob':
+        return '<div class="val">旋钮位置 <b id="v-knob-pct">50</b> %</div>' +
+          '<div class="val">模拟值 <b id="v-knob-adc">2048</b> / 4095</div>' +
+          slider('knob', '旋钮位置（0 最小 · 100 最大）', 0, 100, 50);
+      case 'activeBuzzer':
+        return '<div class="val">状态 <b id="v-abuzzer">关闭</b>　' +
+          '（高电平响 · 低电平停）</div>' +
+          '<div class="chip-row"><span class="chip-btn" data-abuzzer="1">🔔 打开</span>' +
+          '<span class="chip-btn" data-abuzzer="0">关闭</span></div>';
       case 'ultrasonic':
         return '<div class="val">距离 <b id="v-ultra">30</b> cm</div>' +
           slider('ultra', '障碍物距离', 2, 200, 30);
@@ -1704,6 +1720,36 @@
         DV.mg = x;
         setTxt(card, 'v-oxygen-mg', x);
         setTxt(card, 'v-oxygen-adc', Math.round(x * 1600 / 8.25 * 4095 / 3300));
+      });
+    }
+    /* 第七十轮：水位 / 旋钮滑杆 + 蜂鸣器手动开关 */
+    if (base === 'water') {
+      bindSl('sl-water', function (x) {
+        DV.pct = x;
+        setTxt(card, 'v-water-pct', x);
+        setTxt(card, 'v-water-adc', Math.round(x / 100 * 4095));
+      });
+    }
+    if (base === 'knob') {
+      bindSl('sl-knob', function (x) {
+        DV.pct = x;
+        setTxt(card, 'v-knob-pct', x);
+        setTxt(card, 'v-knob-adc', Math.round(x / 100 * 4095));
+      });
+    }
+    if (base === 'activeBuzzer') {
+      card.querySelectorAll('[data-abuzzer]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var v = Number(btn.getAttribute('data-abuzzer'));
+          DV.on = !!v;
+          setTxt(card, 'v-abuzzer', v ? '响（高电平）' : '关闭（低电平）');
+          /* 运行过一次后 runtime() 可用，顺带真的发出 / 停止提示音 */
+          try {
+            var rt = ZKB.SimEngine && ZKB.SimEngine.runtime && ZKB.SimEngine.runtime();
+            if (rt && rt.activeBuzzer) rt.activeBuzzer(0, v);
+          } catch (e) { }
+          bus.emit('activeBuzzer', v);
+        });
       });
     }
     if (base === 'servo') {
@@ -3095,6 +3141,22 @@
             set('v-oxygen-adc', Math.round(d.oxygen.mg * 1600 / 8.25 * 4095 / 3300));
             var slO = card.querySelector('#sl-oxygen');
             if (slO && slO.value !== String(d.oxygen.mg)) slO.value = d.oxygen.mg;
+          }
+          /* 第七十轮：舞台元素下方拖滑杆 / 程序打开蜂鸣器后，卡片数字同步 */
+          if (d.water) {
+            set('v-water-pct', d.water.pct);
+            set('v-water-adc', Math.round(d.water.pct / 100 * 4095));
+            var slW = card.querySelector('#sl-water');
+            if (slW && slW.value !== String(d.water.pct)) slW.value = d.water.pct;
+          }
+          if (d.knob) {
+            set('v-knob-pct', d.knob.pct);
+            set('v-knob-adc', Math.round(d.knob.pct / 100 * 4095));
+            var slK = card.querySelector('#sl-knob');
+            if (slK && slK.value !== String(d.knob.pct)) slK.value = d.knob.pct;
+          }
+          if (d.activeBuzzer) {
+            set('v-abuzzer', d.activeBuzzer.on ? '响（高电平）' : '关闭（低电平）');
           }
         });
       } catch (e) { }

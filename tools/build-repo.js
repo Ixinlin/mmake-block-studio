@@ -83,12 +83,19 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake
   'browser-check-r61.js', 'browser-check-r62.js',
   'browser-check-r64.js', 'browser-check-r65.js',
   'browser-check-r66.js', 'browser-check-r68.js',
-  'browser-check-r69.js'].forEach(function (f) {
+  'browser-check-r69.js', 'browser-check-r70.js'].forEach(function (f) {
   const src = path.join(ROOT, 'tools', f);
   if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'tools', f));
 });
 /* 一键跑全部测试 */
 copyFile(path.join(ROOT, 'tools/run-tests.js'), path.join(OUT, 'tools/run-tests.js'));
+/* 第七十轮：三个官方参考程序（水位 / 旋钮 / 有源蜂鸣器）很小且无凭据，
+   带进仓库让 test-r70.js 的导入兼容测试在开源仓库里也能跑。 */
+['水位传感器.mxml', '旋钮电位器.mxml', '有源蜂鸣器.mxml',
+  '水位传感器.py', '旋钮电位器.py', '有源蜂鸣器.py'].forEach(function (f) {
+  const src = path.join(ROOT, '参考资料', '参考', f);
+  if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'docs', 'reference', f));
+});
 
 console.log('   文档与仓库元数据 …');
 const TPL = path.join(ROOT, 'docs/repo-templates');

@@ -318,6 +318,24 @@
   F['zk_oxygen_read'] = function (b) {
     return ['S.oxygenMg(' + (b.getFieldValue('PIN') || '1') + ')', ATOM];
   };
+  /* 第七十轮：水位 / 旋钮（模拟值 + 百分比）、有源蜂鸣器（开关 + 状态） */
+  F['zk_water_read'] = function (b) {
+    return ['S.waterAdc(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
+  F['zk_water_pct'] = function () { return ['S.waterPct()', ATOM]; };
+  F['zk_knob_read'] = function (b) {
+    return ['S.knobAdc(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
+  F['zk_knob_pct'] = function () { return ['S.knobPct()', ATOM]; };
+  F['zk_active_buzzer_on'] = function (b) {
+    return 'S.activeBuzzer(' + (b.getFieldValue('PIN') || '0') + ', 1);\n';
+  };
+  F['zk_active_buzzer_off'] = function (b) {
+    return 'S.activeBuzzer(' + (b.getFieldValue('PIN') || '0') + ', 0);\n';
+  };
+  F['zk_active_buzzer_state'] = function (b) {
+    return ['S.activeBuzzerOn(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
 
   /* ---------- 拓展设备（多实例：INST 字段为设备序号，默认 1） ---------- */
   function inst(b) { return Number(b.getFieldValue('INST')) || 1; }

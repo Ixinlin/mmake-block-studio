@@ -89,8 +89,9 @@ function section(t) { console.log('\n【' + t + '】'); }
     '停止', '输出与计时'];
   check('★ 控制模块有 ' + CTRL_GROUPS.length + ' 个分组标签',
     CTRL_GROUPS.every(g => ctrl.indexOf('text="' + g + '"') >= 0));
-  check('★ 全工具箱分组标签总数 = 控制 7 + 掌控板 5',
-    (tb.match(/zk-board-group/g) || []).length === 12,
+  /* 第七十轮：逻辑模块加 3 个分组（条件与判断 / 文本判断 / 数学运算） */
+  check('★ 全工具箱分组标签总数 = 控制 7 + 掌控板 5 + 逻辑 3',
+    (tb.match(/zk-board-group/g) || []).length === 15,
     (tb.match(/zk-board-group/g) || []).length);
   check('★ 标签都用 zk-board-group 样式',
     (ctrl.match(/web-class="zk-board-group"/g) || []).length === CTRL_GROUPS.length);
