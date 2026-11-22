@@ -157,22 +157,24 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 掌控板只有一个分类（不再拆 6 个折叠子分类）',
     (bgXml.match(/<category name="掌控板"/g) || []).length === 1 &&
     !/zk-board-child/.test(bgXml) && !/zk-board-toggle/.test(bgXml));
-  /* 第七十轮：控制 7 组 + 掌控板 5 组 + 逻辑 3 组（条件与判断 / 文本判断 /
-     数学运算）= 15 个分组标签。逻辑分组是 R70 为文本比较新增的。 */
-  const GROUPS = ['彩灯', '板载传感器', '声音与音乐',
+  /* 第七十一轮：控制 7 组 + 掌控板 6 组（新增事件程序）+ 逻辑 4 组
+     （条件与判断 / 文本判断 / 文本 / 数学运算）= 17 个分组标签。 */
+  const GROUPS = ['事件程序', '彩灯', '板载传感器', '声音与音乐',
     '语音识别与朗读', '引脚与 ADC'];
   const ctrlXml = (bgXml.match(/<category name="控制"[\s\S]*?<\/category>/) || [''])[0];
   check('★ 掌控板积木上方共 ' + GROUPS.length + ' 个类别标签',
     GROUPS.every((g) => bgXml.indexOf('text="' + g + '"') >= 0));
-  check('★ 全工具箱分组标签共 15 个（控制 7 + 掌控板 5 + 逻辑 3）',
-    (bgXml.match(/zk-board-group/g) || []).length === 15,
+  check('★ 全工具箱分组标签共 17 个（控制 7 + 掌控板 6 + 逻辑 4）',
+    (bgXml.match(/zk-board-group/g) || []).length === 17,
     (bgXml.match(/zk-board-group/g) || []).length);
   const boardXml = (bgXml.match(/<category name="掌控板"[\s\S]*?<\/category>/) || [''])[0];
   check('★ 全部掌控板积木都放在同一个分类里',
     ['zk_pin_ain', 'zk_music_play', 'zk_rgb_one', 'zk_speech_speak']
       .every((t) => boardXml.indexOf(t) >= 0));
-  check('★ 重复的事件帽子只保留在控制模块',
-    boardXml.indexOf('zk_when_btn') < 0 && ctrlXml.indexOf('zk_when_btn') >= 0);
+  /* 第七十一轮：按用户要求事件帽子回到掌控板，控制只留网页运行入口 */
+  check('★ 事件帽子只在掌控板，控制只留运行入口',
+    boardXml.indexOf('zk_when_btn') >= 0 && ctrlXml.indexOf('zk_when_btn') < 0 &&
+    ctrlXml.indexOf('zk_when_run') >= 0);
   check('★ 工具箱 DOM 里没有折叠子分类标记',
     doc.querySelectorAll('.blocklyToolboxCategory.zk-board-child').length === 0 &&
     doc.body.className.indexOf('zk-board-open') < 0);

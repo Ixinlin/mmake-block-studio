@@ -3,7 +3,7 @@
  *
  *   node tools/browser-check-r70.js [网址]
  *
- *   1. 逻辑分类：文本判断分组 + 「MQTT 收到的消息内容 = "on"」成品组合
+ *   1. 逻辑分类：文本判断分组 + 文本积木（R71 起 MQTT 消息块已移出逻辑）
  *   2. 拓展库：水位 / 旋钮 / 有源蜂鸣器三张卡片、滑杆、开关、舞台元素
  *   3. 运行程序：水位超阈值时蜂鸣器真的响
  * ============================================================ */
@@ -70,8 +70,10 @@ function check(name, ok, detail) {
     });
     check('★ 飞出区出现「文本判断」分组标题',
       !!fly && fly.labels.some(t => t.indexOf('文本判断') >= 0), JSON.stringify(fly));
-    check('★ 成品组合里渲染出「MQTT 收到的消息内容」与 on',
-      !!fly && fly.hasMsg && fly.hasOn, JSON.stringify(fly));
+  /* 第七十一轮：按用户要求 MQTT 消息积木已退出逻辑分类，文本积木从高级移入。
+     这里改为验证新布局（原「MQTT 消息 = on」组合的断言已过期）。 */
+  check('★ 逻辑分类有文本积木、无 MQTT 消息块',
+    !!fly && !fly.hasMsg && fly.hasOn && /创建文本/.test(fly.sample), JSON.stringify(fly));
     check('★ 飞出区有多块可拖积木', !!fly && fly.blocks >= 3, JSON.stringify(fly));
     await page.screenshot({ path: SHOT_LOGIC });
     check('★ 逻辑分类截图已保存', fs.existsSync(SHOT_LOGIC));

@@ -54,7 +54,8 @@ server.listen(0, async () => {
   console.log('\n=== 1. 高级模块默认折叠 ===');
   check('初始无 zk-adv-open（默认折叠）', !doc.body.classList.contains('zk-adv-open'));
   const advChild = [...doc.querySelectorAll('.blocklyToolboxCategory.zk-adv-child')];
-  check('四个高级子分类已标记', advChild.length === 4, advChild.length + ' 个');
+  /* 第七十一轮：文本积木已移入逻辑分类，高级只剩 3 个子分类 */
+  check('三个高级子分类已标记', advChild.length === 3, advChild.length + ' 个');
   const cssText = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
   check('CSS 折叠隐藏规则存在',
     /body:not\(\.zk-adv-open\)[^{]*\.zk-adv-child\{[^}]*display:\s*none/.test(cssText));

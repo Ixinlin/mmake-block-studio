@@ -92,8 +92,9 @@ server.listen(0, async () => {
     ['zk_stage_move', 'zk_stage_layer', 'zk_stage_scale', 'zk_stage_rotate',
       'zk_mv_', 'zk_look_', 'zk_front_has'].every(k => ctrlCat[0].indexOf(k) < 0),
     ctrlCat ? ctrlCat[0].slice(0, 160) : '未找到控制分类');
-  check('「控制」分类仍有事件/循环/等待积木',
-    !!ctrlCat && ['zk_when_start', 'controls_forever', 'zk_wait_sec']
+  /* 第七十一轮：掌控板事件帽子已移到掌控板分类，控制分类只留网页运行入口 */
+  check('「控制」分类仍有运行入口/循环/等待积木',
+    !!ctrlCat && ['zk_when_run', 'controls_forever', 'zk_wait_sec']
       .every(k => ctrlCat[0].indexOf(k) >= 0));
   check('运动模块含 x / y 坐标积木',
     tbXml.indexOf('zk_mv_x') >= 0 && tbXml.indexOf('zk_mv_y') >= 0);

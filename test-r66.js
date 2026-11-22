@@ -5,6 +5,8 @@
  * 用户需求：
  *   1. 掌控板模块里「当按键被按下 / 当触摸引脚被触摸 / 当摇晃掌控板」与控制模块重复 → 隐藏
  *   2. 掌控板「按键被按下 / 按键被触摸」移到控制模块
+ *   第七十一轮：以上 1、2 已按新需求反转——六块事件类积木全部搬回掌控板，
+ *   控制分类改为「当点击运行按钮时」入口 + 「如果…否则」条件判断。
  *   3. 完善控制模块「跳出循环」积木
  *   4. 控制模块新增「停止全部脚本」，运行后停止所有程序
  *   5. 控制模块新增无线广播积木（参考 mPython radio 教程 + 参考资料/广播程序）
@@ -63,35 +65,38 @@ function section(t) { console.log('\n【' + t + '】'); }
   const ctrl = (tb.match(/<category name="控制"[\s\S]*?<\/category>/) || [''])[0];
   const board = (tb.match(/<category name="掌控板"[\s\S]*?<\/category>/) || [''])[0];
 
-  /* ================= A. 掌控板去重与按键积木迁移 ================= */
-  section('A. 掌控板去重 / 按键积木迁移');
+  /* ================= A. 掌控板事件类积木归位（第七十一轮调整） =================
+     R66 时按当时需求把这些积木从掌控板移到了控制；R71 用户要求全部搬回掌控板，
+     控制分类只留网页运行入口「当点击运行按钮时」。 */
+  section('A. 掌控板事件类积木归位');
   check('掌控板分类取到', !!board);
-  ['zk_when_btn', 'zk_when_touch', 'zk_when_shake'].forEach(t => {
-    check('★ 掌控板不再重复列出「' + t + '」', board.indexOf('"' + t + '"') < 0);
+  ['zk_when_start', 'zk_when_btn', 'zk_when_touch', 'zk_when_shake'].forEach(t => {
+    check('★ 事件帽子「' + t + '」在掌控板分类', board.indexOf('"' + t + '"') >= 0);
   });
-  check('★ 控制模块仍保留 3 块事件帽子',
+  check('★ 控制模块不再重复事件帽子（只留运行入口）',
     ['zk_when_btn', 'zk_when_touch', 'zk_when_shake']
-      .every(t => ctrl.indexOf('"' + t + '"') >= 0));
+      .every(t => ctrl.indexOf('"' + t + '"') < 0) && ctrl.indexOf('zk_when_run') >= 0);
   ['zk_is_btn', 'zk_is_touch'].forEach(t => {
-    check('★ 「' + t + '」已从掌控板移到控制模块',
-      board.indexOf('"' + t + '"') < 0 && ctrl.indexOf('"' + t + '"') >= 0);
+    check('★ 「' + t + '」在掌控板分类',
+      board.indexOf('"' + t + '"') >= 0 && ctrl.indexOf('"' + t + '"') < 0);
   });
-  check('★ 掌控板仍有 5 组类别标签',
-    ['彩灯', '板载传感器', '声音与音乐', '语音识别与朗读', '引脚与 ADC']
+  check('★ 掌控板有 6 组类别标签',
+    ['事件程序', '彩灯', '板载传感器', '声音与音乐', '语音识别与朗读', '引脚与 ADC']
       .every(g => board.indexOf('text="' + g + '"') >= 0));
-  check('★ 掌控板不再有「事件程序 / 按键与触摸」组',
-    board.indexOf('text="事件程序"') < 0 && board.indexOf('text="按键与触摸"') < 0);
+  check('★ 掌控板有「事件程序」组，控制没有「按键与触摸」组',
+    board.indexOf('text="事件程序"') >= 0 && ctrl.indexOf('text="按键与触摸"') < 0);
 
   /* ================= B. 控制模块分组标签 ================= */
   section('B. 控制模块按类别显示分组文字');
   /* 第六十七轮：无线广播积木移回拓展设备分类，控制模块不再有这一组 */
-  const CTRL_GROUPS = ['事件程序', '按键与触摸', '等待', '循环', '循环控制',
+  const CTRL_GROUPS = ['事件程序', '条件判断', '等待', '循环', '循环控制',
     '停止', '输出与计时'];
   check('★ 控制模块有 ' + CTRL_GROUPS.length + ' 个分组标签',
     CTRL_GROUPS.every(g => ctrl.indexOf('text="' + g + '"') >= 0));
-  /* 第七十轮：逻辑模块加 3 个分组（条件与判断 / 文本判断 / 数学运算） */
-  check('★ 全工具箱分组标签总数 = 控制 7 + 掌控板 5 + 逻辑 3',
-    (tb.match(/zk-board-group/g) || []).length === 15,
+  /* 第七十一轮：控制 7（按键与触摸→条件判断）+ 掌控板 6（新增事件程序）
+     + 逻辑 4（新增文本）= 17 个分组标签 */
+  check('★ 全工具箱分组标签总数 = 控制 7 + 掌控板 6 + 逻辑 4',
+    (tb.match(/zk-board-group/g) || []).length === 17,
     (tb.match(/zk-board-group/g) || []).length);
   check('★ 标签都用 zk-board-group 样式',
     (ctrl.match(/web-class="zk-board-group"/g) || []).length === CTRL_GROUPS.length);

@@ -76,14 +76,18 @@ function section(t) { console.log('\n【' + t + '】'); }
         .every(v => opts.some(o => o[1] === v));
     } catch (e) { return false; }
   })());
-  check('★ 工具箱给出「MQTT 收到的消息内容 = "on"」成品组合',
-    /<block type="logic_compare"><field name="OP">EQ<\/field><value name="A"><block type="zk_mqtt_msg"><\/block><\/value><value name="B"><shadow type="text"><field name="TEXT">on<\/field>/.test(logicXml),
-    logicXml.slice(0, 700));
-  check('★ 另有「文本 = 文本」通用组合',
+  /* 第七十一轮：MQTT 消息相关积木已按用户要求退回 MQTT 设备分类，
+     逻辑分类只保留纯文本比较与文本积木。 */
+  check('★ MQTT 消息相关积木已移出逻辑分类',
+    logicXml.indexOf('zk_mqtt_msg') < 0 &&
+    logicXml.indexOf('MQTT 收到的消息内容') < 0 &&
+    logicXml.indexOf('logic_compare_text') < 0, logicXml.slice(0, 700));
+  check('★ 保留「文本 = 文本」通用比较组合',
     /<value name="A"><shadow type="text"><field name="TEXT">abc/.test(logicXml));
-  check('★ 逻辑分类里可直接拿到文本块与 MQTT 消息块',
+  check('★ 逻辑分类里可直接拿到文本积木',
     /<block type="text"><field name="TEXT">on<\/field>/.test(logicXml) &&
-    /<block type="zk_mqtt_msg">/.test(logicXml));
+    /<block type="text_join">/.test(logicXml) &&
+    /<block type="text_indexOf">/.test(logicXml));
   check('★ 逻辑分类仍能取到数学运算积木', logicXml.indexOf('type="math_number"') >= 0);
 
   /* 真的把组合搭出来，验证连接 / 仿真 / 真机代码 */

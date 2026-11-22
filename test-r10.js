@@ -84,7 +84,7 @@ server.listen(0, async () => {
   ZKB.Store.setLocal('zkb_adv_expanded_v1', false);
   /* 初始：折叠（默认）→ 子分类已标记但被 CSS 隐藏 */
   check('初始为折叠状态（body 无 zk-adv-open）', !doc.body.classList.contains('zk-adv-open'));
-  check('折叠时子分类仍有 zk-adv-child 标记（被 CSS 隐藏）', advChildCount() === 4,
+  check('折叠时子分类仍有 zk-adv-child 标记（被 CSS 隐藏）', advChildCount() === 3,
     advChildCount() + '');
 
   /* 添加设备 → rebuildToolbox → 折叠状态必须保持 */
@@ -92,8 +92,8 @@ server.listen(0, async () => {
   await new Promise(r => setTimeout(r, 800));
   check('添加设备后仍保持折叠（body 无 zk-adv-open）',
     !doc.body.classList.contains('zk-adv-open'));
-  check('添加设备后子分类仍被标记隐藏（zk-adv-child=4）',
-    advChildCount() === 4, advChildCount() + '（修复前重建后标记丢失会展开）');
+  check('添加设备后子分类仍被标记隐藏（zk-adv-child=3）',
+    advChildCount() === 3, advChildCount() + '（修复前重建后标记丢失会展开）');
   const arrow1 = doc.querySelector('.zk-adv-toggle .zk-adv-arrow');
   check('折叠时箭头为 ▸', arrow1 && arrow1.textContent === '▸',
     arrow1 ? arrow1.textContent : '无箭头');
@@ -108,7 +108,7 @@ server.listen(0, async () => {
   ZKB.SimBoard.addDevice('heater');
   await new Promise(r => setTimeout(r, 800));
   check('展开时添加设备仍保持展开', doc.body.classList.contains('zk-adv-open'));
-  check('展开时子分类标记仍在', advChildCount() === 4, advChildCount() + '');
+  check('展开时子分类标记仍在', advChildCount() === 3, advChildCount() + '');
   const arrow2 = doc.querySelector('.zk-adv-toggle .zk-adv-arrow');
   check('展开时箭头为 ▾', arrow2 && arrow2.textContent === '▾',
     arrow2 ? arrow2.textContent : '无箭头');
