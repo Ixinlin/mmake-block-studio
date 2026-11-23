@@ -2381,6 +2381,12 @@
         /* 第六十八轮：模拟服务器下发消息时也弹一次窗，课堂演示不用盯日志 */
         if (ZKB.showMqttMessage) ZKB.showMqttMessage(topic, msg, '收到');
         if (ZKB.Stage) ZKB.Stage.netEvent('mqtt');
+        /* 第七十四轮：把收到的消息记进 SIoT 设备消息列表（消息监控可查） */
+        try {
+          if (ZKB.SIoTConfig && ZKB.SIoTConfig.recordIncoming) {
+            ZKB.SIoTConfig.recordIncoming(String(topic), String(msg));
+          }
+        } catch (e) { }
         var fns = this.mqttSubs[topic] || [];
         fns.forEach(function (fn) {
           Promise.resolve().then(fn).catch(function (e) { log('MQTT 事件错误：' + e.message, 'log-err'); });

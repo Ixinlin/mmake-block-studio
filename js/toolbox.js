@@ -192,6 +192,10 @@
       return '<block type="zk_mqtt_sub"><mutation items="1"/>' +
         textShadow('ADD0', topic0) + '</block>';
     }
+    if (type === 'zk_mqtt_print') {
+      return '<block type="zk_mqtt_print"><value name="MSG">' +
+        '<block type="zk_mqtt_msg"></block></value></block>';
+    }
     /* 第七十轮：逻辑模块的「文本判断」预置组合。
        内置 logic_compare 的两个口本身不限类型，但工具箱里拖出来是「0 = 0」，
        学生要判断 MQTT 消息 / 文本得先删掉两块数字、再去别处找文本块，
@@ -529,7 +533,9 @@
       name: 'MQTT', colour: C.net,
       types: ['zk_siot_init', 'zk_mqtt_do_connect', 'zk_mqtt_ok',
         'zk_mqtt_sub', 'zk_mqtt_pub', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
-        'zk_mqtt_msg']
+        'zk_mqtt_msg',
+        /* 第七十四轮：打印 MQTT 消息（参考图「打印 [MQTT消息]」） */
+        'zk_mqtt_print']
     },
     /* 第六十轮：蓝牙（BLE HID 键盘/鼠标，无线，不需要接线） */
     ble: {

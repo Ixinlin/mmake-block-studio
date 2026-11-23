@@ -1523,6 +1523,14 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     args0: [], output: 'String', colour: C.net
   });
 
+  /* 第七十四轮：打印 MQTT 消息（参考图里「打印 [MQTT消息]」的组合） */
+  def('zk_mqtt_print', {
+    message0: '打印 MQTT 消息 %1',
+    args0: [{ type: 'input_value', name: 'MSG' }],
+    previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true,
+    tooltip: '把 MQTT 收到的消息打印到控制台，口里默认放「MQTT 收到的消息内容」'
+  });
+
   /* ============================================================
    * 第四十五轮：官方 mxml 的「语句版」广播 / MQTT 消息
    *
@@ -1897,7 +1905,9 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     mqtt: ['zk_mqtt_connect', 'zk_mqtt_pub', 'zk_when_mqtt', 'zk_mqtt_msg',
       /* 第六十轮：SIoT 全套（湘教版八年级示例） */
       'zk_siot_init', 'zk_mqtt_do_connect', 'zk_mqtt_ok', 'zk_mqtt_sub',
-      'zk_when_mqtt_topic', 'zk_when_mqtt_msg'],
+      'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
+      /* 第七十四轮：打印 MQTT 消息 */
+      'zk_mqtt_print'],
     asr: ['zk_asr_text'],
     weather: ['zk_weather'],
     /* 第六十轮：蓝牙（BLE HID，无线，无需接线） */
@@ -3290,14 +3300,21 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
       this.setPreviousStatement(true);
       this.setNextStatement(true);
       this.setColour(C.net);
+      /* 先关掉 inline，再逐行追加 —— 否则先用 inline 排一遍再改，
+         影子块（文本）挂上后父块宽度不会重新量，右边会被裁掉一截。 */
+      this.setInputsInline(false);
       this.appendDummyInput().appendField('MQTT 初始化参数');
       this.appendValueInput('CLIENT_ID').appendField('客户端ID(不可重复)');
       this.appendValueInput('SERVER').appendField('服务器IP');
       this.appendValueInput('IOT_USER').appendField('用户');
       this.appendValueInput('IOT_PWD').appendField('密码');
-      this.setInputsInline(false);
       this.setTooltip('创建 MQTT 客户端：客户端ID / 服务器IP / 用户 / 密码\n' +
         'SIoT 默认账号 siot、密码 dfrobot，服务器填运行 SIoT 的电脑 IP');
+      /* 影子块挂上后（尺寸变化）再重算一次，保证背景包住最后一行输入 */
+      var self = this;
+      setTimeout(function () {
+        try { if (self.rendered) self.render(); } catch (e) { }
+      }, 0);
     }
   };
 
@@ -3313,26 +3330,68 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     tooltip: 'MQTT 客户端是否已经连上服务器（与「WiFi 已连接？」是两件事）'
   });
 
-  /* 订阅主题（1~3 个，mutation 与官方同构）
-     官方 XML：<mutation items="1"/> + <value name="ADD0">… */
+  /* 订阅主题（1~5 个，mutation 与官方同构）
+     官方 XML：<mutation items="1"/> + <value name="ADD0">…
+     第七十四轮：左上角加齿轮「设置」按钮，点开可选 1~5 个主题；
+     右击菜单同样可选，最多 5 个。 */
+  var MQTT_SUB_MAX = 5;
+
+  /* 齿轮图标（SVG data URI，白色，适配积木深色文字） */
+  var GEAR_ICON = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">' +
+    '<path fill="#ffffff" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1' +
+    'l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L5.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4' +
+    '2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h4l.4-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5' +
+    'A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>');
+
+  function subGearField(block) {
+    var img = new Blockly.FieldImage(GEAR_ICON, 16, 16, '设置订阅主题数量', function () {
+      if (ZKB.openMqttSubDialog) ZKB.openMqttSubDialog(block);
+    });
+    if (img.setOnClickHandler) {
+      img.setOnClickHandler(function () {
+        if (ZKB.openMqttSubDialog) ZKB.openMqttSubDialog(block);
+      });
+    }
+    return img;
+  }
+
   function rebuildSub(block, n) {
-    n = Math.max(1, Math.min(3, Number(n) || 1));
+    n = Math.max(1, Math.min(MQTT_SUB_MAX, Number(n) || 1));
+    /* 先记下已填好的主题块，重建后再接回去（改主题个数不丢内容） */
+    var saved = [];
+    block.inputList.forEach(function (inp) {
+      var m = /^ADD(\d+)$/.exec(inp.name);
+      if (!m || !inp.connection) return;
+      var tb = inp.connection.targetBlock();
+      if (tb) saved[Number(m[1])] = tb;
+    });
     while (block.inputList.length) block.removeInput(block.inputList[0].name);
-    block.appendDummyInput('HEAD').appendField('MQTT 订阅');
+    var head = block.appendDummyInput('HEAD');
+    try { head.appendField(subGearField(block)); } catch (e) { }
+    head.appendField('MQTT 订阅');
     for (var i = 0; i < n; i++) {
       block.appendValueInput('ADD' + i);
     }
     block.appendDummyInput('TAIL');
     block.setInputsInline(true);
     block.subN_ = n;
+    saved.forEach(function (tb, i) {
+      if (i >= n || !tb) return;
+      var inp = block.getInput('ADD' + i);
+      if (inp && !inp.connection.isConnected()) {
+        try { inp.connection.connect(tb.outputConnection); } catch (e) { }
+      }
+    });
   }
+
   Blockly.Blocks['zk_mqtt_sub'] = {
     init: function () {
       this.setPreviousStatement(true);
       this.setNextStatement(true);
       this.setColour(C.net);
       rebuildSub(this, 1);
-      this.setTooltip('订阅一个或多个主题，最多 3 个（右击可改主题个数）');
+      this.setTooltip('订阅 1~5 个主题：点左上角齿轮（或右击）修改主题个数');
     },
     mutationToDom: function () {
       var el = Blockly.utils.xml.createElement('mutation');
@@ -3344,19 +3403,27 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     },
     customContextMenu: function (options) {
       var self = this;
-      [1, 2, 3].forEach(function (n) {
-        options.push({
-          text: '订阅 ' + n + ' 个主题',
-          enabled: n !== (self.subN_ || 1),
-          callback: function () {
-            self.subN_ = n;
-            rebuildSub(self, n);
-            if (self.workspace) self.workspace.fireChangeListener(new Blockly.Events.BlockChange(
-              self, 'mutation', null, '', String(n)));
-          }
-        });
-      });
+      for (var n = 1; n <= MQTT_SUB_MAX; n++) {
+        (function (n) {
+          options.push({
+            text: '订阅 ' + n + ' 个主题',
+            enabled: n !== (self.subN_ || 1),
+            callback: function () { ZKB.rebuildMqttSub(self, n); }
+          });
+        })(n);
+      }
     }
+  };
+
+  ZKB.rebuildMqttSub = function (block, n) {
+    if (!block) return;
+    rebuildSub(block, n);
+    try {
+      if (block.workspace) {
+        block.workspace.fireChangeListener(new Blockly.Events.BlockChange(
+          block, 'mutation', null, '', String(block.subN_)));
+      }
+    } catch (e) { }
   };
 
   /* 当 MQTT 主题（自由文本）收到消息时 —— 对应官方 hunan_mpython3_siot_receive_from，

@@ -39,8 +39,10 @@
   var IO_PINS = IO_NAMES.map(function (n, i) {
     return {
       pin: n, group: 'io', pins: 3, label: n,
-      /* 按参考图：10 个 IO 口竖排在扩展板左侧（三列排针的中间列中心） */
-      x: 22, y: 26 + i * 20.5,
+      /* 第七十四轮：接口圆点对齐到三列排针的「P」信号列（x=32），
+         原来放在中间 3V3 列（x=22），视觉上像浮在排针左侧、
+         和 P13~P16 的丝印对不上。 */
+      x: 32, y: 26 + i * 20.5,
       /* P12 掌控板不支持，标记为不可用 */
       unusable: (n === 'P12')
     };
@@ -1149,15 +1151,14 @@
       var targets = connPorts(c);
       var segs = '';
       targets.forEach(function (tp) {
-        var pc = portClient(tp);
-        var pv;
-        if (pc) pv = clientToVb(pc.x, pc.y);
-        else {
-          /* 无版面信息（jsdom / 尚未渲染）时退回设计坐标，保证连线仍可绘制 */
-          var raw0 = portDef(tp);
-          if (!raw0) return;
-          pv = { x: raw0.x, y: raw0.y };
-        }
+        /* 第七十四轮：端点直接用接口在 SVG 里的设计坐标。
+           扩展板外层有 perspective + rotateX，浏览器 getScreenCTM() 不把
+           祖先的 CSS 3D 变换算进去，换算会随着 y 增大越来越偏
+           （P0 看不出、P16 / M1 偏十几像素）。直接用设计坐标，
+           接口圆点与线端在同一坐标系里，投影后必定重合。 */
+        var raw0 = portDef(tp);
+        if (!raw0) return;
+        var pv = { x: raw0.x, y: raw0.y };
         var a = Math.abs(al.x - pv.x) <= Math.abs(ar.x - pv.x) ? al : ar;
         var sx = a.x, sy = a.y, ex = pv.x, ey = pv.y;
         var mx = (sx + ex) / 2;
@@ -1183,7 +1184,7 @@
       if (node2) {
         var ap = anchorClient(node2, wiring.side || 'r');
         var s = clientToVb(ap.x, ap.y);
-        var m = clientToVb(wiring.mx, wiring.my);
+        var m = wiring.hotPoint ? wiring.hotPoint : clientToVb(wiring.mx, wiring.my);
         var col2 = colorOfPort((DEVICE_PORT[ZKB.baseOf ? ZKB.baseOf(wiring.devId) : wiring.devId] || ['P0'])[0]);
         /* 第七十三轮：曲线要真正画到鼠标 / 吸附点上（原来只画到中点，
            看起来像「线断在半路」，学生以为没接上）。 */
@@ -1388,8 +1389,10 @@
       if (!stage2) return;
       var port = nearestPortAt(cx, cy, wiring.devId);
       var pp = port ? portClient(port) : null;
+      var rawPort = port ? portDef(port) : null;
       wiring.hot = port || null;
-      /* 靠近接口时线头磁性吸附到接口中心 */
+      /* 靠近接口时线头磁性吸附到接口中心（用 SVG 设计坐标，避开 CSS 3D 投影误差） */
+      wiring.hotPoint = rawPort ? { x: rawPort.x, y: rawPort.y } : null;
       wiring.mx = pp ? pp.x : cx;
       wiring.my = pp ? pp.y : cy;
       stage2.querySelectorAll('.wl-port.hot').forEach(function (g) { g.classList.remove('hot'); });

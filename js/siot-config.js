@@ -1,14 +1,15 @@
 /* ============================================================
- * siot-config.js —— 第七十三轮：SIoT 物联网项目设置（四页签）
+ * siot-config.js —— 第七十四轮：SIoT 物联网项目设置（四页签 + 消息监控）
  *
- * 顶栏「☁ SIoT」按钮打开弹窗，结构与 SIoT 网页端一致：
- *   ① SIoT       —— 帐号 / 密码 / 服务器 IP / 客户端 ID 登陆
- *   ② 项目列表   —— 项目ID（主题第一级）、备注，可新建 / 删除 / 查看设备
+ * 对齐 SIoT 网页端（参考资料 siot-readthedocs / SIoT-master）：
+ *   ① SIoT       —— 帐号 siot / 密码 dfrobot 登陆，服务器 IP、客户端 ID
+ *   ② 项目列表   —— 项目ID（主题第一级）+ 备注，可新建 / 删除 / 查看设备
  *   ③ 设备列表   —— 项目ID + 设备名（主题第二级），可查看消息 / 清空 / 删除
- *   ④ 发送消息   —— 选主题（项目ID/设备名）发消息，直接投递给正在运行的仿真程序
+ *      └ 查看消息 → 消息监控：时间筛选、查询、导出 CSV、显示/隐藏图表、
+ *        自动刷新、就地发送消息、Topic/消息/时间表格
+ *   ④ 发送消息   —— 主题下拉（随项目/设备自动更新）+ 消息，直接投递给仿真
  *
- * 数据写入 localStorage（zkb_siot_v1）。MQTT 积木的默认参数、默认主题
- * 都从这里读；主题 = 项目ID（无设备）/ 项目ID/设备名（有设备）。
+ * 数据存 localStorage（zkb_siot_v1）。主题 = 项目ID/设备名。
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -22,8 +23,6 @@
       user: 'siot',
       pwd: 'dfrobot',
       loggedIn: false,
-      /* SIoT 里「项目」就是主题第一级，设备是第二级。
-         默认给一个 DFRobot / Seifer，和 SIoT 网页端截图一致，方便学生照抄。 */
       projects: [{
         id: 'DFRobot', note: '', devices: [{ name: 'Seifer', note: '', msgs: [] }]
       }]
@@ -42,7 +41,7 @@
         if (!nm) return;
         devs.push({
           name: nm, note: String((d && d.note) || ''),
-          msgs: (Array.isArray(d && d.msgs) ? d.msgs : []).slice(-50)
+          msgs: (Array.isArray(d && d.msgs) ? d.msgs : []).slice(-200)
         });
       });
       out.push({ id: id, note: String(p.note || ''), devices: devs });
@@ -80,6 +79,7 @@
     var c = get();
     mut(c);
     set(c);
+    refreshTopicSelect();
     return c;
   }
 
@@ -97,7 +97,6 @@
   function topics() { return topicsOf(get()); }
   function topicFor(proj, dev) { return dev ? (proj + '/' + dev) : proj; }
 
-  /* 让已打开的 MQTT 设备分类飞出区重新生成（带新的默认值） */
   function refreshBlocks() {
     try { if (ZKB.rebuildToolbox) ZKB.rebuildToolbox(); } catch (e) { }
   }
@@ -107,9 +106,18 @@
       .replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
   function el(id) { return document.getElementById(id); }
-  function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) {
     return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtTime(t) {
+    var d = new Date(t);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function fmtShort(t) {
+    var d = new Date(t);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
   }
 
   /* ---------------- 页签 ---------------- */
@@ -122,9 +130,10 @@
     $$('.siot-panel').forEach(function (p) {
       p.classList.toggle('hidden', p.getAttribute('data-panel') !== name);
     });
+    if (name !== 'devices') { /* 离开设备页时停在列表 */ }
     if (name === 'projects') renderProjects();
-    if (name === 'devices') renderDevices();
-    if (name === 'send') renderSend();
+    if (name === 'devices') { closeMonitor(); renderDevices(); }
+    if (name === 'send') { refreshTopicSelect(); renderSendLog(); }
     if (name === 'login') renderLogin();
   }
 
@@ -137,6 +146,11 @@
     setV('siot-client', cfg.clientId);
     var who = el('siot-who');
     if (who) who.textContent = cfg.loggedIn ? (cfg.user + ' 已登陆') : '未登陆';
+    var chip = el('siot-status-chip');
+    if (chip) {
+      chip.textContent = cfg.loggedIn ? ('已连接 · ' + (cfg.server || '127.0.0.1')) : '未连接';
+      chip.classList.toggle('on', !!cfg.loggedIn);
+    }
     var li = el('siot-login'), lo = el('siot-logout');
     if (li) li.classList.toggle('hidden', !!cfg.loggedIn);
     if (lo) lo.classList.toggle('hidden', !cfg.loggedIn);
@@ -156,12 +170,14 @@
       return;
     }
     body.innerHTML = rows.map(function (p) {
+      var topic = p.id;
       return '<tr data-proj="' + esc(p.id) + '">' +
         '<td class="mono">' + esc(p.id) + '</td>' +
         '<td class="dim">' + (esc(p.note) || '—') + '</td>' +
         '<td class="ops">' +
         '<a href="javascript:;" data-act="devices">查看设备列表</a>' +
         '<a href="javascript:;" data-act="note">添加备注</a>' +
+        '<a href="javascript:;" data-act="copy" data-topic="' + esc(topic) + '">复制主题</a>' +
         '<a href="javascript:;" data-act="del" class="danger">删除</a></td></tr>';
     }).join('');
   }
@@ -198,18 +214,25 @@
     }).join('');
   }
 
-  /* ---------------- 发送消息 ---------------- */
-  function renderSend() {
-    var cfg = get();
-    var list = el('siot-topic-list');
-    if (list) {
-      list.innerHTML = topicsOf(cfg).map(function (t) {
+  /* ---------------- 发送消息（主题下拉） ---------------- */
+  function refreshTopicSelect() {
+    var sel = el('siot-send-topic');
+    if (!sel) return;
+    var list = topicsOf(get());
+    var cur = sel.value;
+    sel.innerHTML = list.map(function (t) {
+      return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+    }).join('');
+    if (cur && list.indexOf(cur) >= 0) sel.value = cur;
+    var dl = el('siot-topic-list');
+    if (dl) {
+      dl.innerHTML = list.map(function (t) {
         return '<option value="' + esc(t) + '"></option>';
       }).join('');
     }
-    var inp = el('siot-send-topic');
-    if (inp && !inp.value) inp.value = topicsOf(cfg)[0];
   }
+
+  function renderSendLog() { /* 发送记录保留在 DOM 中，切页签不丢 */ }
 
   /* ---------------- 操作 ---------------- */
   function findProj(cfg, id) {
@@ -259,8 +282,26 @@
       var p = findProj(c, proj), d = findDev(p, dev);
       if (!d) return;
       d.msgs.push({ m: String(msg), t: Date.now(), dir: dir || 'out' });
-      if (d.msgs.length > 50) d.msgs = d.msgs.slice(-50);
+      if (d.msgs.length > 200) d.msgs = d.msgs.slice(-200);
     });
+    if (mon.open && mon.topic === (proj + '/' + dev)) renderMonitor();
+  }
+
+  /* 仿真里收到的消息也记进设备消息列表（消息监控能看到） */
+  function recordIncoming(topic, msg) {
+    var parts = String(topic || '').split('/');
+    if (parts.length < 2) return;
+    var proj = parts[0], dev = parts.slice(1).join('/');
+    var cfg = get();
+    var d = findDev(findProj(cfg, proj), dev);
+    if (!d) return;
+    saveCfg(function (c) {
+      var dd = findDev(findProj(c, proj), dev);
+      if (!dd) return;
+      dd.msgs.push({ m: String(msg), t: Date.now(), dir: 'in' });
+      if (dd.msgs.length > 200) dd.msgs = dd.msgs.slice(-200);
+    });
+    if (mon.open && mon.topic === (proj + '/' + dev)) renderMonitor();
   }
 
   /* 把消息投递给正在运行的仿真程序（MQTT 订阅者会收到） */
@@ -279,25 +320,30 @@
     return ok;
   }
 
-  function sendMessage() {
-    var topic = (el('siot-send-topic') && el('siot-send-topic').value || '').trim();
-    var msg = (el('siot-send-msg') && el('siot-send-msg').value || '');
-    if (!topic) { ZKB.toast && ZKB.toast('请填写主题（项目ID/设备名）'); return; }
-    if (!msg) { ZKB.toast && ZKB.toast('请填写要发送的消息'); return; }
+  function sendTo(topic, msg, logEl) {
+    if (!topic) { ZKB.toast && ZKB.toast('请选择主题（项目ID/设备名）'); return false; }
+    if (!msg) { ZKB.toast && ZKB.toast('请填写要发送的消息'); return false; }
     var parts = topic.split('/');
     var proj = parts[0], dev = parts.slice(1).join('/');
     deliver(topic, msg);
     if (dev) pushMsg(proj, dev, msg, 'out');
-    var log = el('siot-sendlog');
-    if (log) {
+    if (logEl) {
       var row = document.createElement('div');
       row.className = 'siot-sendlog-row';
       row.innerHTML = '<span class="mono">' + esc(topic) + '</span>' +
-        '<span class="dim">' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + '</span>' +
+        '<span class="dim">' + fmtTime(Date.now()).slice(11) + '</span>' +
         '<b>' + esc(msg) + '</b>';
-      log.insertBefore(row, log.firstChild);
+      logEl.insertBefore(row, logEl.firstChild);
     }
     ZKB.toast && ZKB.toast('已发送到「' + topic + '」');
+    return true;
+  }
+
+  function sendMessage() {
+    var sel = el('siot-send-topic');
+    var topic = sel ? sel.value : '';
+    var msg = (el('siot-send-msg') && el('siot-send-msg').value || '');
+    if (sendTo(topic, msg, el('siot-sendlog')) && el('siot-send-msg')) el('siot-send-msg').value = '';
   }
 
   function login() {
@@ -321,6 +367,175 @@
     ZKB.toast && ZKB.toast('已退出登陆');
   }
 
+  /* ---------------- 添加备注（自定义弹窗） ---------------- */
+  var noteCtx = null;
+  function askNote(title, tip, value, cb) {
+    noteCtx = cb || null;
+    var t = el('siot-note-title'), p = el('siot-note-tip'), i = el('siot-note-input');
+    if (t) t.textContent = title || '添加备注';
+    if (p) p.textContent = tip || '备注只保存在本机，方便记住这个项目/设备的用途。';
+    if (i) i.value = value || '';
+    var mask = el('siot-note-mask');
+    if (mask) mask.classList.remove('hidden');
+    if (i) setTimeout(function () { i.focus(); i.select && i.select(); }, 30);
+  }
+  function closeNote() {
+    var mask = el('siot-note-mask');
+    if (mask) mask.classList.add('hidden');
+    noteCtx = null;
+  }
+  function saveNote() {
+    var v = (el('siot-note-input') && el('siot-note-input').value || '').trim();
+    var cb = noteCtx;
+    closeNote();
+    if (cb) cb(v);
+  }
+
+  /* ---------------- 消息监控 ---------------- */
+  var mon = { open: false, proj: '', dev: '', topic: '', chart: true, auto: true, timer: 0 };
+
+  function monMsgs() {
+    var cfg = get();
+    var d = findDev(findProj(cfg, mon.proj), mon.dev);
+    var list = (d && d.msgs) || [];
+    var from = el('siot-mon-from') && el('siot-mon-from').value ?
+      new Date(el('siot-mon-from').value).getTime() : 0;
+    var to = el('siot-mon-to') && el('siot-mon-to').value ?
+      new Date(el('siot-mon-to').value).getTime() : Infinity;
+    var limit = Number((el('siot-mon-limit') && el('siot-mon-limit').value || '100').replace(/\D/g, '')) || 100;
+    list = list.filter(function (m) { return m.t >= from && m.t <= to; });
+    return list.slice(-limit);
+  }
+
+  function openMonitor(proj, dev) {
+    mon.open = true;
+    mon.proj = proj;
+    mon.dev = dev;
+    mon.topic = proj + '/' + dev;
+    var list = el('siot-dev-list'), box = el('siot-monitor');
+    if (list) list.classList.add('hidden');
+    if (box) box.classList.remove('hidden');
+    if (el('siot-mon-topic-text')) el('siot-mon-topic-text').textContent = mon.topic;
+    if (el('siot-mon-title-topic')) el('siot-mon-title-topic').textContent = mon.topic;
+    if (el('siot-mon-msg')) el('siot-mon-msg').value = '';
+    renderMonitor();
+    startAuto();
+  }
+
+  function closeMonitor() {
+    mon.open = false;
+    stopAuto();
+    var list = el('siot-dev-list'), box = el('siot-monitor');
+    if (list) list.classList.remove('hidden');
+    if (box) box.classList.add('hidden');
+  }
+
+  function startAuto() {
+    stopAuto();
+    if (!mon.auto) return;
+    mon.timer = setInterval(function () {
+      if (!mon.open) return;
+      var mask = el('siot-mask');
+      if (!mask || mask.classList.contains('hidden')) return;
+      renderMonitor();
+    }, 2000);
+  }
+  function stopAuto() {
+    if (mon.timer) { clearInterval(mon.timer); mon.timer = 0; }
+  }
+
+  function renderMonitor() {
+    var rows = el('siot-mon-rows');
+    if (!rows) return;
+    var list = monMsgs();
+    if (!list.length) {
+      rows.innerHTML = '<tr><td colspan="3" class="siot-empty">暂无消息，可在上方发送一条试试</td></tr>';
+    } else {
+      rows.innerHTML = list.map(function (m) {
+        return '<tr><td class="mono">' + esc(mon.topic) + '</td>' +
+          '<td>' + esc(m.m) + '</td>' +
+          '<td class="dim">' + fmtTime(m.t) + '</td></tr>';
+      }).join('');
+    }
+    var chart = el('siot-mon-chart');
+    if (chart) {
+      chart.classList.toggle('hidden', !mon.chart);
+      chart.innerHTML = mon.chart ? chartSVG(list) : '';
+    }
+    var btn = el('siot-mon-chart-btn');
+    if (btn) btn.textContent = mon.chart ? '隐藏图表' : '显示图表';
+  }
+
+  /* 折线图：有数值消息就画数值，否则画累计条数（SVG，无第三方库） */
+  function chartSVG(list) {
+    var W = 620, H = 170, padL = 38, padR = 14, padT = 14, padB = 24;
+    var nums = [];
+    var allNum = true;
+    list.forEach(function (m) {
+      var v = Number(String(m.m).replace(/[^\d.\-]/g, ''));
+      if (isFinite(v) && String(m.m).trim() !== '') nums.push(v);
+      else allNum = false;
+    });
+    var vals = allNum ? nums : list.map(function (m, i) { return i + 1; });
+    var label = allNum ? '消息数值' : '累计消息条数';
+    if (!vals.length) {
+      return '<div class="siot-chart-empty">暂无数值类消息，图表暂无数据</div>';
+    }
+    var max = Math.max.apply(null, vals), min = Math.min.apply(null, vals);
+    if (max === min) { max = min + 1; }
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var pts = vals.map(function (v, i) {
+      var x = padL + (vals.length === 1 ? iw / 2 : i * iw / (vals.length - 1));
+      var y = padT + ih - (v - min) / (max - min) * ih;
+      return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    });
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ',' + p[1]; }).join(' ');
+    var area = line + ' L' + pts[pts.length - 1][0] + ',' + (padT + ih) +
+      ' L' + pts[0][0] + ',' + (padT + ih) + ' Z';
+    var grid = '', i;
+    for (i = 0; i <= 4; i++) {
+      var gy = padT + ih * i / 4;
+      var gv = Math.round((max - (max - min) * i / 4) * 100) / 100;
+      grid += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy +
+        '" stroke="#eef1f5" stroke-width="1"/>' +
+        '<text x="' + (padL - 6) + '" y="' + (gy + 4) + '" font-size="10" fill="#9aa3ad" ' +
+        'text-anchor="end">' + gv + '</text>';
+    }
+    var dots = pts.map(function (p) {
+      return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.6" fill="#fff" ' +
+        'stroke="#2f8fd8" stroke-width="1.6"/>';
+    }).join('');
+    var x0 = fmtShort(list[0].t), x1 = fmtShort(list[list.length - 1].t);
+    return '<div class="siot-chart-head"><span>' + label + '</span>' +
+      '<span class="dim">共 ' + list.length + ' 条</span></div>' +
+      '<svg class="siot-chart-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      grid +
+      '<path d="' + area + '" fill="rgba(47,143,216,.12)"/>' +
+      '<path d="' + line + '" fill="none" stroke="#2f8fd8" stroke-width="2" ' +
+      'stroke-linejoin="round" stroke-linecap="round"/>' + dots +
+      '<text x="' + padL + '" y="' + (H - 5) + '" font-size="10" fill="#9aa3ad">' + x0 + '</text>' +
+      '<text x="' + (W - padR) + '" y="' + (H - 5) + '" font-size="10" fill="#9aa3ad" ' +
+      'text-anchor="end">' + x1 + '</text></svg>';
+  }
+
+  function exportMsgs() {
+    if (!mon.open) return;
+    var list = monMsgs();
+    if (!list.length) { ZKB.toast && ZKB.toast('没有可导出的消息'); return; }
+    var csv = '\uFEFFTopic,消息,时间,方向\n' + list.map(function (m) {
+      return [mon.topic, m.m, fmtTime(m.t), m.dir === 'in' ? '收到' : '发送']
+        .map(function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    try {
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = mon.topic.replace(/\//g, '_') + '_消息_' + Date.now() + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      ZKB.toast && ZKB.toast('已导出 ' + list.length + ' 条消息');
+    } catch (e) { ZKB.toast && ZKB.toast('导出失败'); }
+  }
+
   /* ---------------- 表格操作 ---------------- */
   function bindTables() {
     var projBody = el('siot-proj-rows');
@@ -336,12 +551,20 @@
         if (el('siot-dev-proj')) el('siot-dev-proj').value = id;
         if (el('siot-dev-q')) el('siot-dev-q').value = '';
         renderDevices();
+      } else if (act === 'copy') {
+        var t = a.getAttribute('data-topic') || id;
+        try {
+          if (global.navigator && navigator.clipboard) navigator.clipboard.writeText(t);
+        } catch (err) { }
+        ZKB.toast && ZKB.toast('已复制主题「' + t + '」');
       } else if (act === 'note') {
         var cfg = get(), p = findProj(cfg, id);
-        var note = global.prompt ? global.prompt('给项目「' + id + '」加备注', (p && p.note) || '') : null;
-        if (note == null) return;
-        saveCfg(function (c) { var pp = findProj(c, id); if (pp) pp.note = String(note); });
-        renderProjects();
+        askNote('项目备注 · ' + id, '给项目写一句备注，方便区分不同课堂/场景。', (p && p.note) || '',
+          function (v) {
+            saveCfg(function (c) { var pp = findProj(c, id); if (pp) pp.note = v; });
+            renderProjects();
+            ZKB.toast && ZKB.toast('备注已保存');
+          });
       } else if (act === 'del') {
         if (global.confirm && !global.confirm('删除项目「' + id + '」？其下设备与消息也会一起删除。')) return;
         saveCfg(function (c) {
@@ -362,28 +585,13 @@
       if (!proj || !dev) return;
       var act = a.getAttribute('data-act');
       if (act === 'msgs') {
-        var cfg = get(), p = findProj(cfg, proj), d = findDev(p, dev);
-        var box = el('siot-msgs');
-        if (!box) return;
-        box.classList.remove('hidden');
-        if (el('siot-msgs-title')) {
-          el('siot-msgs-title').textContent = '消息 · ' + proj + '/' + dev +
-            '（' + ((d && d.msgs) || []).length + ' 条）';
-        }
-        var body = el('siot-msgs-body');
-        if (body) {
-          var msgs = (d && d.msgs) || [];
-          body.innerHTML = msgs.length ? msgs.map(function (m) {
-            return '<div class="siot-msg-row"><span class="dim mono">' +
-              new Date(m.t).toLocaleTimeString('zh-CN', { hour12: false }) +
-              '</span><span>' + esc(m.m) + '</span></div>';
-          }).join('') : '<div class="siot-empty">暂无消息</div>';
-        }
+        openMonitor(proj, dev);
       } else if (act === 'clear') {
         saveCfg(function (c) {
           var pp = findProj(c, proj), dd = findDev(pp, dev);
           if (dd) dd.msgs = [];
         });
+        if (mon.open) renderMonitor();
         ZKB.toast && ZKB.toast('已清空「' + proj + '/' + dev + '」的消息');
       } else if (act === 'deldev') {
         if (global.confirm && !global.confirm('删除设备「' + proj + '/' + dev + '」？')) return;
@@ -395,13 +603,15 @@
         ZKB.toast && ZKB.toast('已删除设备「' + dev + '」');
       } else if (act === 'note') {
         var cfg2 = get(), p2 = findProj(cfg2, proj), d2 = findDev(p2, dev);
-        var note2 = global.prompt ? global.prompt('给设备「' + dev + '」加备注', (d2 && d2.note) || '') : null;
-        if (note2 == null) return;
-        saveCfg(function (c) {
-          var pp = findProj(c, proj), dd = findDev(pp, dev);
-          if (dd) dd.note = String(note2);
-        });
-        renderDevices();
+        askNote('设备备注 · ' + dev, '给设备写一句备注，例如安装位置或负责人。', (d2 && d2.note) || '',
+          function (v) {
+            saveCfg(function (c) {
+              var pp = findProj(c, proj), dd = findDev(pp, dev);
+              if (dd) dd.note = v;
+            });
+            renderDevices();
+            ZKB.toast && ZKB.toast('备注已保存');
+          });
       }
     });
   }
@@ -409,15 +619,16 @@
   /* ---------------- 打开 / 关闭 ---------------- */
   function open(tab) {
     renderLogin();
+    refreshTopicSelect();
     showTab(tab || activeTab || 'login');
     var mask = el('siot-mask');
     if (mask) mask.classList.remove('hidden');
   }
   function close() {
+    stopAuto();
     var mask = el('siot-mask');
     if (mask) mask.classList.add('hidden');
   }
-  /* 兼容旧接口：保存并关闭 */
   function save() {
     var u = (el('siot-user') && el('siot-user').value || '').trim();
     var sv = (el('siot-server') && el('siot-server').value || '').trim();
@@ -467,12 +678,57 @@
 
     var sb = el('siot-send');
     if (sb) sb.addEventListener('click', sendMessage);
-    var mc = el('siot-msgs-close');
-    if (mc) mc.addEventListener('click', function () {
-      var box = el('siot-msgs'); if (box) box.classList.add('hidden');
+    var sref = el('siot-send-refresh');
+    if (sref) sref.addEventListener('click', function () {
+      refreshTopicSelect();
+      ZKB.toast && ZKB.toast('主题列表已更新');
     });
+
+    /* 备注弹窗 */
+    var nok = el('siot-note-ok'); if (nok) nok.addEventListener('click', saveNote);
+    var nca = el('siot-note-cancel'); if (nca) nca.addEventListener('click', closeNote);
+    var ncl = el('siot-note-close'); if (ncl) ncl.addEventListener('click', closeNote);
+    var nmask = el('siot-note-mask');
+    if (nmask) {
+      nmask.addEventListener('click', function (e) { if (e.target === nmask) closeNote(); });
+    }
+    var nin = el('siot-note-input');
+    if (nin) nin.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') saveNote();
+      if (e.key === 'Escape') closeNote();
+    });
+
+    /* 消息监控 */
+    var back = el('siot-mon-back'); if (back) back.addEventListener('click', closeMonitor);
+    var mq = el('siot-mon-query');
+    if (mq) mq.addEventListener('click', function () { renderMonitor(); ZKB.toast && ZKB.toast('已刷新'); });
+    var me = el('siot-mon-export'); if (me) me.addEventListener('click', exportMsgs);
+    var mc = el('siot-mon-chart-btn');
+    if (mc) mc.addEventListener('click', function () {
+      mon.chart = !mon.chart;
+      renderMonitor();
+    });
+    var ma = el('siot-mon-auto');
+    if (ma) ma.addEventListener('change', function () {
+      mon.auto = !!ma.checked;
+      if (mon.auto) startAuto(); else stopAuto();
+    });
+    var ms = el('siot-mon-send');
+    if (ms) ms.addEventListener('click', function () {
+      var msg = el('siot-mon-msg') && el('siot-mon-msg').value;
+      if (sendTo(mon.topic, msg, el('siot-sendlog'))) {
+        if (el('siot-mon-msg')) el('siot-mon-msg').value = '';
+        renderMonitor();
+      }
+    });
+    var mmsg = el('siot-mon-msg');
+    if (mmsg) mmsg.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); ms && ms.click(); }
+    });
+
     bindTables();
     renderLogin();
+    refreshTopicSelect();
   }
 
   ZKB.SIoTConfig = {
@@ -480,10 +736,19 @@
     topics: topics, topicsOf: topicsOf, topicFor: topicFor,
     projects: function () { return get().projects; },
     addProject: addProject, addDevice: addDevice, pushMsg: pushMsg,
+    recordIncoming: recordIncoming,
     deliver: deliver, sendMessage: sendMessage,
     open: open, close: close, save: save, init: init,
     showTab: function (t) { showTab(t); },
     activeTab: function () { return activeTab; },
+    openMonitor: openMonitor, closeMonitor: closeMonitor,
+    monitorState: function () {
+      return { open: mon.open, topic: mon.topic, chart: mon.chart, auto: mon.auto };
+    },
+    _monMsgs: monMsgs,
+    _chartSVG: chartSVG,
+    askNote: askNote,
+    refreshTopicSelect: refreshTopicSelect,
     refreshBlocks: refreshBlocks
   };
 

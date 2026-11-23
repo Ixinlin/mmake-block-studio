@@ -1260,6 +1260,7 @@
     /* 第六十轮：SIoT 全套 → MQTT 设备；画笔 → 画笔设备；蓝牙 → 蓝牙设备 */
     zk_siot_init: 'mqtt', zk_mqtt_do_connect: 'mqtt', zk_mqtt_ok: 'mqtt',
     zk_mqtt_sub: 'mqtt', zk_when_mqtt_topic: 'mqtt', zk_when_mqtt_msg: 'mqtt',
+    zk_mqtt_print: 'mqtt',
     /* 第六十八轮：弹窗输出 MQTT 消息 */
     zk_mqtt_output: 'mqtt',
     /* 第六十八轮：水质 / 溶解氧（模拟量，按接线引脚读值） */
@@ -1994,6 +1995,53 @@
   ZKB.setMobilePaneVisible = setMobilePaneVisible;
   ZKB.isMobileView = isMobileView;
   ZKB.setUiScale = setUiScale;
+
+  /* ============================================================
+   * 第七十四轮：MQTT 订阅主题数量弹窗（积木左上角齿轮打开）
+   * ============================================================ */
+  (function initMqttSubDialog() {
+    var mask = document.getElementById('mqtt-sub-mask');
+    if (!mask) return;
+    var block = null;
+    var radios = Array.prototype.slice.call(
+      mask.querySelectorAll('input[name="mqtt-sub-n"]'));
+
+    function picked() {
+      var n = 1;
+      radios.forEach(function (r) { if (r.checked) n = Number(r.value) || 1; });
+      return Math.max(1, Math.min(5, n));
+    }
+    function close() { mask.classList.add('hidden'); block = null; }
+    function open(b) {
+      if (!b) return;
+      block = b;
+      var n = Number(b.subN_) || 1;
+      radios.forEach(function (r) { r.checked = (Number(r.value) === n); });
+      mask.classList.remove('hidden');
+    }
+    ZKB.openMqttSubDialog = open;
+
+    var ok = document.getElementById('mqtt-sub-ok');
+    if (ok) ok.addEventListener('click', function () {
+      var n = picked();
+      if (block && ZKB.rebuildMqttSub) ZKB.rebuildMqttSub(block, n);
+      close();
+      if (ZKB.toast) ZKB.toast('已改为订阅 ' + n + ' 个主题');
+    });
+    ['mqtt-sub-cancel', 'mqtt-sub-close'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener('click', close);
+    });
+    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+    radios.forEach(function (r) {
+      r.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && ok) ok.click();
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !mask.classList.contains('hidden')) close();
+    });
+  })();
   /* 第七十三轮：SIoT 设置改主题后要让积木区重新生成（之前只在内部调用） */
   ZKB.rebuildToolbox = rebuildToolbox;
   ZKB.getUiScale = getUiScale;

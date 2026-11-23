@@ -1019,6 +1019,10 @@
   };
   F['zk_mqtt_do_connect'] = function () { return 'await S.mqttDoConnect();\n'; };
   F['zk_mqtt_ok'] = function () { return ['S.mqttOk()', ATOM]; };
+  /* 第七十四轮：打印 MQTT 消息（默认打印当前收到的内容） */
+  F['zk_mqtt_print'] = function (b) {
+    return 'S.log(' + v(b, 'MSG', 'S.mqttMsg()') + ');\n';
+  };
   F['zk_mqtt_sub'] = function (b) {
     var out = '';
     for (var i = 0; i < (b.subN_ || 1); i++) {

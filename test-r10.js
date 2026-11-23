@@ -220,8 +220,9 @@ server.listen(0, async () => {
   check('控点拖线连接成功（dht→P13）', ZKB.SimBoard.portOf('dht') === 'P13',
     ZKB.SimBoard.portOf('dht'));
   const lv2 = doc.getElementById('wl-links').innerHTML;
-  check('已连实线终点 = P13 的 viewBox 坐标（22,149）',
-    /C[^"]*22,149"/.test(lv2), (lv2.match(/<path d="M[^"]+"/g) || ['无'])[0]);
+  /* 第七十四轮：IO 接口圆点对齐到排针 P 列，P13 的 x 由 22 改为 32 */
+  check('已连实线终点 = P13 的 viewBox 坐标（32,149）',
+    /C[^"]*32,149"/.test(lv2), (lv2.match(/<path d="M[^"]+"/g) || ['无'])[0]);
   check('实线起点带端点圆（控点处）',
     (lv2.match(/<circle[^>]*r="3\.6"/g) || []).length >= 1);
 

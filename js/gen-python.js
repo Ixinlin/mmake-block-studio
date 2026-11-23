@@ -695,6 +695,11 @@
       '    print("OSError: {}".format(err))\n';
   };
   PY.forBlock['zk_mqtt_ok'] = function () { return ['_siot_connected', O]; };
+  /* 第七十四轮：打印 MQTT 消息 */
+  PY.forBlock['zk_mqtt_print'] = function (b) {
+    var code = PY.valueToCode(b, 'MSG', PY.ORDER_NONE) || '_mqtt_msg';
+    return 'print(' + code + ')\n';
+  };
   PY.forBlock['zk_mqtt_sub'] = function (b) {
     var out = '';
     for (var i = 0; i < (b.subN_ || 1); i++) {
