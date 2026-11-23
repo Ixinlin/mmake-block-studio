@@ -337,35 +337,89 @@
     return ['S.activeBuzzerOn(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
   };
 
-  /* ---------- 第七十二轮：机器学习(ML5) ----------
-     ml5.js v1.4.0 的 featureExtractor / faceMesh / bodyPose / imageClassifier
-     在网页仿真里由 ZKB.Ml5 提供（内置样本数据），启动类统一 await。 */
-  F['zk_ml5_knn_start'] = function (b) {
-    return 'await S.ml5KnnStart(' + inst(b) + ', ' + v(b, 'LABEL', '"物体"') + ');\n';
+  /* ---------- 第七十三轮：机器学习(ML5) ----------
+     网页仿真由 js/ml5.js（ZKB.Ml5）提供：真实摄像头 + 画面特征训练，
+     人脸 / 姿态 / 物体识别用轻量近似结果。开摄像头、选文件等异步动作用 await。 */
+  var ml5f = function (b, name) {
+    return b.getFieldValue(name) || '';
   };
-  F['zk_ml5_knn_label'] = function (b) { return ['S.ml5KnnLabel(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_cam_show'] = function (b) {
+    return 'await S.ml5CamShow(' + inst(b) + ', "' + ml5f(b, 'MODE') + '");\n';
+  };
+  F['zk_ml5_cam_onoff'] = function (b) {
+    return 'await S.ml5CamOn(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_cam_select'] = function (b) {
+    return 'await S.ml5CamSelect(' + inst(b) + ', "' + ml5f(b, 'CAM') + '");\n';
+  };
+  F['zk_ml5_cam_alpha'] = function (b) {
+    return 'S.ml5CamAlpha(' + inst(b) + ', ' + v(b, 'V', '0') + ');\n';
+  };
+  F['zk_ml5_cam_snap'] = function (b) {
+    return 'S.ml5CamSnap(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '");\n';
+  };
+  F['zk_ml5_draw'] = function (b) {
+    return 'S.ml5Draw(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+
+  F['zk_ml5_knn_init'] = function (b) { return 'S.ml5KnnInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_knn_tag_cam'] = function (b) {
+    return 'S.ml5KnnTagCam(' + inst(b) + ', "' + (b.getFieldValue('LABEL') || 'tag1') + '");\n';
+  };
+  F['zk_ml5_knn_tag_files'] = function (b) {
+    return 'await S.ml5KnnTagFiles(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '", "' +
+      (b.getFieldValue('LABEL') || 'tag1') + '");\n';
+  };
+  F['zk_ml5_knn_train'] = function (b) { return 'S.ml5KnnTrain(' + inst(b) + ');\n'; };
+  F['zk_ml5_knn_detect'] = function (b) {
+    return 'S.ml5KnnDetect(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_knn_result'] = function (b) { return ['S.ml5KnnResult(' + inst(b) + ')', ATOM]; };
   F['zk_ml5_knn_conf'] = function (b) { return ['S.ml5KnnConf(' + inst(b) + ')', ATOM]; };
-  F['zk_ml5_face_start'] = function (b) {
-    return 'await S.ml5FaceStart(' + inst(b) + ');\n';
+  F['zk_ml5_knn_clear_tag'] = function (b) {
+    return 'S.ml5KnnClearTag(' + inst(b) + ', "' + (b.getFieldValue('LABEL') || 'tag1') + '");\n';
   };
-  F['zk_ml5_face_field'] = function (b) {
-    return ['S.ml5FaceField(' + inst(b) + ', "' + (b.getFieldValue('K') || 'x') + '")', ATOM];
+  F['zk_ml5_knn_clear'] = function (b) { return 'S.ml5KnnClear(' + inst(b) + ');\n'; };
+  F['zk_ml5_knn_load'] = function (b) {
+    return 'await S.ml5KnnLoad(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '");\n';
   };
-  F['zk_ml5_facerec_start'] = function (b) {
-    return 'await S.ml5FaceRecStart(' + inst(b) + ');\n';
+  F['zk_ml5_knn_save'] = function (b) { return 'S.ml5KnnSave(' + inst(b) + ');\n'; };
+
+  F['zk_ml5_face_init'] = function (b) { return 'S.ml5FaceInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_face_mark'] = function (b) {
+    return 'S.ml5FaceMark(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
   };
-  F['zk_ml5_face_name'] = function (b) { return ['S.ml5FaceName(' + inst(b) + ')', ATOM]; };
-  F['zk_ml5_pose_start'] = function (b) {
-    return 'await S.ml5PoseStart(' + inst(b) + ');\n';
+  F['zk_ml5_face_count'] = function (b) { return ['S.ml5FaceCount(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_face_point'] = function (b) {
+    return ['S.ml5FacePoint(' + inst(b) + ', ' + v(b, 'IDX', '1') + ', "' +
+      (b.getFieldValue('PART') || 'nose') + '", "' + (b.getFieldValue('AXIS') || 'x') + '")', ATOM];
   };
-  F['zk_ml5_pose_part'] = function (b) {
-    return ['S.ml5PosePart(' + inst(b) + ', "' + (b.getFieldValue('PART') || 'nose') +
-      '", "' + (b.getFieldValue('AXIS') || 'x') + '")', ATOM];
+
+  F['zk_ml5_rec_init'] = function (b) { return 'S.ml5RecInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_rec_cam'] = function (b) {
+    return 'S.ml5RecTagCam(' + inst(b) + ', "' + (b.getFieldValue('LABEL') || '老师') + '");\n';
   };
-  F['zk_ml5_obj_start'] = function (b) {
-    return 'await S.ml5ObjStart(' + inst(b) + ');\n';
+  F['zk_ml5_rec_files'] = function (b) {
+    return 'await S.ml5RecTagFiles(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '");\n';
   };
-  F['zk_ml5_obj_label'] = function (b) { return ['S.ml5ObjLabel(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_rec_once'] = function (b) { return 'S.ml5RecOnce(' + inst(b) + ');\n'; };
+  F['zk_ml5_rec_result'] = function (b) { return ['S.ml5RecResult(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_rec_conf'] = function (b) { return ['S.ml5RecConf(' + inst(b) + ')', ATOM]; };
+
+  F['zk_ml5_pose_init'] = function (b) { return 'S.ml5PoseInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_pose_mark'] = function (b) {
+    return 'S.ml5PoseMark(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_pose_point'] = function (b) {
+    return ['S.ml5PosePoint(' + inst(b) + ', ' + v(b, 'IDX', '1') + ', "' +
+      (b.getFieldValue('PART') || 'nose') + '", "' + (b.getFieldValue('AXIS') || 'x') + '")', ATOM];
+  };
+
+  F['zk_ml5_obj_init'] = function (b) { return 'S.ml5ObjInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_obj_run'] = function (b) {
+    return 'S.ml5ObjRun(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_obj_result'] = function (b) { return ['S.ml5ObjResult(' + inst(b) + ')', ATOM]; };
   F['zk_ml5_obj_conf'] = function (b) { return ['S.ml5ObjConf(' + inst(b) + ')', ATOM]; };
 
   /* ---------- 拓展设备（多实例：INST 字段为设备序号，默认 1） ---------- */

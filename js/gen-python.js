@@ -359,35 +359,107 @@
     return ['(pin_' + (b.getFieldValue('PIN') || '0') + '.read_digital() == 1)', O];
   };
 
-  /* ---- 第七十二轮：机器学习(ML5) ----
-     掌控板没有 ml5.js 运行时，真机侧通过 UART(P13/P14) 与 ML5 模块通信；
-     这里生成明确的协议注释与占位值，保证导出的 .py 可编译、语义清晰。 */
-  PY.forBlock['zk_ml5_knn_start'] = function (b) {
-    return simComment('KNN 训练样本「' + v(b, 'LABEL', '"物体"') +
-      '」：ML5 模块经 UART(2, tx=Pin.P13, rx=Pin.P14) 通信');
+  /* ---- 第七十三轮：机器学习(ML5) ----
+     掌控板本身跑不动 ml5.js：真机侧按 Mind+ 的做法，把摄像头画面送到电脑端
+     ML5 模块，通过 UART(2, tx=Pin.P13, rx=Pin.P14) 收发指令。
+     这里生成可编译的注释 + 占位值，导出的 .py 语义清楚、能直接上机改。 */
+  var ML5_UART = 'ML5 模块经 UART(2, tx=Pin.P13, rx=Pin.P14) 通信';
+  PY.forBlock['zk_ml5_cam_show'] = function (b) {
+    return simComment('显示摄像头画面（' + (b.getFieldValue('MODE') === 'stage' ? '舞台' : '弹窗') +
+      '）：' + ML5_UART);
   };
-  PY.forBlock['zk_ml5_knn_label'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_cam_onoff'] = function (b) {
+    return simComment((b.getFieldValue('ONOFF') === 'off' ? '关闭' : '开启') + '摄像头：' + ML5_UART);
+  };
+  PY.forBlock['zk_ml5_cam_select'] = function (b) {
+    return simComment('切换至摄像头 ' + (Number(b.getFieldValue('CAM')) + 1) + '：' + ML5_UART);
+  };
+  PY.forBlock['zk_ml5_cam_alpha'] = function (b) {
+    return simComment('视频透明度设为 ' + v(b, 'V', '0') + '%（仅电脑端显示层有效）');
+  };
+  PY.forBlock['zk_ml5_cam_snap'] = function (b) {
+    return simComment('拍照保存到「' + (b.getFieldValue('FOLDER') || '图片文件夹') +
+      '」：' + ML5_UART);
+  };
+  PY.forBlock['zk_ml5_draw'] = function (b) {
+    return simComment((b.getFieldValue('ONOFF') === 'off' ? '关闭' : '开启') + '绘制识别结果');
+  };
+
+  PY.forBlock['zk_ml5_knn_init'] = function () {
+    return simComment('初始化 KNN 分类器：' + ML5_UART + '，指令 KNN_INIT');
+  };
+  PY.forBlock['zk_ml5_knn_tag_cam'] = function (b) {
+    return simComment('KNN 采集摄像头画面，标签「' + (b.getFieldValue('LABEL') || 'tag1') + '」');
+  };
+  PY.forBlock['zk_ml5_knn_tag_files'] = function (b) {
+    return simComment('KNN 采集「' + (b.getFieldValue('FOLDER') || '图片文件夹') +
+      '」图片，标签「' + (b.getFieldValue('LABEL') || 'tag1') + '」');
+  };
+  PY.forBlock['zk_ml5_knn_train'] = function () {
+    return simComment('KNN 开始分类训练（电脑端 mobilenet 特征提取）');
+  };
+  PY.forBlock['zk_ml5_knn_detect'] = function (b) {
+    return simComment('KNN ' + (b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '识别摄像头画面分类');
+  };
+  PY.forBlock['zk_ml5_knn_result'] = function () { return ['""', O]; };
   PY.forBlock['zk_ml5_knn_conf'] = function () { return ['0.0', O]; };
-  PY.forBlock['zk_ml5_face_start'] = function () {
-    return simComment('启动人脸追踪（faceMesh）：ML5 模块 UART 指令 FACE_START');
+  PY.forBlock['zk_ml5_knn_clear_tag'] = function (b) {
+    return simComment('KNN 清除标签「' + (b.getFieldValue('LABEL') || 'tag1') + '」的样本');
   };
-  PY.forBlock['zk_ml5_face_field'] = function (b) {
-    return ['0', O];
+  PY.forBlock['zk_ml5_knn_clear'] = function () {
+    return simComment('KNN 清除分类模型数据');
   };
-  PY.forBlock['zk_ml5_facerec_start'] = function () {
-    return simComment('启动人脸识别（imageClassifier）：ML5 模块 UART 指令 FACE_REC');
+  PY.forBlock['zk_ml5_knn_load'] = function (b) {
+    return simComment('KNN 从「' + (b.getFieldValue('FOLDER') || '图片文件夹') + '」加载模型');
   };
-  PY.forBlock['zk_ml5_face_name'] = function () { return ['""', O]; };
-  PY.forBlock['zk_ml5_pose_start'] = function () {
-    return simComment('启动姿态追踪（bodyPose / MoveNet）：ML5 模块 UART 指令 POSE_START');
+  PY.forBlock['zk_ml5_knn_save'] = function () {
+    return simComment('KNN 保存分类模型到电脑');
   };
-  PY.forBlock['zk_ml5_pose_part'] = function (b) {
-    return ['0', O];
+
+  PY.forBlock['zk_ml5_face_init'] = function () {
+    return simComment('FaceAPI 初始化人脸追踪（faceMesh）');
   };
-  PY.forBlock['zk_ml5_obj_start'] = function () {
-    return simComment('启动物体识别（MobileNet）：ML5 模块 UART 指令 OBJ_START');
+  PY.forBlock['zk_ml5_face_mark'] = function (b) {
+    return simComment('FaceAPI ' + (b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '标记人脸关键点');
   };
-  PY.forBlock['zk_ml5_obj_label'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_face_count'] = function () { return ['0', O]; };
+  PY.forBlock['zk_ml5_face_point'] = function () { return ['0', O]; };
+
+  PY.forBlock['zk_ml5_rec_init'] = function () {
+    return simComment('FaceAPI 初始化特定人脸识别');
+  };
+  PY.forBlock['zk_ml5_rec_cam'] = function (b) {
+    return simComment('FaceAPI 采集人脸数据，标记为「' + (b.getFieldValue('LABEL') || '老师') + '」');
+  };
+  PY.forBlock['zk_ml5_rec_files'] = function (b) {
+    return simComment('FaceAPI 从「' + (b.getFieldValue('FOLDER') || '图片文件夹') +
+      '」采集人脸数据（以文件夹名标记）');
+  };
+  PY.forBlock['zk_ml5_rec_once'] = function () {
+    return simComment('FaceAPI 识别一次摄像头中的人脸');
+  };
+  PY.forBlock['zk_ml5_rec_result'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_rec_conf'] = function () { return ['0.0', O]; };
+
+  PY.forBlock['zk_ml5_pose_init'] = function () {
+    return simComment('PoseNet 初始化姿态追踪（bodyPose / MoveNet）');
+  };
+  PY.forBlock['zk_ml5_pose_mark'] = function (b) {
+    return simComment('PoseNet ' + (b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '标记姿态关键点');
+  };
+  PY.forBlock['zk_ml5_pose_point'] = function () { return ['0', O]; };
+
+  PY.forBlock['zk_ml5_obj_init'] = function () {
+    return simComment('初始化物体识别图像分类器（mobileNet）');
+  };
+  PY.forBlock['zk_ml5_obj_run'] = function (b) {
+    return simComment((b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '物体识别实时识别');
+  };
+  PY.forBlock['zk_ml5_obj_result'] = function () { return ['""', O]; };
   PY.forBlock['zk_ml5_obj_conf'] = function () { return ['0.0', O]; };
 
   /* ============================================================

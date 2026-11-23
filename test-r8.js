@@ -212,8 +212,12 @@ server.listen(0, async () => {
   /* 端口坐标应含扩展板偏移（boardOrigin） */
   check('portPos 已计入扩展板偏移（boardOrigin）',
     /function boardOrigin\(\)/.test(fs.readFileSync(path.join(ROOT, 'js/wirelib.js'), 'utf8')));
-  check('端口坐标基于舞台坐标系',
-    /o\.x \+ p\.x \* scale/.test(fs.readFileSync(path.join(ROOT, 'js/wirelib.js'), 'utf8')));
+  /* 第七十三轮：端口坐标改为读接口圆点的真实位置（更准），
+     没有版面信息时仍退回 boardOrigin + 设计坐标。 */
+  const wireSrc8 = fs.readFileSync(path.join(ROOT, 'js', 'wirelib.js'), 'utf8');
+  check('端口坐标基于舞台坐标系（真实位置优先 + 设计坐标兜底）',
+    /#wl-ports \.wl-port\[data-port=/.test(wireSrc8) &&
+    /o0\.x \+ p0\.x \* sc/.test(wireSrc8));
 
   /* 反向连线：点击设备 → 出现控点 → 点击控点出线 */
   const dhtNode = doc.querySelector('.wl-part[data-dev="dht"]');

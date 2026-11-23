@@ -287,7 +287,7 @@ server.listen(0, async () => {
          所以这里分两种：有 .card-icon 的照旧校验尺寸，没有的必须能找到仿真画面。 */
       const ic = c.querySelector('.card-icon'), sv = ic && ic.querySelector('svg');
       if (!ic) {
-        if (!c.querySelector('.ctrl-row, .led-sim, .relay-box, .pir-radar, .fan-wrap, .rotor-wrap, .servo-wrap, .ang-dial, .trk-row')) {
+        if (!c.querySelector('.ctrl-row, .led-sim, .relay-box, .pir-radar, .fan-wrap, .rotor-wrap, .servo-wrap, .ang-dial, .trk-row, .ml5-card-view')) {
           sceneProblems.push(k + ' 缺画面 ' + c.dataset.dev);
         }
         return;

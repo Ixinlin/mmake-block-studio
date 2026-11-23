@@ -390,20 +390,19 @@
           '（高电平响 · 低电平停）</div>' +
           '<div class="chip-row"><span class="chip-btn" data-abuzzer="1">🔔 打开</span>' +
           '<span class="chip-btn" data-abuzzer="0">关闭</span></div>';
-      /* 第七十二轮：机器学习(ML5) —— 取景框 + 五类能力快捷按钮 */
+      /* 第七十三轮：机器学习(ML5) —— 真实摄像头取景框 + 训练面板入口 */
       case 'ml5':
-        return '<div class="ml5-view ctrl-row"><svg viewBox="0 0 200 112" width="100%" height="104">' +
-          '<rect x="0" y="0" width="200" height="112" rx="6" fill="#1b2230"/>' +
-          '<rect x="8" y="8" width="184" height="96" rx="4" fill="none" stroke="#7b3294" ' +
-          'stroke-width="2" stroke-dasharray="6 4"/>' +
-          '<g id="ml5-shapes"></g></svg></div>' +
-          '<div class="val">识别结果 <b id="v-ml5-result">（点下方按钮启动）</b></div>' +
+        return '<div class="ml5-card-view ml5-view"><canvas class="ml5-card-canvas" ' +
+          'width="220" height="124"></canvas>' +
+          '<span class="ml5-card-badge">ML5</span></div>' +
+          '<div class="val">识别结果 <b id="v-ml5-result">（点「训练面板」采集样本）</b></div>' +
           '<div class="chip-row">' +
-          '<span class="chip-btn" data-ml5="knn">KNN训练</span>' +
-          '<span class="chip-btn" data-ml5="face">人脸追踪</span>' +
-          '<span class="chip-btn" data-ml5="facerec">人脸识别</span>' +
-          '<span class="chip-btn" data-ml5="pose">姿态追踪</span>' +
-          '<span class="chip-btn" data-ml5="obj">物体识别</span></div>';
+          '<span class="chip-btn" data-ml5="panel">训练面板</span>' +
+          '<span class="chip-btn" data-ml5="cam">摄像头</span>' +
+          '<span class="chip-btn" data-ml5="knn">KNN</span>' +
+          '<span class="chip-btn" data-ml5="face">人脸</span>' +
+          '<span class="chip-btn" data-ml5="pose">姿态</span>' +
+          '<span class="chip-btn" data-ml5="obj">物体</span></div>';
       case 'ultrasonic':
         return '<div class="val">距离 <b id="v-ultra">30</b> cm</div>' +
           slider('ultra', '障碍物距离', 2, 200, 30);
@@ -820,39 +819,26 @@
     var el = card.querySelector('#' + id);
     if (el) el.textContent = v;
   }
-  /* 第七十二轮：把 ML5 仿真状态画到卡片取景框与结果行 */
+  /* 第七十三轮：ML5 卡片只负责结果文字 —— 取景框由 js/ml5.js 直接画 */
   function paintMl5Card(card) {
     if (!ZKB.Ml5 || !card) return;
     var s = ZKB.Ml5._state(1) || {};
-    var shapes = card.querySelector('#ml5-shapes');
-    var svg = '';
-    if (s.face && s.face.on) {
-      (s.face.faces || []).forEach(function (f) {
-        svg += '<rect x="' + Math.round(f.x / 3) + '" y="' + Math.round(f.y / 3) +
-          '" width="' + Math.round(f.w / 3) + '" height="' + Math.round(f.h / 3) +
-          '" rx="6" fill="none" stroke="#ff5252" stroke-width="2"/>';
-      });
-    }
-    if (s.pose && s.pose.on) {
-      ['nose', 'leftWrist', 'rightWrist', 'leftKnee', 'rightKnee'].forEach(function (p) {
-        var d = s.pose[p];
-        if (!d) return;
-        svg += '<circle cx="' + Math.round(d.x / 3) + '" cy="' + Math.round(d.y / 3) +
-          '" r="3" fill="#69f0ae"/>';
-      });
-    }
-    if (s.obj && s.obj.label) {
-      svg += '<text x="100" y="100" font-size="10" fill="#ffd740" text-anchor="middle">' +
-        String(s.obj.label).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
-    }
-    if (shapes) shapes.innerHTML = svg;
     var txt = '（未启动）';
-    if (s.obj && s.obj.label) txt = s.obj.label + ' · 置信度 ' + Math.round((s.obj.confidence || 0) * 100) + '%';
-    else if (s.faceRec && s.faceRec.name) txt = '人脸：' + s.faceRec.name;
-    else if (s.pose && s.pose.on) txt = '姿态追踪中（17 个关键点）';
-    else if (s.face && s.face.on) txt = '检测到 ' + (s.face.faces || []).length + ' 张脸';
-    else if (s.knn && s.knn.label) txt = 'KNN 样本：' + s.knn.label;
+    if (s.knn && s.knn.running && s.knn.label) {
+      txt = 'KNN：' + s.knn.label + '（' + s.knn.conf + '）';
+    } else if (s.rec && s.rec.name) {
+      txt = '人脸：' + s.rec.name + '（' + s.rec.conf + '）';
+    } else if (s.knn && s.knn.samples && s.knn.samples.length) {
+      txt = 'KNN 已采集 ' + s.knn.samples.length + ' 个样本';
+    } else if (s.obj && s.obj.on && s.obj.label) {
+      txt = '物体：' + s.obj.label;
+    } else if (s.pose && s.pose.on) {
+      txt = '姿态追踪中（17 个关键点）';
+    } else if (s.face && s.face.on) {
+      txt = '检测到 ' + ((s.face.faces || []).length) + ' 张脸';
+    }
     setTxt(card, 'v-ml5-result', txt);
+    try { if (ZKB.Ml5._paintCard) ZKB.Ml5._paintCard(); } catch (e) { }
   }
   /* 第六十八轮：step 可选，溶解氧需要 0.1 mg/L 的小数精度 */
   function slider(id, label, min, max, val, step) {
@@ -1802,18 +1788,23 @@
         });
       });
     }
-    /* 第七十二轮：ML5 五类能力快捷启动 */
+    /* 第七十三轮：ML5 快捷入口（训练面板 / 摄像头 / KNN / 人脸 / 姿态 / 物体） */
     if (base === 'ml5') {
       card.querySelectorAll('[data-ml5]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var act = btn.getAttribute('data-ml5'), M = ZKB.Ml5;
           if (!M) return;
+          var s = M._state(1);
           try {
-            if (act === 'knn') M.knnStart(1, M._labels()[0]);
-            else if (act === 'face') M.faceStart(1);
-            else if (act === 'facerec') M.faceRecStart(1);
-            else if (act === 'pose') M.poseStart(1);
-            else if (act === 'obj') M.objStart(1);
+            if (act === 'panel') M.openPanel();
+            else if (act === 'cam') M.setCamOn(!(s.cam && s.cam.on));
+            else if (act === 'knn') {
+              if (s.knn && s.knn.running) M.knnDetect(1, 'off');
+              else if (s.knn && s.knn.samples.length) M.knnDetect(1, 'on');
+              else { M.openPanel(); ZKB.toast && ZKB.toast('先在训练面板采集样本'); }
+            } else if (act === 'face') M.faceMark(1, s.face && s.face.on ? 'off' : 'on');
+            else if (act === 'pose') M.poseMark(1, s.pose && s.pose.on ? 'off' : 'on');
+            else if (act === 'obj') M.objRun(1, s.obj && s.obj.on ? 'off' : 'on');
           } catch (e) { }
           paintMl5Card(card);
         });

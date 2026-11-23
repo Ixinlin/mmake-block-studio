@@ -1270,11 +1270,20 @@
     zk_active_buzzer_on: 'activeBuzzer', zk_active_buzzer_off: 'activeBuzzer',
     zk_active_buzzer_state: 'activeBuzzer',
     /* 第七十二轮：机器学习(ML5) 五类能力 */
-    zk_ml5_knn_start: 'ml5', zk_ml5_knn_label: 'ml5', zk_ml5_knn_conf: 'ml5',
-    zk_ml5_face_start: 'ml5', zk_ml5_face_field: 'ml5',
-    zk_ml5_facerec_start: 'ml5', zk_ml5_face_name: 'ml5',
-    zk_ml5_pose_start: 'ml5', zk_ml5_pose_part: 'ml5',
-    zk_ml5_obj_start: 'ml5', zk_ml5_obj_label: 'ml5', zk_ml5_obj_conf: 'ml5',
+    /* 第七十三轮：机器学习(ML5) 全系列积木 */
+    zk_ml5_cam_show: 'ml5', zk_ml5_cam_onoff: 'ml5', zk_ml5_cam_select: 'ml5',
+    zk_ml5_cam_alpha: 'ml5', zk_ml5_cam_snap: 'ml5', zk_ml5_draw: 'ml5',
+    zk_ml5_knn_init: 'ml5', zk_ml5_knn_tag_cam: 'ml5', zk_ml5_knn_tag_files: 'ml5',
+    zk_ml5_knn_train: 'ml5', zk_ml5_knn_detect: 'ml5', zk_ml5_knn_result: 'ml5',
+    zk_ml5_knn_conf: 'ml5', zk_ml5_knn_clear_tag: 'ml5', zk_ml5_knn_clear: 'ml5',
+    zk_ml5_knn_load: 'ml5', zk_ml5_knn_save: 'ml5',
+    zk_ml5_face_init: 'ml5', zk_ml5_face_mark: 'ml5', zk_ml5_face_count: 'ml5',
+    zk_ml5_face_point: 'ml5',
+    zk_ml5_rec_init: 'ml5', zk_ml5_rec_cam: 'ml5', zk_ml5_rec_files: 'ml5',
+    zk_ml5_rec_once: 'ml5', zk_ml5_rec_result: 'ml5', zk_ml5_rec_conf: 'ml5',
+    zk_ml5_pose_init: 'ml5', zk_ml5_pose_mark: 'ml5', zk_ml5_pose_point: 'ml5',
+    zk_ml5_obj_init: 'ml5', zk_ml5_obj_run: 'ml5', zk_ml5_obj_result: 'ml5',
+    zk_ml5_obj_conf: 'ml5',
     zk_when_run: 'pen', zk_pen_clear: 'pen', zk_pen_stamp: 'pen',
     zk_pen_down: 'pen', zk_pen_up: 'pen', zk_pen_color_to: 'pen',
     zk_pen_color_add: 'pen', zk_pen_color_set: 'pen',
@@ -1985,6 +1994,8 @@
   ZKB.setMobilePaneVisible = setMobilePaneVisible;
   ZKB.isMobileView = isMobileView;
   ZKB.setUiScale = setUiScale;
+  /* 第七十三轮：SIoT 设置改主题后要让积木区重新生成（之前只在内部调用） */
+  ZKB.rebuildToolbox = rebuildToolbox;
   ZKB.getUiScale = getUiScale;
   ZKB.autoFitUiScale = autoFitUiScale;
   ZKB.resetUiScale = resetUiScale;

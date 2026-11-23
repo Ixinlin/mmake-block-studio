@@ -185,7 +185,8 @@ server.listen(0, async () => {
      ⚠ 第三十二轮：不要写死具体数值 —— 设备库与场景扩充后，
      设备的排列序号 / 摆位会变，写死坐标的断言必然失效。
      改成「读出真实控点位置再比对」，布局怎么变都不会假失败。 */
-  const mStart = /d="M([-\d.]+),([-\d.]+) Q/.exec(lv1);
+  /* 第七十三轮：拉线曲线从 Q 改成 C（要画到鼠标 / 吸附点），两种都认 */
+  const mStart = /d="M([-\d.]+),([-\d.]+) [QC]/.exec(lv1);
   const sxs = parseFloat(mStart && mStart[1]), sys = parseFloat(mStart && mStart[2]);
   const partBox = dhtN.querySelector('.wl-part-in');
   const bb = partBox && partBox.getBoundingClientRect ? partBox.getBoundingClientRect() : null;

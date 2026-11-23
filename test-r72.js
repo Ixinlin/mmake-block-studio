@@ -61,10 +61,12 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 控点按下即开始拉线（捕获阶段拦截设备拖动）',
     /addEventListener\('mousedown', function \(e\) \{[\s\S]{0,300}\.wl-anchor[\s\S]{0,300}startWiringFrom/.test(wireTxt));
   check('★ 鼠标移动监听挂在 document（移出面板也跟随）',
-    /document\.addEventListener\('mousemove', function \(e\) \{[\s\S]{0,240}wiring\.mx = e\.clientX/.test(wireTxt));
-  check('★ 松手就近吸附接口（elementFromPoint + 距离兜底）',
-    /function nearestPortAt\(clientX, clientY\)/.test(wireTxt) &&
-    /if \(!port\) port = nearestPortAt\(e\.clientX, e\.clientY\)/.test(wireTxt));
+    /document\.addEventListener\('mousemove'/.test(wireTxt) &&
+    /function trackPointer\(cx, cy\)/.test(wireTxt) &&
+    /wiring\.mx = pp \? pp\.x : cx/.test(wireTxt));
+  check('★ 松手就近吸附接口（DOM 命中 + 距离兜底）',
+    /function nearestPortAt\(clientX, clientY, devId\)/.test(wireTxt) &&
+    /portAtClient\(e\.clientX, e\.clientY\)/.test(wireTxt));
   check('★ 点击空白不再让控点消失',
     /点空白只取消正在拉的线，保留设备选中态/.test(wireTxt));
   check('★ 接完线重新选中设备（控点不消失）',
@@ -74,42 +76,73 @@ function section(t) { console.log('\n【' + t + '】'); }
   section('B. 顶栏 SIoT 按钮与主题设置');
   check('★ 顶栏 AI 设置右侧有 SIoT 按钮',
     !!doc.getElementById('btn-siot') && !!doc.getElementById('btn-ai-cfg'));
-  check('★ 弹窗 DOM 齐全',
+  check('★ 弹窗 DOM 齐全（四页签）',
     ['siot-mask', 'siot-client', 'siot-server', 'siot-user', 'siot-pwd',
-      'siot-topics', 'siot-add-topic', 'siot-ok', 'siot-cancel']
-      .every(id => !!doc.getElementById(id)));
+      'siot-proj-rows', 'siot-dev-rows', 'siot-send',
+      'siot-topic-list', 'siot-who', 'siot-close']
+      .every(id => !!doc.getElementById(id)) &&
+    doc.querySelectorAll('.siot-tab').length === 4);
   check('★ SIoTConfig 接口齐全',
-    ZKB.SIoTConfig && ['get', 'set', 'topics', 'open', 'close', 'save', 'init']
+    ZKB.SIoTConfig && ['get', 'set', 'topics', 'open', 'close', 'save', 'init',
+      'addProject', 'addDevice', 'sendMessage', 'deliver']
       .every(k => typeof ZKB.SIoTConfig[k] === 'function'));
   const defCfg = ZKB.SIoTConfig.defaults();
-  check('★ 默认用户 siot / 密码 dfrobot / 主题 my_topic',
+  check('★ 默认用户 siot / 密码 dfrobot / 默认项目 DFRobot',
     defCfg.user === 'siot' && defCfg.pwd === 'dfrobot' &&
-    defCfg.topics.indexOf('my_topic') >= 0);
+    defCfg.projects[0].id === 'DFRobot' && defCfg.projects[0].devices[0].name === 'Seifer' &&
+    ZKB.SIoTConfig.topics().indexOf('my_topic') >= 0);
   click('btn-siot');
   check('★ 点按钮弹窗出现', !doc.getElementById('siot-mask').classList.contains('hidden'));
-  check('★ 默认主题渲染成一行输入框', doc.querySelectorAll('.siot-topic-row').length >= 1);
+  check('★ 默认显示登陆页签', !doc.querySelector('.siot-panel[data-panel="login"]')
+    .classList.contains('hidden'));
+  click('siot-tab-projects');
+  check('★ 项目列表默认列出 DFRobot',
+    (doc.getElementById('siot-proj-rows').textContent || '').indexOf('DFRobot') >= 0);
+  click('siot-tab-devices');
+  check('★ 设备列表默认列出 DFRobot/Seifer',
+    (doc.getElementById('siot-dev-rows').textContent || '').indexOf('Seifer') >= 0);
   {
-    const t = doc.querySelector('.siot-topic');
-    t.value = 'class01/light1';
-    click('siot-add-topic');
-    const rows = doc.querySelectorAll('.siot-topic-row');
-    check('★ 可新建多个主题', rows.length === 2, rows.length);
-    rows[1].querySelector('.siot-topic').value = 'class01/temp';
+    /* 新建项目 + 设备，主题自动出现在「发送消息」的数据源里 */
+    doc.getElementById('siot-new-proj').value = 'class01';
+    click('siot-add-proj');
+    doc.getElementById('siot-new-dev-proj').value = 'class01';
+    doc.getElementById('siot-new-dev').value = 'light1';
+    click('siot-add-dev');
+    ZKB.SIoTConfig.showTab('send');
+    check('★ 新项目/设备生成主题 class01/light1',
+      ZKB.SIoTConfig.topics().indexOf('class01/light1') >= 0,
+      JSON.stringify(ZKB.SIoTConfig.topics()));
+    doc.getElementById('siot-send-topic').value = 'class01/light1';
+    doc.getElementById('siot-send-msg').value = 'on';
+    click('siot-send');
+    check('★ 发送消息进入发送记录',
+      (doc.getElementById('siot-sendlog').textContent || '').indexOf('on') >= 0);
+    const dev = ZKB.SIoTConfig.get().projects
+      .filter(p => p.id === 'class01')[0].devices[0];
+    check('★ 发送的消息存进设备消息列表',
+      dev.msgs.length === 1 && dev.msgs[0].m === 'on', JSON.stringify(dev.msgs));
+  }
+  {
+    /* 登陆：把服务器 IP 一起写进设置 */
+    ZKB.SIoTConfig.showTab('login');
     doc.getElementById('siot-server').value = '192.168.1.150';
     doc.getElementById('siot-user').value = 'siot';
     doc.getElementById('siot-pwd').value = 'dfrobot';
-    click('siot-ok');
+    click('siot-login');
     const cfg = ZKB.SIoTConfig.get();
-    check('★ 保存后多个主题写入本地设置',
-      cfg.topics.length === 2 && cfg.topics[0] === 'class01/light1' &&
-      cfg.topics[1] === 'class01/temp', JSON.stringify(cfg.topics));
-    check('★ 保存后弹窗关闭', doc.getElementById('siot-mask').classList.contains('hidden'));
-    check('★ 连接参数一起保存', cfg.server === '192.168.1.150', cfg.server);
+    check('★ 登陆后记录帐号与服务器', cfg.loggedIn && cfg.server === '192.168.1.150',
+      JSON.stringify({ loggedIn: cfg.loggedIn, server: cfg.server }));
+    check('★ 登陆后右上角显示已登陆',
+      /已登陆/.test(doc.getElementById('siot-who').textContent));
+    check('★ 保存后弹窗关闭', (function () {
+      ZKB.SIoTConfig.close();
+      return doc.getElementById('siot-mask').classList.contains('hidden');
+    })());
   }
   {
     const mq = ZKB.buildToolboxXml(['mqtt']);
-    check('★ MQTT 积木工具箱默认值跟随 SIoT 主题',
-      mq.indexOf('class01/light1') >= 0 && mq.indexOf('192.168.1.150') >= 0,
+    check('★ MQTT 积木默认值跟随 SIoT 设置',
+      mq.indexOf('DFRobot/Seifer') >= 0 && mq.indexOf('192.168.1.150') >= 0,
       mq.slice(0, 260));
   }
   check('★ 仿真连接时空参数自动取 SIoT 设置',
@@ -150,52 +183,83 @@ function section(t) { console.log('\n【' + t + '】'); }
     !!dev && dev.cat === 'other', JSON.stringify(dev));
   check('★ ML5 免接线（未加入 WireLib 接口族）',
     ZKB.WireLib.requiresConnection('ml5') === false);
-  check('★ 五个能力子分类完整',
-    ['KNN物体分类', '人脸追踪', '人脸识别', '姿态追踪', '物体识别']
-      .every(n => ZKB.buildToolboxXml(['ml5']).indexOf('name="' + n + '"') >= 0));
-  const ml5Types = ['zk_ml5_knn_start', 'zk_ml5_knn_label', 'zk_ml5_knn_conf',
-    'zk_ml5_face_start', 'zk_ml5_face_field', 'zk_ml5_facerec_start',
-    'zk_ml5_face_name', 'zk_ml5_pose_start', 'zk_ml5_pose_part',
-    'zk_ml5_obj_start', 'zk_ml5_obj_label', 'zk_ml5_obj_conf'];
-  check('★ 12 块 ML5 积木全部注册', ml5Types.every(t => !!B.Blocks[t]));
+  const ml5Xml = ZKB.buildToolboxXml(['ml5']);
+  check('★ 六个子分类完整（摄像头 + 五类能力）',
+    ['摄像头', 'KNN物体分类', 'FaceAPI人脸追踪', 'FaceAPI人脸识别',
+      'PoseNet姿态追踪', 'mobileNet物体识别']
+      .every(n => ml5Xml.indexOf('name="' + n + '"') >= 0));
+  const ml5Types = ['zk_ml5_cam_show', 'zk_ml5_cam_onoff', 'zk_ml5_cam_select',
+    'zk_ml5_cam_alpha', 'zk_ml5_cam_snap', 'zk_ml5_draw',
+    'zk_ml5_knn_init', 'zk_ml5_knn_tag_cam', 'zk_ml5_knn_tag_files',
+    'zk_ml5_knn_train', 'zk_ml5_knn_detect', 'zk_ml5_knn_result',
+    'zk_ml5_knn_conf', 'zk_ml5_knn_clear_tag', 'zk_ml5_knn_clear',
+    'zk_ml5_knn_load', 'zk_ml5_knn_save',
+    'zk_ml5_face_init', 'zk_ml5_face_mark', 'zk_ml5_face_count', 'zk_ml5_face_point',
+    'zk_ml5_rec_init', 'zk_ml5_rec_cam', 'zk_ml5_rec_files', 'zk_ml5_rec_once',
+    'zk_ml5_rec_result', 'zk_ml5_rec_conf',
+    'zk_ml5_pose_init', 'zk_ml5_pose_mark', 'zk_ml5_pose_point',
+    'zk_ml5_obj_init', 'zk_ml5_obj_run', 'zk_ml5_obj_result', 'zk_ml5_obj_conf'];
+  check('★ 34 块 ML5 积木全部注册', ml5Types.every(t => !!B.Blocks[t]),
+    ml5Types.filter(t => !B.Blocks[t]).join(','));
   check('★ ML5 仿真核心接口齐全', !!(ZKB.Ml5 &&
-    ['knnStart', 'knnLabel', 'faceStart', 'faceField', 'faceRecStart',
-      'poseStart', 'posePart', 'objStart', 'objLabel', '_state']
+    ['camShow', 'camOn', 'camSelect', 'camAlpha', 'camSnap', 'drawResult',
+      'knnInit', 'knnTagCam', 'knnTagFiles', 'knnTrain', 'knnDetect',
+      'knnResult', 'knnConf', 'knnClearTag', 'knnClear', 'knnLoad', 'knnSave',
+      'faceInit', 'faceMark', 'faceCount', 'facePoint',
+      'recInit', 'recTagCam', 'recTagFiles', 'recOnce', 'recResult', 'recConf',
+      'poseInit', 'poseMark', 'posePoint',
+      'objInit', 'objRun', 'objResult', 'objConf',
+      'openPanel', '_cam', '_features']
       .every(k => typeof ZKB.Ml5[k] === 'function')));
   {
     const ws = new B.Workspace();
-    const s1 = ws.newBlock('zk_ml5_knn_start');
-    const tx = ws.newBlock('text'); tx.setFieldValue('红色积木', 'TEXT');
-    s1.getInput('LABEL').connection.connect(tx.outputConnection);
-    const s2 = ws.newBlock('zk_ml5_obj_start');
+    const s1 = ws.newBlock('zk_ml5_cam_onoff');
+    s1.setFieldValue('on', 'ONOFF');
+    const s2 = ws.newBlock('zk_ml5_knn_tag_cam');
+    s2.setFieldValue('红色积木', 'LABEL');
+    const s3 = ws.newBlock('zk_ml5_knn_train');
+    const s4 = ws.newBlock('zk_ml5_knn_detect');
+    s4.setFieldValue('on', 'ONOFF');
+    const s5 = ws.newBlock('zk_ml5_obj_run');
+    s5.setFieldValue('on', 'ONOFF');
     s1.nextConnection.connect(s2.previousConnection);
-    const label = ws.newBlock('zk_ml5_obj_label');
-    const pr = ws.newBlock('zk_print');
-    pr.getInput('V').connection.connect(label.outputConnection);
-    s2.nextConnection.connect(pr.previousConnection);
+    s2.nextConnection.connect(s3.previousConnection);
+    s3.nextConnection.connect(s4.previousConnection);
+    s4.nextConnection.connect(s5.previousConnection);
     const sim = ZKB.genSim(ws), py = ZKB.genPython(ws);
-    check('★ 仿真生成 S.ml5KnnStart / S.ml5ObjStart',
-      /S\.ml5KnnStart\(1,\s*['"]红色积木['"]\)/.test(sim) && /S\.ml5ObjStart\(1\)/.test(sim),
-      sim.slice(0, 320));
-    check('★ 真机生成 UART 协议注释', /ML5/.test(py) && /UART/.test(py), py.slice(0, 320));
+    check('★ 仿真生成摄像头 / KNN / 物体识别调用',
+      /S\.ml5CamOn\(1, "on"\)/.test(sim) &&
+      /S\.ml5KnnTagCam\(1, "红色积木"\)/.test(sim) &&
+      /S\.ml5ObjRun\(1, "on"\)/.test(sim), sim.slice(0, 320));
+    check('★ 真机生成 ML5 UART 协议注释', /ML5/.test(py) && /UART/.test(py), py.slice(0, 320));
     check('★ ML5 真机代码可编译', pyCompile(py, 'ml5') === true, pyCompile(py, 'ml5'));
   }
   {
     const M = ZKB.Ml5;
-    M.knnStart(1, '红色积木');
-    check('★ KNN 训练后能读到标签', typeof M.knnLabel(1) === 'string');
-    M.faceStart(1);
-    check('★ 人脸追踪返回位置与人数',
-      typeof M.faceField(1, 'x') === 'number' && M.faceField(1, 'count') === 2,
-      M.faceField(1, 'count'));
-    M.poseStart(1);
-    check('★ 姿态追踪返回关键点坐标', typeof M.posePart(1, 'nose', 'x') === 'number');
-    M.objStart(1);
-    check('★ 物体识别返回类别与置信度',
-      typeof M.objLabel(1) === 'string' && M.objConfidence(1) > 0);
+    M._reset();
+    M.knnInit(1);
+    M.knnTagCam(1, '红色积木');
+    M.knnTagCam(1, '蓝色积木');
+    M.knnTrain(1);
+    M.knnDetect(1, 'on');
+    check('★ KNN 采集样本后能训练并识别',
+      M._state(1).knn.samples.length === 2 && typeof M.knnResult(1) === 'string',
+      JSON.stringify(M._state(1).knn.samples.length));
+    check('★ KNN 清除标签只删对应样本',
+      M.knnClearTag(1, '红色积木') === 1, M._state(1).knn.samples.length);
+    M.faceMark(1, 'on');
+    check('★ 人脸追踪返回人数与关键点坐标',
+      M.faceCount(1) >= 1 && typeof M.facePoint(1, 1, 'leftBrow', 'x') === 'number');
+    M.poseMark(1, 'on');
+    check('★ 姿态追踪返回关键点坐标', typeof M.posePoint(1, 1, 'nose', 'x') === 'number');
+    M.objRun(1, 'on');
+    check('★ 物体识别返回类别与可信度',
+      typeof M.objResult(1) === 'string' && M.objConf(1) > 0);
+    check('★ 画面特征提取可用（无摄像头时走内置画面）',
+      typeof M._features === 'function');
   }
-  check('★ 卡片有 ML5 取景框与五个能力按钮',
-    /case 'ml5'/.test(boardTxt) && /ml5-view/.test(boardTxt) &&
+  check('★ 卡片有 ML5 取景框与训练面板入口',
+    /case 'ml5'/.test(boardTxt) && /ml5-card-canvas/.test(boardTxt) &&
     (boardTxt.match(/data-ml5=/g) || []).length >= 5);
 
   /* ================= E. 回归 ================= */

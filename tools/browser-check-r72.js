@@ -106,59 +106,70 @@ function check(name, ok, detail) {
   await page.click('#wl-close');
   await page.waitForTimeout(300);
 
-  /* ================= 2. SIoT 设置弹窗 ================= */
+  /* ================= 2. SIoT 设置弹窗（R73 起为四页签） ================= */
   console.log('\n【2. SIoT 物联网项目设置】');
   await page.click('#btn-siot');
   await page.waitForTimeout(250);
   check('★ 点 SIoT 按钮弹出设置窗口',
     await page.evaluate(() => !document.getElementById('siot-mask').classList.contains('hidden')));
+  await page.click('#siot-tab-projects');
+  await page.locator('#siot-new-proj').fill('class01');
+  await page.click('#siot-add-proj');
+  await page.click('#siot-tab-devices');
+  await page.locator('#siot-new-dev-proj').fill('class01');
+  await page.locator('#siot-new-dev').fill('light1');
+  await page.click('#siot-add-dev');
+  await page.click('#siot-tab-login');
   await page.locator('#siot-server').fill('192.168.1.150');
-  await page.click('#siot-add-topic');
-  await page.locator('.siot-topic').nth(0).fill('class01/light1');
-  await page.locator('.siot-topic').nth(1).fill('class01/temp');
+  await page.click('#siot-login');
   await page.screenshot({ path: SHOT_SIOT });
   check('★ SIoT 弹窗截图已保存', fs.existsSync(SHOT_SIOT));
-  await page.click('#siot-ok');
+  await page.evaluate(() => window.ZKB.SIoTConfig.close());
   await page.waitForTimeout(300);
-  const cfg = await page.evaluate(() => window.ZKB.SIoTConfig.get());
-  check('★ 保存多个主题与服务器地址',
-    cfg.topics.length === 2 && cfg.topics[0] === 'class01/light1' &&
+  const cfg = await page.evaluate(() => ({
+    logged: window.ZKB.SIoTConfig.get().loggedIn,
+    server: window.ZKB.SIoTConfig.get().server,
+    topics: window.ZKB.SIoTConfig.topics()
+  }));
+  check('★ 新建项目 / 设备生成主题并保存服务器',
+    cfg.logged && cfg.topics.indexOf('class01/light1') >= 0 &&
     cfg.server === '192.168.1.150', JSON.stringify(cfg));
   const mqDefault = await page.evaluate(() => window.ZKB.buildToolboxXml(['mqtt']));
-  check('★ MQTT 积木默认主题跟随 SIoT 设置',
-    mqDefault.indexOf('class01/light1') >= 0 && mqDefault.indexOf('192.168.1.150') >= 0);
+  check('★ MQTT 积木默认值跟随 SIoT 设置',
+    mqDefault.indexOf('192.168.1.150') >= 0 && mqDefault.indexOf('/Seifer') >= 0);
 
   /* ================= 3. ML5 ================= */
   console.log('\n【3. 机器学习(ML5)】');
   await page.click('.mode-tab[data-mode="sim"]');
   await page.evaluate(() => window.ZKB.SimBoard.setDevices(['ml5']));
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(600);
   check('★ ML5 卡片出现在虚拟仿真',
     await page.evaluate(() => !!document.getElementById('card-ml5')));
-  check('★ 卡片有取景框与五个能力按钮',
+  check('★ 卡片有取景框与能力按钮',
     await page.evaluate(() => {
       const c = document.getElementById('card-ml5');
-      return !!c && !!c.querySelector('#ml5-shapes') &&
-        c.querySelectorAll('[data-ml5]').length === 5;
+      return !!c && !!c.querySelector('.ml5-card-canvas') &&
+        c.querySelectorAll('[data-ml5]').length >= 5;
     }));
   await page.click('[data-ml5="face"]');
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(400);
   const faceTxt = await page.evaluate(() =>
     (document.querySelector('#v-ml5-result') || {}).textContent || '');
   check('★ 点人脸追踪后卡片显示检测结果', /检测到/.test(faceTxt), faceTxt);
   await page.click('[data-ml5="obj"]');
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(400);
   const objTxt = await page.evaluate(() =>
     (document.querySelector('#v-ml5-result') || {}).textContent || '');
-  check('★ 点物体识别后显示类别与置信度', /置信度/.test(objTxt), objTxt);
+  check('★ 点物体识别后显示类别', /物体：/.test(objTxt), objTxt);
   await page.screenshot({ path: SHOT_ML5 });
   check('★ ML5 卡片截图已保存', fs.existsSync(SHOT_ML5));
   const ml5Types = await page.evaluate(() => {
     const xml = window.ZKB.buildToolboxXml(['ml5']);
-    return ['KNN物体分类', '人脸追踪', '人脸识别', '姿态追踪', '物体识别']
+    return ['摄像头', 'KNN物体分类', 'FaceAPI人脸追踪', 'FaceAPI人脸识别',
+      'PoseNet姿态追踪', 'mobileNet物体识别']
       .filter(n => xml.indexOf('name="' + n + '"') >= 0);
   });
-  check('★ 工具箱含 ML5 五个子分类', ml5Types.length === 5, JSON.stringify(ml5Types));
+  check('★ 工具箱含 ML5 六个子分类', ml5Types.length === 6, JSON.stringify(ml5Types));
   check('★ 桌面页没有 JS 运行时错误', errors.length === 0, errors.join(' | '));
 
   console.log('\n════════════════════════════════════════');

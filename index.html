@@ -5,7 +5,7 @@
   <!-- 第六十九轮：允许双指捏合缩放（不锁死 user-scalable），刘海屏安全区自适配 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=4.0, user-scalable=yes, viewport-fit=cover">
   <title>掌控图形化编程 · 个人学习版</title>
-  <link rel="stylesheet" href="css/style.css?v=20261123a">
+  <link rel="stylesheet" href="css/style.css?v=20261123b">
 </head>
 <body>
   <div id="app">
@@ -287,22 +287,97 @@
   </div>
 
   <!-- 第七十二轮：SIoT 物联网项目设置弹窗 -->
+  <!-- 第七十三轮：SIoT 物联网项目设置（四页签：SIoT / 项目列表 / 设备列表 / 发送消息） -->
   <div id="siot-mask" class="hidden">
     <div id="siot-dialog">
-      <h3>☁ SIoT 物联网项目设置</h3>
-      <p class="siot-tip">设置 MQTT 服务器与项目主题。保存后，MQTT 订阅 / 发送 / 接收积木会自动使用这些主题。</p>
-      <div class="siot-grid">
-        <label>客户端 ID<input type="text" id="siot-client" maxlength="40" placeholder="zkb_class_01"></label>
-        <label>服务器 IP<input type="text" id="siot-server" maxlength="60" placeholder="127.0.0.1"></label>
-        <label>用户名<input type="text" id="siot-user" maxlength="30" placeholder="siot"></label>
-        <label>密码<input type="text" id="siot-pwd" maxlength="40" placeholder="dfrobot"></label>
+      <div class="siot-top">
+        <div class="siot-brand">SIoT</div>
+        <div class="siot-tabs" role="tablist">
+          <button type="button" class="siot-tab active" id="siot-tab-login" data-tab="login" role="tab">SIoT</button>
+          <button type="button" class="siot-tab" id="siot-tab-projects" data-tab="projects" role="tab">项目列表</button>
+          <button type="button" class="siot-tab" id="siot-tab-devices" data-tab="devices" role="tab">设备列表</button>
+          <button type="button" class="siot-tab" id="siot-tab-send" data-tab="send" role="tab">发送消息</button>
+        </div>
+        <div class="siot-who" id="siot-who">未登陆</div>
+        <button type="button" class="siot-x" id="siot-close" title="关闭">×</button>
       </div>
-      <div class="siot-head"><b>主题 Topic</b><button type="button" class="siot-add" id="siot-add-topic">＋ 新建主题</button></div>
-      <div id="siot-topics"></div>
-      <p class="siot-hint">SIoT 主题格式：项目名/设备名，例如 my_topic、class01/light1。可新建多个主题，供不同设备收发消息。</p>
-      <div class="siot-actions">
-        <button class="tb-btn" id="siot-cancel">取消</button>
-        <button class="tb-btn primary" id="siot-ok">保存设置</button>
+
+      <div class="siot-body">
+        <!-- ① 登陆 -->
+        <section class="siot-panel" data-panel="login">
+          <div class="siot-field"><label for="siot-user">帐号</label>
+            <input type="text" id="siot-user" maxlength="30" value="siot"></div>
+          <div class="siot-field"><label for="siot-pwd">密码</label>
+            <input type="password" id="siot-pwd" maxlength="40" value="dfrobot"></div>
+          <div class="siot-field"><label for="siot-server">服务器 IP</label>
+            <input type="text" id="siot-server" maxlength="60" value="127.0.0.1"></div>
+          <div class="siot-field"><label for="siot-client">客户端 ID</label>
+            <input type="text" id="siot-client" maxlength="40" value="zkb_class_01"></div>
+          <div class="siot-btns">
+            <button type="button" class="siot-btn" id="siot-login">登陆</button>
+            <button type="button" class="siot-btn ghost hidden" id="siot-logout">退出登陆</button>
+          </div>
+          <p class="siot-hint">默认帐号 <b>siot</b>、密码 <b>dfrobot</b>（SIoT 软件自带）。<br>
+            服务器 IP 填运行 SIoT 的那台电脑地址，课堂同一台电脑可填 127.0.0.1。<br>
+            客户端 ID 不能与别人重复，建议用「班级+姓名拼音」。</p>
+          <p class="siot-hint dim">积木「MQTT 初始化参数」的默认值就取自这里，
+            订阅 / 发送 / 接收积木的主题也来自「项目列表」「设备列表」。</p>
+        </section>
+
+        <!-- ② 项目列表 -->
+        <section class="siot-panel hidden" data-panel="projects">
+          <div class="siot-sec">主题（项目ID/设备名）</div>
+          <div class="siot-query">
+            <input type="text" id="siot-proj-q" placeholder="项目ID">
+            <select id="siot-proj-limit"><option>100 条</option><option>50 条</option><option>20 条</option></select>
+            <button type="button" class="siot-btn sm" id="siot-proj-search">查询</button>
+          </div>
+          <table class="siot-table">
+            <thead><tr><th>项目ID</th><th>备注</th><th>操作</th></tr></thead>
+            <tbody id="siot-proj-rows"></tbody>
+          </table>
+          <div class="siot-newrow">
+            <input type="text" id="siot-new-proj" placeholder="新建项目ID，如 DFRobot">
+            <button type="button" class="siot-btn sm" id="siot-add-proj">＋ 新建项目</button>
+          </div>
+        </section>
+
+        <!-- ③ 设备列表 -->
+        <section class="siot-panel hidden" data-panel="devices">
+          <div class="siot-sec">全部设备</div>
+          <div class="siot-query">
+            <input type="text" id="siot-dev-proj" placeholder="项目ID">
+            <input type="text" id="siot-dev-q" placeholder="设备名称">
+            <select id="siot-dev-limit"><option>100 条</option><option>50 条</option><option>20 条</option></select>
+            <button type="button" class="siot-btn sm" id="siot-dev-search">查询</button>
+          </div>
+          <table class="siot-table dev">
+            <thead><tr><th>项目ID</th><th>名称</th><th>备注</th><th>操作</th></tr></thead>
+            <tbody id="siot-dev-rows"></tbody>
+          </table>
+          <div class="siot-newrow">
+            <input type="text" id="siot-new-dev-proj" placeholder="项目ID">
+            <input type="text" id="siot-new-dev" placeholder="新建设备名，如 Seifer">
+            <button type="button" class="siot-btn sm" id="siot-add-dev">＋ 新建设备</button>
+          </div>
+          <div class="siot-msgs hidden" id="siot-msgs">
+            <div class="siot-msgs-head"><b id="siot-msgs-title">消息</b>
+              <button type="button" class="siot-link" id="siot-msgs-close">收起</button></div>
+            <div id="siot-msgs-body"></div>
+          </div>
+        </section>
+
+        <!-- ④ 发送消息 -->
+        <section class="siot-panel hidden" data-panel="send">
+          <div class="siot-sec">主题（项目ID/设备名）</div>
+          <input type="text" id="siot-send-topic" list="siot-topic-list" placeholder="项目ID/设备名，如 DFRobot/Seifer">
+          <datalist id="siot-topic-list"></datalist>
+          <div class="siot-sec mt">消息</div>
+          <textarea id="siot-send-msg" rows="3" placeholder="消息"></textarea>
+          <p class="siot-hint">（为消息加上 <b>-&gt;</b> 前缀代表此消息为纯指令消息，不会被存入数据库。例："-&gt;off"）</p>
+          <div class="siot-btns"><button type="button" class="siot-btn" id="siot-send">发送</button></div>
+          <div class="siot-sendlog" id="siot-sendlog"></div>
+        </section>
       </div>
     </div>
   </div>
@@ -583,42 +658,42 @@
   <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hans.js"></script>
   <!-- 应用脚本（版本号用于刷新浏览器缓存） -->
-  <script src="js/blocks-defs.js?v=20261123a"></script>
-  <script src="js/device-blocks.js?v=20261123a"></script>
-  <script src="js/store.js?v=20261123a"></script>
-  <script src="js/siot-config.js?v=20261123a"></script>
-  <script src="js/project.js?v=20261123a"></script>
+  <script src="js/blocks-defs.js?v=20261123b"></script>
+  <script src="js/device-blocks.js?v=20261123b"></script>
+  <script src="js/store.js?v=20261123b"></script>
+  <script src="js/siot-config.js?v=20261123b"></script>
+  <script src="js/project.js?v=20261123b"></script>
   <!-- 第四十五轮：py 源码 → 积木 的逆向转换器（打开六年级 .py 示例能还原成真积木） -->
-  <script src="js/py2blocks.js?v=20261123a"></script>
-  <script src="js/xfyun.js?v=20261123a"></script>
-  <script src="js/ai-config.js?v=20261123a"></script>
-  <script src="js/toolbox.js?v=20261123a"></script>
-  <script src="js/gen-python.js?v=20261123a"></script>
-  <script src="js/gen-sim.js?v=20261123a"></script>
-  <script src="js/devices.js?v=20261123a"></script>
+  <script src="js/py2blocks.js?v=20261123b"></script>
+  <script src="js/xfyun.js?v=20261123b"></script>
+  <script src="js/ai-config.js?v=20261123b"></script>
+  <script src="js/toolbox.js?v=20261123b"></script>
+  <script src="js/gen-python.js?v=20261123b"></script>
+  <script src="js/gen-sim.js?v=20261123b"></script>
+  <script src="js/devices.js?v=20261123b"></script>
   <!-- 第五十轮：拓展库的详细文字介绍 + 分镜动画「视频介绍」
        要放在 devices.js 之后（依赖 ZKB.deviceMeta / ZKB.deviceIcon） -->
-  <script src="js/device-intro.js?v=20261123a"></script>
-  <script src="js/sim-board.js?v=20261123a"></script>
-  <script src="js/mqtt-bus.js?v=20261123a"></script>
-  <script src="js/sim-engine.js?v=20261123a"></script>
-  <script src="js/vision.js?v=20261123a"></script>
-  <script src="js/vision-ai.js?v=20261123a"></script>
-  <script src="js/ml5.js?v=20261123a"></script>
-  <script src="js/speech.js?v=20261123a"></script>
-  <script src="js/oled-image.js?v=20261123a"></script>
-  <script src="js/stage-scene.js?v=20261123a"></script>
-  <script src="js/stage.js?v=20261123a"></script>
-  <script src="js/qrcode.js?v=20261123a"></script>
-  <script src="js/matlib.js?v=20261123a"></script>
-  <script src="js/music-lib.js?v=20261123a"></script>
-  <script src="js/board3d.js?v=20261123a"></script>
-  <script src="js/wirelib.js?v=20261123a"></script>
-  <script src="js/serial-link.js?v=20261123a"></script>
-  <script src="js/examples.js?v=20261123a"></script>
+  <script src="js/device-intro.js?v=20261123b"></script>
+  <script src="js/sim-board.js?v=20261123b"></script>
+  <script src="js/mqtt-bus.js?v=20261123b"></script>
+  <script src="js/sim-engine.js?v=20261123b"></script>
+  <script src="js/vision.js?v=20261123b"></script>
+  <script src="js/vision-ai.js?v=20261123b"></script>
+  <script src="js/ml5.js?v=20261123b"></script>
+  <script src="js/speech.js?v=20261123b"></script>
+  <script src="js/oled-image.js?v=20261123b"></script>
+  <script src="js/stage-scene.js?v=20261123b"></script>
+  <script src="js/stage.js?v=20261123b"></script>
+  <script src="js/qrcode.js?v=20261123b"></script>
+  <script src="js/matlib.js?v=20261123b"></script>
+  <script src="js/music-lib.js?v=20261123b"></script>
+  <script src="js/board3d.js?v=20261123b"></script>
+  <script src="js/wirelib.js?v=20261123b"></script>
+  <script src="js/serial-link.js?v=20261123b"></script>
+  <script src="js/examples.js?v=20261123b"></script>
   <!-- 第四十九轮：信息科技教材（湘科版）示例程序 -->
-  <script src="js/textbook-examples.js?v=20261123a"></script>
-  <script src="js/app.js?v=20261123a"></script>
+  <script src="js/textbook-examples.js?v=20261123b"></script>
+  <script src="js/app.js?v=20261123b"></script>
 
   <!-- ============ AI 设置弹窗（科大讯飞凭据） ============ -->
   <div id="ai-cfg-mask" class="cfg-mask hidden">

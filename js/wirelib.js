@@ -964,11 +964,51 @@
 
   /* 接口在「舞台坐标系」中的位置（供命中检测使用） */
   function portPos(port) {
-    var p = allPorts().filter(function (x) { return x.pin === port; })[0];
-    if (!p) return null;
-    var scale = boardScale();
-    var o = boardOrigin();
-    return { x: o.x + p.x * scale, y: o.y + vbY(p.y) * scale, raw: p };
+    var stage = $('wl-stage');
+    if (!stage) return null;
+    var g = document.querySelector('#wl-ports .wl-port[data-port="' + port + '"]');
+    if (!g) {
+      var p0 = allPorts().filter(function (x) { return x.pin === port; })[0];
+      if (!p0) return null;
+      var sc = boardScale(), o0 = boardOrigin();
+      return { x: o0.x + p0.x * sc, y: o0.y + vbY(p0.y) * sc, raw: p0 };
+    }
+    /* 用接口圆点的真实屏幕位置反算，viewBox 有留白 / 页面缩放时也精准 */
+    var c = g.querySelector('circle') || g;
+    var r = c.getBoundingClientRect();
+    var sr = stage.getBoundingClientRect();
+    return { x: r.x + r.width / 2 - sr.x, y: r.y + r.height / 2 - sr.y,
+      raw: allPorts().filter(function (x) { return x.pin === port; })[0] || null };
+  }
+
+  /* 屏幕坐标 → SVG viewBox 坐标（走 SVG 自己的 CTM，兼容留白与缩放） */
+  function clientToVb(cx, cy) {
+    var svg = $('wl-svg');
+    if (!svg || !svg.getScreenCTM) return { x: cx, y: cy };
+    try {
+      var pt = svg.createSVGPoint();
+      pt.x = cx; pt.y = cy;
+      var m = svg.getScreenCTM();
+      if (!m) return { x: cx, y: cy };
+      var v = pt.matrixTransform(m.inverse());
+      return { x: v.x, y: v.y };
+    } catch (e) { return { x: cx, y: cy }; }
+  }
+
+  /* 接口圆点的屏幕坐标（client 坐标系） */
+  function portClient(port) {
+    var g = document.querySelector('#wl-ports .wl-port[data-port="' + port + '"]');
+    if (!g) return null;
+    var c = g.querySelector('circle') || g;
+    var r = c.getBoundingClientRect();
+    if (!r.width && !r.height) return null;
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  }
+
+  /* 设备控点的屏幕坐标 */
+  function anchorClient(node, side) {
+    var nr = node.getBoundingClientRect();
+    return { x: nr.left + (side === 'l' ? 0 : nr.width), y: nr.top + nr.height / 2 };
   }
 
   /* 舞台像素坐标 → SVG viewBox 坐标。
@@ -1102,17 +1142,24 @@
 
       var node = document.querySelector('.wl-part[data-dev="' + c.devId + '"]');
       if (!node) return;
-      /* 从离接口较近的一侧控点出线 */
-      var al = stageToVb(anchorPosStage(node, 'l').x, anchorPosStage(node, 'l').y);
-      var ar = stageToVb(anchorPosStage(node, 'r').x, anchorPosStage(node, 'r').y);
+      /* 从离接口较近的一侧控点出线（用真实屏幕坐标换算，缩放/留白都准） */
+      var alC = anchorClient(node, 'l'), arC = anchorClient(node, 'r');
+      var al = clientToVb(alC.x, alC.y), ar = clientToVb(arC.x, arC.y);
       /* M 组连接 → 同组两个物理端口各画一条线；普通连接 → 一条 */
       var targets = connPorts(c);
       var segs = '';
       targets.forEach(function (tp) {
-        var raw = portDef(tp);
-        if (!raw) return;
-        var a = Math.abs(al.x - raw.x) <= Math.abs(ar.x - raw.x) ? al : ar;
-        var sx = a.x, sy = a.y, ex = raw.x, ey = raw.y;
+        var pc = portClient(tp);
+        var pv;
+        if (pc) pv = clientToVb(pc.x, pc.y);
+        else {
+          /* 无版面信息（jsdom / 尚未渲染）时退回设计坐标，保证连线仍可绘制 */
+          var raw0 = portDef(tp);
+          if (!raw0) return;
+          pv = { x: raw0.x, y: raw0.y };
+        }
+        var a = Math.abs(al.x - pv.x) <= Math.abs(ar.x - pv.x) ? al : ar;
+        var sx = a.x, sy = a.y, ex = pv.x, ey = pv.y;
         var mx = (sx + ex) / 2;
         var d = 'M' + sx + ',' + sy + ' C' + sx + ',' + (sy + 30) + ' ' +
           mx + ',' + (ey - 30) + ' ' + ex + ',' + ey;
@@ -1134,12 +1181,16 @@
     if (wiring && wiring.devId) {
       var node2 = document.querySelector('.wl-part[data-dev="' + wiring.devId + '"]');
       if (node2) {
-        var ap = anchorPosStage(node2, wiring.side || 'r');
-        var s = stageToVb(ap.x, ap.y);
-        var m = stageToVb(wiring.mx, wiring.my);
+        var ap = anchorClient(node2, wiring.side || 'r');
+        var s = clientToVb(ap.x, ap.y);
+        var m = clientToVb(wiring.mx, wiring.my);
         var col2 = colorOfPort((DEVICE_PORT[ZKB.baseOf ? ZKB.baseOf(wiring.devId) : wiring.devId] || ['P0'])[0]);
-        parts.push('<path d="M' + s.x + ',' + s.y + ' Q' + s.x + ',' + ((s.y + m.y) / 2) +
-          ' ' + ((s.x + m.x) / 2) + ',' + m.y + '" fill="none" stroke="' + col2 +
+        /* 第七十三轮：曲线要真正画到鼠标 / 吸附点上（原来只画到中点，
+           看起来像「线断在半路」，学生以为没接上）。 */
+        var c1x = s.x, c1y = s.y + Math.max(24, Math.abs(m.y - s.y) * 0.45);
+        var c2x = m.x, c2y = m.y - Math.max(18, Math.abs(m.y - s.y) * 0.35);
+        parts.push('<path d="M' + s.x + ',' + s.y + ' C' + c1x + ',' + c1y +
+          ' ' + c2x + ',' + c2y + ' ' + m.x + ',' + m.y + '" fill="none" stroke="' + col2 +
           '" stroke-width="3.2" stroke-dasharray="8 5" stroke-linecap="round" opacity=".95"/>' +
           '<circle cx="' + s.x + '" cy="' + s.y + '" r="4.5" fill="' + col2 + '"/>' +
           '<circle cx="' + m.x + '" cy="' + m.y + '" r="5.5" fill="' + col2 +
@@ -1200,8 +1251,10 @@
    * 交互：左键拖动移动硬件 · 拖到接口连线 · 右键菜单
    * ============================================================ */
   var dragging = null;
-  var wiring = null;      /* 正在拉线：{devId, side, mx, my} —— 从设备控点出线 */
+  var wiring = null;      /* 正在拉线：{devId, side, mx, my, hot} —— 从设备控点出线 */
   var anchorDrag = false; /* 按住控点拖线中（松开时在接口上即完成连接） */
+  var connectGuard = 0;   /* 刚接完线的时间戳：这段时间内的 click 不算「点接口断开」 */
+  var suppressWiringClick = false; /* 刚结束一次拖线：随后的 click 不要取消拉线 */
   var suppressNextClick = false;  /* 刚拖动过：本次 click 不当作"选中" */
   var bound = false;
 
@@ -1241,22 +1294,33 @@
     }, true);
 
     /* 控点拖出后在接口上松开 → 完成连接。
-       第七十二轮：命中判定改为「DOM 命中 + 就近接口兜底」，
-       连线热区 / 缩放层可能挡住 elementFromPoint，只要落在接口附近即吸附。 */
+       第七十三轮：命中判定统一走「DOM 命中 + 就近接口吸附」，
+       松手落点离接口 46px 内都算点中，避免学生手抖接不上；
+       落在接口外则保持拉线，可继续把线移到接口上再点一次。 */
     document.addEventListener('mouseup', function (e) {
-      if (!wiring || !anchorDrag) return;
+      if (!wiring) return;
+      var wasDrag = anchorDrag;
       anchorDrag = false;
-      var devId = wiring.devId;
-      var pg = null;
-      try {
-        var el = document.elementFromPoint(e.clientX, e.clientY);
-        pg = el && el.closest ? el.closest('.wl-port') : null;
-      } catch (err) { }
-      var port = pg ? pg.getAttribute('data-port') : null;
-      if (!port) port = nearestPortAt(e.clientX, e.clientY);
-      if (port) tryConnect(devId, port);
+      /* 只是点了一下控点（没拖动）→ 保持出线状态，等学生点接口 */
+      if (!wasDrag) return;
+      /* 拖动结束会紧跟一个 click（落在共同祖先上），不能让它把拉线取消掉 */
+      suppressWiringClick = true;
+      setTimeout(function () { suppressWiringClick = false; }, 260);
+      var port = portAtClient(e.clientX, e.clientY);
+      if (port) tryConnect(wiring.devId, port);
       /* 未落在接口上：保持拉线状态，可再点击接口完成（点空白取消） */
     });
+
+    /* 计算屏幕坐标命中的接口：先 DOM 命中，再就近吸附 */
+    function portAtClient(cx, cy) {
+      var pg = null;
+      try {
+        var el = document.elementFromPoint(cx, cy);
+        pg = el && el.closest ? el.closest('.wl-port') : null;
+      } catch (err) { }
+      if (pg && !pg.classList.contains('wl-port-dim')) return pg.getAttribute('data-port');
+      return nearestPortAt(cx, cy, wiring && wiring.devId);
+    }
 
     stage.addEventListener('mousedown', function (e) {
       if (e.button === 2) return;
@@ -1271,10 +1335,13 @@
 
     /* ---- 点击：接口完成连接 / 控点出线 / 设备选中 ---- */
     stage.addEventListener('click', function (e) {
+      /* 拖线松手后会紧跟一个 click：忽略它，保留拉线状态让学生再点接口 */
+      if (suppressWiringClick) { suppressWiringClick = false; return; }
       /* 已在拉线中：本次点击若落在接口上 → 完成连接 */
       if (wiring) {
         var pg = e.target.closest ? e.target.closest('.wl-port') : null;
-        if (pg) { tryConnect(wiring.devId, pg.getAttribute('data-port')); return; }
+        var pgPort = pg ? pg.getAttribute('data-port') : portAtClient(e.clientX, e.clientY);
+        if (pgPort) { tryConnect(wiring.devId, pgPort); return; }
         /* 落在另一个控点上 → 从该控点重新出线 */
         var an = e.target.closest ? e.target.closest('.wl-anchor') : null;
         if (an) {
@@ -1312,18 +1379,76 @@
       if (node) selectPart(node);
     });
 
-    /* ---- 拉线过程中移动鼠标：线跟随 + 高亮可用接口 ----
-       第七十二轮：监听改挂 document，鼠标移出硬件连接面板时连线依然跟着走。 */
-    document.addEventListener('mousemove', function (e) {
+    /* ---- 拉线过程中移动鼠标：线跟随 + 就近吸附 + 高亮可用接口 ----
+       第七十三轮：监听挂 document（移出面板也跟随）；鼠标靠近某个可用接口时
+       线头磁性吸附到接口中心，并给该接口加 .hot 光圈，松手/点击即可连接。 */
+    function trackPointer(cx, cy) {
       if (!wiring) return;
       var stage2 = $('wl-stage');
       if (!stage2) return;
-      var host = stage2.getBoundingClientRect();
-      wiring.mx = e.clientX - host.left;
-      wiring.my = e.clientY - host.top;
+      var port = nearestPortAt(cx, cy, wiring.devId);
+      var pp = port ? portClient(port) : null;
+      wiring.hot = port || null;
+      /* 靠近接口时线头磁性吸附到接口中心 */
+      wiring.mx = pp ? pp.x : cx;
+      wiring.my = pp ? pp.y : cy;
+      stage2.querySelectorAll('.wl-port.hot').forEach(function (g) { g.classList.remove('hot'); });
+      if (port) {
+        var g2 = stage2.querySelector('.wl-port[data-port="' + port + '"]');
+        if (g2) g2.classList.add('hot');
+      }
       /* 就地切换 class 高亮可连接接口（不重建 DOM） */
       highlightPorts(wiring.devId);
       drawLinks();
+    }
+    document.addEventListener('mousemove', function (e) {
+      if (!wiring) return;
+      trackPointer(e.clientX, e.clientY);
+    });
+    document.addEventListener('touchmove', function (e) {
+      if (!wiring || !e.touches || !e.touches[0]) return;
+      trackPointer(e.touches[0].clientX, e.touches[0].clientY);
+      e.preventDefault();
+    }, { passive: false });
+
+    /* ---- 触屏：按住控点拖线、点接口完成（平板 / 手机也能接线） ---- */
+    stage.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches[0]) return;
+      var t = e.touches[0];
+      if (wiring) {
+        var pg0 = e.target.closest ? e.target.closest('.wl-port') : null;
+        if (pg0) {
+          e.preventDefault();
+          tryConnect(wiring.devId, pg0.getAttribute('data-port'));
+          return;
+        }
+      }
+      var an = e.target.closest ? e.target.closest('.wl-anchor') : null;
+      if (!an) return;
+      var node = an.closest('.wl-part');
+      if (!node) return;
+      e.preventDefault();
+      e.stopPropagation();
+      anchorDrag = true;
+      selectPart(node);
+      startWiringFrom(node.getAttribute('data-dev'), an.getAttribute('data-side'));
+      trackPointer(t.clientX, t.clientY);
+    }, { passive: false });
+
+    document.addEventListener('touchend', function (e) {
+      if (!wiring) return;
+      var wasDrag = anchorDrag;
+      anchorDrag = false;
+      if (!wasDrag) return;
+      var t = (e.changedTouches && e.changedTouches[0]) || null;
+      if (!t) return;
+      var port = portAtClient(t.clientX, t.clientY);
+      if (port) tryConnect(wiring.devId, port);
+    });
+
+    /* Esc / 右键 = 取消正在拉的线（控点保留，可重新拖） */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && wiring) cleanupWiring();
     });
 
     /* ---- 右键：右键连接线断开 / 取消拉线 / 设备更多选项 ---- */
@@ -1480,6 +1605,8 @@
 
     /* ---- 点击接口：断开该硬件 ---- */
     stage.addEventListener('click', function (e) {
+      /* 第七十三轮：刚接完线的那一下 click 不当作「点接口断开」，避免刚连上就弹确认 */
+      if (Date.now() < connectGuard) return;
       /* 第三十九轮：金手指（gold-used）也能点断开 */
       var pg = e.target.closest ? e.target.closest('.wl-port.used, .wl-port.gold-used') : null;
       if (!pg) return;
@@ -1510,7 +1637,10 @@
         .forEach(function (p) { p.classList.remove('wire-src'); });
       stage.querySelectorAll('.wl-port.wire-ok')
         .forEach(function (g) { g.classList.remove('wire-ok'); });
+      stage.querySelectorAll('.wl-port.hot')
+        .forEach(function (g) { g.classList.remove('hot'); });
     }
+    document.body.classList.remove('zkb-wiring');
     /* 恢复全部接口显示（清掉拉线高亮） */
     highlightPorts(null);
     drawLinks();
@@ -1545,6 +1675,7 @@
       conns.push({ devId: devId, port: pair });
       saveConns();
       ZKB.toast(nm + ' 已连接到 ' + pair + ' 组（' + M_PAIR_PORTS[pair].join(' / ') + '）');
+      connectGuard = Date.now() + 700;
       cleanupWiring();
       render();
       reselectPart(devId);   /* 第七十二轮：接完线控点依然可见 */
@@ -1554,6 +1685,7 @@
     conns.push({ devId: devId, port: port });
     saveConns();
     ZKB.toast(nm + ' 已连接到 ' + port);
+    connectGuard = Date.now() + 700;
     cleanupWiring();
     render();
     reselectPart(devId);     /* 第七十二轮：接完线控点依然可见 */
@@ -1561,13 +1693,22 @@
 
   /* 第七十二轮：从屏幕坐标就近找接口。
      连线热区 / 缩放层可能挡住 elementFromPoint，只要松手位置离接口够近就吸附。 */
-  function nearestPortAt(clientX, clientY) {
-    var best = null, bestD = 42;
+  function nearestPortAt(clientX, clientY, devId) {
+    var best = null, bestD = 46;
     var ports = document.querySelectorAll('#wl-ports .wl-port');
     for (var i = 0; i < ports.length; i++) {
       var g = ports[i];
       if (g.classList.contains('wl-port-dim')) continue;
-      var r = g.getBoundingClientRect();
+      /* 已被别的设备占用的接口不再吸附（同设备自己接过的仍可选回） */
+      if (devId && g.classList.contains('used')) {
+        var pn = g.getAttribute('data-port');
+        var byOther = conns.some(function (c) {
+          return !c.board && c.devId !== devId && connPorts(c).indexOf(pn) >= 0;
+        });
+        if (byOther) continue;
+      }
+      var c0 = g.querySelector('circle') || g;
+      var r = c0.getBoundingClientRect();
       var dx = clientX - (r.left + r.width / 2);
       var dy = clientY - (r.top + r.height / 2);
       var d = Math.sqrt(dx * dx + dy * dy);
@@ -1591,14 +1732,15 @@
       .forEach(function (p) { p.classList.remove('wire-src'); });
     var node = stage.querySelector('.wl-part[data-dev="' + devId + '"]');
     if (node) node.classList.add('wire-src');
-    /* 线尾初始落在控点上 */
+    /* 线尾初始落在控点上（client 坐标） */
     var host = stage.getBoundingClientRect();
-    var cx = host.width / 2, cy = host.height / 2;
+    var cx = host.left + host.width / 2, cy = host.top + host.height / 2;
     if (node) {
-      var ap = anchorPosStage(node, side || 'r');
+      var ap = anchorClient(node, side || 'r');
       cx = ap.x; cy = ap.y;
     }
-    wiring = { devId: devId, side: side || 'r', mx: cx, my: cy };
+    wiring = { devId: devId, side: side || 'r', mx: cx, my: cy, hot: null };
+    document.body.classList.add('zkb-wiring');
     /* 只高亮引脚数匹配的接口 */
     highlightPorts(devId);
     drawLinks();
@@ -1851,6 +1993,7 @@
     },
     /* 清理拉线状态 */
     cancelWiring: cleanupWiring,
+    _wiring: function () { return wiring; },
     portOf: function (devId) {
       var base = (ZKB.baseOf ? ZKB.baseOf(devId) : devId);
       var rec = DEVICE_PORT[base] || [];

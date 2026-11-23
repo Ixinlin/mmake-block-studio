@@ -161,7 +161,11 @@
     /* 第七十二轮：MQTT 积木的默认参数 / 主题从顶栏「☁ SIoT」设置读取。
        设置里可以新建多个 Topic，这里取第一个作为拖出即用的默认值。 */
     var siot = (ZKB.SIoTConfig && ZKB.SIoTConfig.get) ? ZKB.SIoTConfig.get() : null;
-    var topic0 = (siot && siot.topics && siot.topics[0]) || 'my_topic';
+    /* 第七十三轮：主题由「项目列表 / 设备列表」推导（项目ID/设备名） */
+    var topic0 = 'my_topic';
+    try {
+      if (ZKB.SIoTConfig && ZKB.SIoTConfig.topics) topic0 = ZKB.SIoTConfig.topics()[0] || topic0;
+    } catch (e) { }
     var textShadow = function (name, val) {
       return '<value name="' + name + '"><shadow type="text"><field name="TEXT">' +
         escapeAttr(val) + '</field></shadow></value>';
@@ -517,16 +521,15 @@
     },
     wifi: { name: 'WiFi', colour: C.net, types: ['zk_wifi_connect', 'zk_wifi_ok'] },
     ntp: { name: 'NTP 网络时间', colour: C.net, types: ['zk_ntp_sync', 'zk_time_now'] },
+    /* 第七十三轮：按参考图收敛为 7 块常用积木 + 1 个「MQTT 消息」值块。
+       直连写法 zk_mqtt_connect、旧版 zk_when_mqtt（值口版主题）、
+       语句版 zk_mqtt_msg_do、弹窗版 zk_mqtt_output 都不再出现在积木区，
+       但定义仍保留 —— 老工程打开时积木不会变成「未定义」。 */
     mqtt: {
       name: 'MQTT', colour: C.net,
       types: ['zk_siot_init', 'zk_mqtt_do_connect', 'zk_mqtt_ok',
         'zk_mqtt_sub', 'zk_mqtt_pub', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
-        'zk_when_mqtt', 'zk_mqtt_msg',
-        /* 第六十八轮：输出 MQTT 消息（弹窗）。zk_print 是通用输出积木，
-           按参考图也能与「MQTT 收到的消息内容」组合使用。 */
-        'zk_mqtt_output', 'zk_print',
-        /* 通用 MQTT（不走 SIoT 平台）的直连写法 */
-        'zk_mqtt_connect']
+        'zk_mqtt_msg']
     },
     /* 第六十轮：蓝牙（BLE HID 键盘/鼠标，无线，不需要接线） */
     ble: {
@@ -577,24 +580,34 @@
       types: ['zk_pin_dout', 'zk_active_buzzer_on',
         'zk_active_buzzer_off', 'zk_active_buzzer_state']
     },
-    /* 第七十二轮：机器学习(ML5)，拓展库「其他」类别里的 5 类视觉能力 */
+    /* 第七十三轮：机器学习(ML5) —— 摄像头 + 五类视觉能力（按 Mind+ 分组） */
     ml5: {
       name: '机器学习(ML5)', colour: C.ml5, types: [],
       children: [
-        { name: 'KNN物体分类', colour: '#7b3294', types: [
-          'zk_ml5_knn_start', 'zk_ml5_knn_label', 'zk_ml5_knn_conf'
+        { name: '摄像头', colour: '#d81b60', types: [
+          'zk_ml5_cam_show', 'zk_ml5_cam_onoff', 'zk_ml5_cam_select',
+          'zk_ml5_cam_alpha', 'zk_ml5_cam_snap', 'zk_ml5_draw'
         ] },
-        { name: '人脸追踪', colour: '#8e24aa', types: [
-          'zk_ml5_face_start', 'zk_ml5_face_field'
+        { name: 'KNN物体分类', colour: '#c2185b', types: [
+          'zk_ml5_knn_init', 'zk_ml5_knn_tag_cam', 'zk_ml5_knn_tag_files',
+          'zk_ml5_knn_train', 'zk_ml5_knn_detect', 'zk_ml5_knn_result',
+          'zk_ml5_knn_clear_tag', 'zk_ml5_knn_clear',
+          'zk_ml5_knn_load', 'zk_ml5_knn_save'
         ] },
-        { name: '人脸识别', colour: '#5e35b1', types: [
-          'zk_ml5_facerec_start', 'zk_ml5_face_name'
+        { name: 'FaceAPI人脸追踪', colour: '#e6357a', types: [
+          'zk_ml5_face_init', 'zk_ml5_face_mark', 'zk_ml5_face_count',
+          'zk_ml5_face_point'
         ] },
-        { name: '姿态追踪', colour: '#3949ab', types: [
-          'zk_ml5_pose_start', 'zk_ml5_pose_part'
+        { name: 'FaceAPI人脸识别', colour: '#ad1457', types: [
+          'zk_ml5_rec_init', 'zk_ml5_rec_cam', 'zk_ml5_rec_files',
+          'zk_ml5_rec_once', 'zk_ml5_rec_result', 'zk_ml5_rec_conf'
         ] },
-        { name: '物体识别', colour: '#1e88e5', types: [
-          'zk_ml5_obj_start', 'zk_ml5_obj_label', 'zk_ml5_obj_conf'
+        { name: 'PoseNet姿态追踪', colour: '#8e24aa', types: [
+          'zk_ml5_pose_init', 'zk_ml5_pose_mark', 'zk_ml5_pose_point'
+        ] },
+        { name: 'mobileNet物体识别', colour: '#6a1b9a', types: [
+          'zk_ml5_obj_init', 'zk_ml5_obj_run', 'zk_ml5_obj_result',
+          'zk_ml5_obj_conf'
         ] }
       ]
     },

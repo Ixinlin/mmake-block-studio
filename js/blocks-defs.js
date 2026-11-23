@@ -123,7 +123,7 @@
     /* DFRobot 新增硬件 */
     analog: '#0f8f8a',
     /* 第七十二轮：机器学习(ML5) —— 紫色，与 AI 摄像头区分 */
-    ml5: '#7b3294',
+    ml5: '#d81b60',   /* 第七十三轮：按参考图改成玫红（机器学习专用色） */
     /* 机器人（巡线 / 送餐） */
     robot: '#7048e8',
     /* 第三十轮：舞台运动 / 外观（与板载蓝 #1e88e5、板载灯粉 #d63384 拉开差距） */
@@ -1501,10 +1501,10 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     this.getInput('PORT').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">1883</field></shadow>'));
   });
   def('zk_mqtt_pub', {
-    message0: 'MQTT 发布 主题 %1 内容 %2',
+    message0: 'MQTT 发送消息 %1 至 %2',
     args0: [
-      { type: 'input_value', name: 'TOPIC' },
-      { type: 'input_value', name: 'MSG' }
+      { type: 'input_value', name: 'MSG' },
+      { type: 'input_value', name: 'TOPIC' }
     ],
     previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true
   }, function () {
@@ -1841,11 +1841,19 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     activeBuzzer: ['zk_pin_dout', 'zk_active_buzzer_on',
       'zk_active_buzzer_off', 'zk_active_buzzer_state'],
     /* 第七十二轮：机器学习(ML5) 五类能力 */
-    ml5: ['zk_ml5_knn_start', 'zk_ml5_knn_label', 'zk_ml5_knn_conf',
-      'zk_ml5_face_start', 'zk_ml5_face_field',
-      'zk_ml5_facerec_start', 'zk_ml5_face_name',
-      'zk_ml5_pose_start', 'zk_ml5_pose_part',
-      'zk_ml5_obj_start', 'zk_ml5_obj_label', 'zk_ml5_obj_conf'],
+    ml5: ['zk_ml5_cam_show', 'zk_ml5_cam_onoff', 'zk_ml5_cam_select',
+      'zk_ml5_cam_alpha', 'zk_ml5_cam_snap', 'zk_ml5_draw',
+      'zk_ml5_knn_init', 'zk_ml5_knn_tag_cam', 'zk_ml5_knn_tag_files',
+      'zk_ml5_knn_train', 'zk_ml5_knn_detect', 'zk_ml5_knn_result',
+      'zk_ml5_knn_conf', 'zk_ml5_knn_clear_tag', 'zk_ml5_knn_clear',
+      'zk_ml5_knn_load', 'zk_ml5_knn_save',
+      'zk_ml5_face_init', 'zk_ml5_face_mark', 'zk_ml5_face_count',
+      'zk_ml5_face_point',
+      'zk_ml5_rec_init', 'zk_ml5_rec_cam', 'zk_ml5_rec_files',
+      'zk_ml5_rec_once', 'zk_ml5_rec_result', 'zk_ml5_rec_conf',
+      'zk_ml5_pose_init', 'zk_ml5_pose_mark', 'zk_ml5_pose_point',
+      'zk_ml5_obj_init', 'zk_ml5_obj_run', 'zk_ml5_obj_result',
+      'zk_ml5_obj_conf'],
     dht: ['zk_dht_measure', 'zk_dht_val'],
     ultrasonic: ['zk_ultra'],
     servo: ['zk_servo'],
@@ -3274,29 +3282,35 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
        _siot.set_callback(cb) / _siot.connect() / _siot.getsubscribe(topic) /
        _siot.publish(topic, msg) / _siot.loop()
      WiFi 与 MQTT 都是无线协议：不接线、不弹连接画面。 */
-  def('zk_siot_init', {
-    message0: 'SIoT 初始化 客户端ID %1 服务器 %2 用户名 %3 密码 %4',
-    args0: [
-      { type: 'input_value', name: 'CLIENT_ID' },
-      { type: 'input_value', name: 'SERVER' },
-      { type: 'input_value', name: 'IOT_USER' },
-      { type: 'input_value', name: 'IOT_PWD' }
-    ],
-    previousStatement: null, nextStatement: null, colour: C.net,
-    tooltip: '创建 IoT 客户端：客户端 ID / 服务器地址 / 用户名 / 密码\n' +
-      '示例：userA / 192.168.1.150 / siot / zhangkong'
-  });
+  /* 第七十三轮：按参考图重做「MQTT 初始化参数」—— 四行竖排，
+     前三行是值口 + 文本影子块，拖出来就能直接改。
+     （用 appendDummyInput/appendValueInput 逐行拼，Blockly 才能正确换行） */
+  Blockly.Blocks['zk_siot_init'] = {
+    init: function () {
+      this.setPreviousStatement(true);
+      this.setNextStatement(true);
+      this.setColour(C.net);
+      this.appendDummyInput().appendField('MQTT 初始化参数');
+      this.appendValueInput('CLIENT_ID').appendField('客户端ID(不可重复)');
+      this.appendValueInput('SERVER').appendField('服务器IP');
+      this.appendValueInput('IOT_USER').appendField('用户');
+      this.appendValueInput('IOT_PWD').appendField('密码');
+      this.setInputsInline(false);
+      this.setTooltip('创建 MQTT 客户端：客户端ID / 服务器IP / 用户 / 密码\n' +
+        'SIoT 默认账号 siot、密码 dfrobot，服务器填运行 SIoT 的电脑 IP');
+    }
+  };
 
   def('zk_mqtt_do_connect', {
-    message0: '连接 MQTT 服务器',
+    message0: 'MQTT 发起连接',
     args0: [], previousStatement: null, nextStatement: null, colour: C.net,
-    tooltip: 'IoT 客户端发起连接（_siot.connect()），连接结果用「MQTT 已连接？」判断'
+    tooltip: '让 MQTT 客户端发起连接（_siot.connect()），结果用「MQTT 连接成功？」判断'
   });
 
   def('zk_mqtt_ok', {
-    message0: 'MQTT 已连接？',
+    message0: 'MQTT 连接成功？',
     args0: [], output: 'Boolean', colour: C.net,
-    tooltip: 'IoT 客户端是否已经连上服务器（与「WiFi 已连接？」是两件事）'
+    tooltip: 'MQTT 客户端是否已经连上服务器（与「WiFi 已连接？」是两件事）'
   });
 
   /* 订阅主题（1~3 个，mutation 与官方同构）
@@ -3304,7 +3318,7 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   function rebuildSub(block, n) {
     n = Math.max(1, Math.min(3, Number(n) || 1));
     while (block.inputList.length) block.removeInput(block.inputList[0].name);
-    block.appendDummyInput('HEAD').appendField('订阅 MQTT 主题');
+    block.appendDummyInput('HEAD').appendField('MQTT 订阅');
     for (var i = 0; i < n; i++) {
       block.appendValueInput('ADD' + i);
     }
@@ -3348,17 +3362,17 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   /* 当 MQTT 主题（自由文本）收到消息时 —— 对应官方 hunan_mpython3_siot_receive_from，
      官方的 TOPIC 是 field（不是值口），所以单独做一块 field_input 版。 */
   def('zk_when_mqtt_topic', {
-    message0: '当 MQTT 主题 %1 收到消息时',
-    args0: [{ type: 'field_input', name: 'TOPIC', text: '共享单车/方向' }],
+    message0: '当接收到 %1 的MQTT消息',
+    args0: [{ type: 'field_input', name: 'TOPIC', text: 'my_topic' }],
     nextStatement: null, colour: C.net, hat: 'cap', inputsInline: true,
-    tooltip: '订阅并等待：主题名可自己输入（如 求助/1）'
+    tooltip: '订阅并等待：主题名可自己输入（如 my_topic、DFRobot/Seifer）'
   });
 
   /* 当主题收到「指定内容」的消息时 —— 官方 hunan_mpython3_siot_receive_msg */
   def('zk_when_mqtt_msg', {
-    message0: '当主题 %1 收到消息 %2 时',
+    message0: '当接收到 %1 的消息为 %2',
     args0: [
-      { type: 'field_input', name: 'TOPIC', text: '灾害/滑坡' },
+      { type: 'field_input', name: 'TOPIC', text: 'my_topic' },
       { type: 'input_value', name: 'MSG' }
     ],
     nextStatement: null, colour: C.net, hat: 'cap', inputsInline: true,
@@ -3599,83 +3613,258 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   });
 
   /* ============================================================
-   * 第七十二轮：机器学习(ML5) 五类能力
+   * 第七十三轮：机器学习(ML5) —— 摄像头 + KNN + FaceAPI + PoseNet + mobileNet
    *
-   * 参考：参考资料/siot/ml5-next-gen-main（ml5.js v1.4.0）
-   *   KNN → featureExtractor("MobileNet")   人脸追踪 → faceMesh
-   *   人脸识别 → imageClassifier(自定义模型)  姿态 → bodyPose   物体 → imageClassifier("MobileNet")
-   * 网页仿真用内置样本数据（见 js/ml5.js），真机侧生成 UART 协议注释。
+   * 积木命名沿用 Mind+「机器学习」的课堂叫法：
+   *   摄像头控制 / KNN 物体分类 / FaceAPI 人脸追踪 / FaceAPI 人脸识别
+   *   / PoseNet 姿态追踪 / mobileNet 物体识别
+   * 网页仿真见 js/ml5.js（真实摄像头 + 画面特征训练），
+   * 真机侧 gen-python.js 生成 ml5.js 代码注释。
    * ============================================================ */
-  def('zk_ml5_knn_start', {
-    message0: '用样本 %1 训练 KNN 分类器',
-    args0: [{ type: 'input_value', name: 'LABEL' }],
+  var ML5_VIEW = [['弹窗', 'popup'], ['舞台', 'stage']];
+  var ML5_ONOFF = [['开启', 'on'], ['关闭', 'off']];
+  var ML5_START = [['开始', 'on'], ['停止', 'off']];
+  var ML5_CAMS = [['默认摄像头', '0'], ['摄像头 1', '1'],
+    ['摄像头 2', '2'], ['摄像头 3', '3']];
+  var ML5_FOLDERS = [['图片文件夹', '图片文件夹'], ['桌面', '桌面'],
+    ['电脑本地文件夹', '本地文件夹']];
+  var ML5_FACE_PARTS = [
+    ['左眼眉', 'leftBrow'], ['右眼眉', 'rightBrow'],
+    ['左眼', 'leftEye'], ['右眼', 'rightEye'],
+    ['鼻子', 'nose'], ['嘴巴', 'mouth'], ['下巴', 'chin'],
+    ['左耳', 'leftEar'], ['右耳', 'rightEar']
+  ];
+  var ML5_AXIS = [['X', 'x'], ['Y', 'y']];
+  /* 姿态 17 个关键点（COCO 顺序，与 MoveNet 一致） */
+  var BODY_PART_OPTIONS = [
+    ['鼻子', 'nose'], ['左眼', 'leftEye'], ['右眼', 'rightEye'],
+    ['左耳', 'leftEar'], ['右耳', 'rightEar'],
+    ['左肩', 'leftShoulder'], ['右肩', 'rightShoulder'],
+    ['左手肘', 'leftElbow'], ['右手肘', 'rightElbow'],
+    ['左手腕', 'leftWrist'], ['右手腕', 'rightWrist'],
+    ['左髋', 'leftHip'], ['右髋', 'rightHip'],
+    ['左膝', 'leftKnee'], ['右膝', 'rightKnee'],
+    ['左脚踝', 'leftAnkle'], ['右脚踝', 'rightAnkle']
+  ];
+
+  /* ---------- 摄像头 ---------- */
+  def('zk_ml5_cam_show', {
+    message0: '使用 %1 显示摄像头画面',
+    args0: [{ type: 'field_dropdown', name: 'MODE', options: ML5_VIEW }],
     previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
-    tooltip: 'ml5.featureExtractor("MobileNet")：给当前画面标注一个类别并训练 KNN 分类器'
+    tooltip: '把摄像头画面显示在弹窗或舞台上（网页端会真的申请摄像头权限）'
   });
-  def('zk_ml5_knn_label', {
-    message0: 'KNN 识别到的物体', args0: [], output: 'String', colour: C.ml5,
-    tooltip: 'KNN 分类器给出的类别名称'
+  def('zk_ml5_cam_onoff', {
+    message0: '%1 摄像头',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_ONOFF }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启 / 关闭电脑摄像头'
+  });
+  def('zk_ml5_cam_select', {
+    message0: '切换至摄像头 %1',
+    args0: [{ type: 'field_dropdown', name: 'CAM', options: ML5_CAMS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '电脑接了多个摄像头时切换；摄像头窗口里也能直接选设备名'
+  });
+  def('zk_ml5_cam_alpha', {
+    message0: '将视频透明度设为 %1',
+    args0: [{ type: 'input_value', name: 'V', check: 'Number' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '0 为不透明，100 为完全透明（方便把识别结果叠在背景上）'
+  }, function () {
+    this.getInput('V').connection.setShadowDom(Blockly.utils.xml.textToDom(
+      '<shadow type="math_number"><field name="NUM">0</field></shadow>'));
+  });
+  def('zk_ml5_cam_snap', {
+    message0: '电脑摄像头拍照一张保存到本地文件夹 %1',
+    args0: [{ type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '按下时把当前画面存成 PNG（浏览器会下载到默认下载目录）'
+  });
+  def('zk_ml5_draw', {
+    message0: '%1 绘制识别结果',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_ONOFF }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '在摄像头画面上叠加人脸框、关键点、姿态骨架、识别标签'
+  });
+
+  /* ---------- KNN 物体分类 ---------- */
+  def('zk_ml5_knn_init', {
+    message0: '初始化 KNN 分类器',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.featureExtractor("MobileNet") + KNN：清空旧样本，准备采集'
+  });
+  def('zk_ml5_knn_tag_cam', {
+    message0: 'KNN将摄像头画面分类为 %1',
+    args0: [{ type: 'field_input', name: 'LABEL', text: 'tag1' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '采集当前摄像头画面作为这个类别的一个样本（每类建议 5~10 次）'
+  });
+  def('zk_ml5_knn_tag_files', {
+    message0: 'KNN将本地文件夹图片 %1 分类为 %2',
+    args0: [
+      { type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS },
+      { type: 'field_input', name: 'LABEL', text: 'tag1' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '弹窗选择多张图片，全部按同一个标签训练'
+  });
+  def('zk_ml5_knn_train', {
+    message0: 'KNN开始分类训练',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '把已采集的样本训练成 KNN 分类模型'
+  });
+  def('zk_ml5_knn_detect', {
+    message0: 'KNN %1 识别摄像头画面分类',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后持续识别当前画面，结果用「KNN识别分类结果」读取'
+  });
+  def('zk_ml5_knn_result', {
+    message0: 'KNN识别分类结果',
+    args0: [], output: 'String', colour: C.ml5,
+    tooltip: 'KNN 给出的分类标签'
   });
   def('zk_ml5_knn_conf', {
-    message0: 'KNN 置信度', args0: [], output: 'Number', colour: C.ml5,
-    tooltip: 'KNN 分类结果的置信度（0~1）'
+    message0: 'KNN识别可信度',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: 'KNN 分类结果的可信度（0~1）'
   });
-  def('zk_ml5_face_start', {
-    message0: '启动人脸追踪', args0: [],
-    previousStatement: null, nextStatement: null, colour: C.ml5,
-    tooltip: 'ml5.faceMesh.detectStart：持续检测画面中的人脸位置'
+  def('zk_ml5_knn_clear_tag', {
+    message0: 'KNN清除标签 %1',
+    args0: [{ type: 'field_input', name: 'LABEL', text: 'tag1' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '只删掉这个标签的样本，其它类别保留'
   });
-  def('zk_ml5_face_field', {
-    message0: '人脸 %1',
-    args0: [{ type: 'field_dropdown', name: 'K', options: [
-      ['位置 X', 'x'], ['位置 Y', 'y'], ['宽度', 'w'], ['高度', 'h'], ['人数', 'count']
-    ] }],
-    output: 'Number', colour: C.ml5,
-    tooltip: '读取人脸框的位置 / 大小，或画面里检测到的人数'
+  def('zk_ml5_knn_clear', {
+    message0: 'KNN清除分类模型数据',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '清空所有样本与识别结果'
   });
-  def('zk_ml5_facerec_start', {
-    message0: '启动人脸识别', args0: [],
-    previousStatement: null, nextStatement: null, colour: C.ml5,
-    tooltip: 'ml5.imageClassifier(人脸模型 URL)：识别画面中的人脸身份'
+  def('zk_ml5_knn_load', {
+    message0: 'KNN从 %1 加载电脑端分类模型',
+    args0: [{ type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '选择之前「KNN保存分类模型」导出的 .json 模型文件'
   });
-  def('zk_ml5_face_name', {
-    message0: '识别到的人脸', args0: [], output: 'String', colour: C.ml5,
-    tooltip: '人脸识别给出的姓名 / 标签'
+  def('zk_ml5_knn_save', {
+    message0: 'KNN保存分类模型',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '把当前样本导出成 .json，换台电脑也能继续用'
   });
-  def('zk_ml5_pose_start', {
-    message0: '启动姿态追踪', args0: [],
-    previousStatement: null, nextStatement: null, colour: C.ml5,
-    tooltip: 'ml5.bodyPose（MoveNet）：持续检测人体 17 个关键点'
+
+  /* ---------- FaceAPI 人脸追踪 ---------- */
+  def('zk_ml5_face_init', {
+    message0: 'FaceAPI初始化人脸追踪',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.faceMesh：准备检测人脸关键点'
   });
-  def('zk_ml5_pose_part', {
-    message0: '姿态 %1 的 %2 坐标',
+  def('zk_ml5_face_mark', {
+    message0: 'FaceAPI %1 标记人脸关键点',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后持续在画面上标出人脸关键点'
+  });
+  def('zk_ml5_face_count', {
+    message0: 'FaceAPI人脸数目',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: '画面里检测到几张脸'
+  });
+  def('zk_ml5_face_point', {
+    message0: 'FaceAPI获取第 %1 个人脸的 %2 坐标 %3',
     args0: [
-      { type: 'field_dropdown', name: 'PART', options: [
-        ['鼻子', 'nose'], ['左眼', 'leftEye'], ['右眼', 'rightEye'],
-        ['左肩', 'leftShoulder'], ['右肩', 'rightShoulder'],
-        ['左手肘', 'leftElbow'], ['右手肘', 'rightElbow'],
-        ['左手腕', 'leftWrist'], ['右手腕', 'rightWrist'],
-        ['左髋', 'leftHip'], ['右髋', 'rightHip'],
-        ['左膝', 'leftKnee'], ['右膝', 'rightKnee'],
-        ['左踝', 'leftAnkle'], ['右踝', 'rightAnkle']
-      ] },
-      { type: 'field_dropdown', name: 'AXIS', options: [['X', 'x'], ['Y', 'y']] }
+      { type: 'input_value', name: 'IDX', check: 'Number' },
+      { type: 'field_dropdown', name: 'PART', options: ML5_FACE_PARTS },
+      { type: 'field_dropdown', name: 'AXIS', options: ML5_AXIS }
     ],
     output: 'Number', colour: C.ml5, inputsInline: true,
-    tooltip: '读取某个身体关键点的屏幕坐标'
+    tooltip: '读取某张人脸某个关键点的坐标'
+  }, function () {
+    this.getInput('IDX').connection.setShadowDom(Blockly.utils.xml.textToDom(
+      '<shadow type="math_number"><field name="NUM">1</field></shadow>'));
   });
-  def('zk_ml5_obj_start', {
-    message0: '启动物体识别', args0: [],
-    previousStatement: null, nextStatement: null, colour: C.ml5,
-    tooltip: 'ml5.imageClassifier("MobileNet")：持续识别画面中的物体'
+
+  /* ---------- FaceAPI 特定人脸识别 ---------- */
+  def('zk_ml5_rec_init', {
+    message0: 'FaceAPI初始化特定人脸识别',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '准备训练「谁是谁」：采集每个人的人脸样本'
   });
-  def('zk_ml5_obj_label', {
-    message0: '识别到的物体', args0: [], output: 'String', colour: C.ml5,
-    tooltip: 'MobileNet 给出的物体名称（如 猫 / 杯子 / 自行车）'
+  def('zk_ml5_rec_cam', {
+    message0: 'FaceAPI从摄像头采集人脸数据标记为 %1',
+    args0: [{ type: 'field_input', name: 'LABEL', text: '老师' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '对着摄像头采集一张，标成这个名字（每人采 5~10 张）'
+  });
+  def('zk_ml5_rec_files', {
+    message0: 'FaceAPI从本地文件夹 %1 采集人脸数据以文件夹名标记',
+    args0: [{ type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '批量选择某个人的照片，用文件名（去掉编号）当标签'
+  });
+  def('zk_ml5_rec_once', {
+    message0: 'FaceAPI识别一次摄像头中的人脸',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '识别当前画面里的人是谁，结果用「FaceAPI人脸识别结果」读取'
+  });
+  def('zk_ml5_rec_result', {
+    message0: 'FaceAPI人脸识别结果',
+    args0: [], output: 'String', colour: C.ml5,
+    tooltip: '识别到的姓名 / 标签，没采过样时为「未知人脸」'
+  });
+  def('zk_ml5_rec_conf', {
+    message0: 'FaceAPI人脸识别结果可信度',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: '人脸识别结果的可信度（0~1）'
+  });
+
+  /* ---------- PoseNet 姿态追踪 ---------- */
+  def('zk_ml5_pose_init', {
+    message0: 'PoseNet初始化姿态追踪',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.bodyPose（MoveNet）：准备检测 17 个姿态关键点'
+  });
+  def('zk_ml5_pose_mark', {
+    message0: 'PoseNet %1 标记姿态关键点',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后在画面上画出人体骨架'
+  });
+  def('zk_ml5_pose_point', {
+    message0: 'PoseNet获取第 %1 个姿态的 %2 坐标 %3',
+    args0: [
+      { type: 'input_value', name: 'IDX', check: 'Number' },
+      { type: 'field_dropdown', name: 'PART', options: BODY_PART_OPTIONS },
+      { type: 'field_dropdown', name: 'AXIS', options: ML5_AXIS }
+    ],
+    output: 'Number', colour: C.ml5, inputsInline: true,
+    tooltip: '读取某个姿态关键点的坐标'
+  }, function () {
+    this.getInput('IDX').connection.setShadowDom(Blockly.utils.xml.textToDom(
+      '<shadow type="math_number"><field name="NUM">1</field></shadow>'));
+  });
+
+  /* ---------- mobileNet 物体识别 ---------- */
+  def('zk_ml5_obj_init', {
+    message0: '初始化物体识别图像分类器(mobileNet)',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.imageClassifier("MobileNet")：识别上千种常见物体'
+  });
+  def('zk_ml5_obj_run', {
+    message0: '%1 物体识别图像分类器 实时识别',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后持续识别画面里的物体'
+  });
+  def('zk_ml5_obj_result', {
+    message0: '物体识别识别结果',
+    args0: [], output: 'String', colour: C.ml5,
+    tooltip: 'MobileNet 给出的物体名称'
   });
   def('zk_ml5_obj_conf', {
-    message0: '物体识别置信度', args0: [], output: 'Number', colour: C.ml5,
-    tooltip: '物体识别结果的置信度（0~1）'
+    message0: '物体识别识别可信度',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: '物体识别结果的可信度（0~1）'
   });
 
   /* ============================================================

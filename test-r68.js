@@ -61,12 +61,20 @@ function section(t) { console.log('\n【' + t + '】'); }
   section('A. MQTT 输出积木');
   const mqttXml = catOf(tbWith(['mqtt']), 'MQTT');
   check('★ MQTT 分类取到', !!mqttXml);
-  check('★ MQTT 分类新增「弹窗输出 MQTT 消息」', mqttXml.indexOf('"zk_mqtt_output"') >= 0);
-  check('★ MQTT 分类也提供通用「输出」积木', mqttXml.indexOf('"zk_print"') >= 0);
-  check('★ 输出积木默认带「MQTT 收到的消息内容」值块',
-    /<block type="zk_mqtt_output"><value name="MSG"><block type="zk_mqtt_msg"><\/block><\/value><\/block>/.test(mqttXml),
-    mqttXml.slice(-420));
-  check('★ 积木定义已注册（有值口、无返回值）', !!B.Blocks['zk_mqtt_output']);
+  /* 第七十三轮：MQTT 分类按参考图收敛，弹窗输出 / 通用打印不再出现在积木区 */
+  check('★ MQTT 分类只剩参考图里的 8 块积木',
+    ['zk_siot_init', 'zk_mqtt_do_connect', 'zk_mqtt_ok', 'zk_mqtt_sub',
+      'zk_mqtt_pub', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg', 'zk_mqtt_msg']
+      .every(t => mqttXml.indexOf('"' + t + '"') >= 0),
+    mqttXml.slice(0, 300));
+  check('★ 多余的 MQTT 积木已从积木区移除',
+    ['zk_mqtt_connect', 'zk_when_mqtt"', 'zk_mqtt_output', 'zk_print']
+      .every(t => mqttXml.indexOf('"' + t) < 0));
+  check('★ 旧积木定义仍保留（老工程可打开）', !!B.Blocks['zk_mqtt_output']);
+  /* message0 在 jsonInit 里才生效，这里直接核对积木定义源码 */
+  check('★ 发送积木文案与参考图一致',
+    fs.readFileSync(path.join(ROOT, 'js', 'blocks-defs.js'), 'utf8')
+      .indexOf("message0: 'MQTT 发送消息 %1 至 %2'") >= 0);
   {
     const ws = new B.Workspace();
     const hat = ws.newBlock('zk_when_mqtt_topic');
