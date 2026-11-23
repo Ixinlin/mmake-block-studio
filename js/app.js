@@ -1269,6 +1269,12 @@
     zk_knob_read: 'knob', zk_knob_pct: 'knob',
     zk_active_buzzer_on: 'activeBuzzer', zk_active_buzzer_off: 'activeBuzzer',
     zk_active_buzzer_state: 'activeBuzzer',
+    /* 第七十二轮：机器学习(ML5) 五类能力 */
+    zk_ml5_knn_start: 'ml5', zk_ml5_knn_label: 'ml5', zk_ml5_knn_conf: 'ml5',
+    zk_ml5_face_start: 'ml5', zk_ml5_face_field: 'ml5',
+    zk_ml5_facerec_start: 'ml5', zk_ml5_face_name: 'ml5',
+    zk_ml5_pose_start: 'ml5', zk_ml5_pose_part: 'ml5',
+    zk_ml5_obj_start: 'ml5', zk_ml5_obj_label: 'ml5', zk_ml5_obj_conf: 'ml5',
     zk_when_run: 'pen', zk_pen_clear: 'pen', zk_pen_stamp: 'pen',
     zk_pen_down: 'pen', zk_pen_up: 'pen', zk_pen_color_to: 'pen',
     zk_pen_color_add: 'pen', zk_pen_color_set: 'pen',

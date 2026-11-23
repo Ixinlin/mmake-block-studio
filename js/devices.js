@@ -601,6 +601,18 @@
       '</svg>';
   };
 
+  /* 第七十二轮：机器学习(ML5) —— 紫色方框 + 五类能力小圆点 */
+  ICONS.ml5 = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="3" y="7" width="42" height="34" rx="6" fill="#5b2c83" stroke="#3d1d5c" stroke-width="1.4"/>' +
+      '<text x="24" y="24" font-size="11" fill="#f3e6ff" text-anchor="middle" ' +
+      'font-family="monospace" font-weight="bold">ML5</text>' +
+      '<g><circle cx="12" cy="34" r="3" fill="#e040fb"/><circle cx="21" cy="34" r="3" fill="#ba68c8"/>' +
+      '<circle cx="30" cy="34" r="3" fill="#9575cd"/><circle cx="39" cy="34" r="3" fill="#7986cb"/></g>' +
+      '<path d="M8 12 h32" stroke="#b388d8" stroke-width="1.2" opacity=".7"/>' +
+      '</svg>';
+  };
+
   /* ---------------- 设备清单 ---------------- */
   ZKB.DEVICE_LIST = [
     { id: 'dht', name: '温湿度传感器', desc: 'DHT11 数字温湿度', pins: ['P1'], cat: 'sensor' },
@@ -624,6 +636,8 @@
     { id: 'water', name: '水位传感器', desc: 'Bluebit Water Level，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
     { id: 'knob', name: '旋钮电位器', desc: 'Bluebit 旋钮，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
     { id: 'activeBuzzer', name: '有源蜂鸣器', desc: '乐动有源蜂鸣器，高低电平控制，接 P0', pins: ['P0'], cat: 'actuator' },
+    /* 第七十二轮：机器学习(ML5) —— 其他类别，纯视觉能力免接线 */
+    { id: 'ml5', name: '机器学习(ML5)', desc: 'KNN分类 / 人脸追踪 / 人脸识别 / 姿态追踪 / 物体识别', pins: [], cat: 'other' },
     /* —— 以下为依据 DFRobot 资料新增的硬件 —— */
     { id: 'tracker', name: '巡线传感器', desc: 'SEN0241 巡线&光感（5 路）', pins: ['P13', 'P14'], cat: 'sensor' },
     { id: 'gravity', name: 'AS7341 颜色', desc: 'SEN0364 可见光颜色（I2C）', pins: ['I2C 5V'], cat: 'sensor' },

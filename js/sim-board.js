@@ -270,6 +270,7 @@
     car: 1, rgbStrip: 1, traceCar: 1, remote: 1, weather: 1, camera: 1,
     ledModule: 1, relay: 1, pir: 1, fan: 1, angle: 1,
     tracker: 1, powerMeter: 1, gravity: 1,
+    ml5: 1,   /* 第七十二轮：ML5 取景框 + 五个能力按钮，宽卡才放得下 */
     /* 第六十一轮：MQTT 有几个输入框 + 两个通道按钮，窄卡片挤成一列很难看；
        画笔要放色块 + 粗细读数，也给它两格宽。 */
     mqtt: 1, pen: 1
@@ -279,7 +280,8 @@
      留着反而会挤掉控件宽度，还出现「卡片里有两个灯珠」的重复感。 */
   var SIM_VISUAL = {
     ledModule: 1, relay: 1, pir: 1, fan: 1, motor: 1,
-    servo: 1, angle: 1, tracker: 1
+    servo: 1, angle: 1, tracker: 1,
+    ml5: 1    /* 第七十二轮：ML5 卡片自带取景框 */
     /* powerMeter / gravity 没有图形化画面（只有读数、滑杆和色块），
        隐藏图标反而让卡片失去主视觉，所以它们保留静态图标。 */
   };
@@ -388,6 +390,20 @@
           '（高电平响 · 低电平停）</div>' +
           '<div class="chip-row"><span class="chip-btn" data-abuzzer="1">🔔 打开</span>' +
           '<span class="chip-btn" data-abuzzer="0">关闭</span></div>';
+      /* 第七十二轮：机器学习(ML5) —— 取景框 + 五类能力快捷按钮 */
+      case 'ml5':
+        return '<div class="ml5-view ctrl-row"><svg viewBox="0 0 200 112" width="100%" height="104">' +
+          '<rect x="0" y="0" width="200" height="112" rx="6" fill="#1b2230"/>' +
+          '<rect x="8" y="8" width="184" height="96" rx="4" fill="none" stroke="#7b3294" ' +
+          'stroke-width="2" stroke-dasharray="6 4"/>' +
+          '<g id="ml5-shapes"></g></svg></div>' +
+          '<div class="val">识别结果 <b id="v-ml5-result">（点下方按钮启动）</b></div>' +
+          '<div class="chip-row">' +
+          '<span class="chip-btn" data-ml5="knn">KNN训练</span>' +
+          '<span class="chip-btn" data-ml5="face">人脸追踪</span>' +
+          '<span class="chip-btn" data-ml5="facerec">人脸识别</span>' +
+          '<span class="chip-btn" data-ml5="pose">姿态追踪</span>' +
+          '<span class="chip-btn" data-ml5="obj">物体识别</span></div>';
       case 'ultrasonic':
         return '<div class="val">距离 <b id="v-ultra">30</b> cm</div>' +
           slider('ultra', '障碍物距离', 2, 200, 30);
@@ -803,6 +819,40 @@
   function setTxt(card, id, v) {
     var el = card.querySelector('#' + id);
     if (el) el.textContent = v;
+  }
+  /* 第七十二轮：把 ML5 仿真状态画到卡片取景框与结果行 */
+  function paintMl5Card(card) {
+    if (!ZKB.Ml5 || !card) return;
+    var s = ZKB.Ml5._state(1) || {};
+    var shapes = card.querySelector('#ml5-shapes');
+    var svg = '';
+    if (s.face && s.face.on) {
+      (s.face.faces || []).forEach(function (f) {
+        svg += '<rect x="' + Math.round(f.x / 3) + '" y="' + Math.round(f.y / 3) +
+          '" width="' + Math.round(f.w / 3) + '" height="' + Math.round(f.h / 3) +
+          '" rx="6" fill="none" stroke="#ff5252" stroke-width="2"/>';
+      });
+    }
+    if (s.pose && s.pose.on) {
+      ['nose', 'leftWrist', 'rightWrist', 'leftKnee', 'rightKnee'].forEach(function (p) {
+        var d = s.pose[p];
+        if (!d) return;
+        svg += '<circle cx="' + Math.round(d.x / 3) + '" cy="' + Math.round(d.y / 3) +
+          '" r="3" fill="#69f0ae"/>';
+      });
+    }
+    if (s.obj && s.obj.label) {
+      svg += '<text x="100" y="100" font-size="10" fill="#ffd740" text-anchor="middle">' +
+        String(s.obj.label).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
+    }
+    if (shapes) shapes.innerHTML = svg;
+    var txt = '（未启动）';
+    if (s.obj && s.obj.label) txt = s.obj.label + ' · 置信度 ' + Math.round((s.obj.confidence || 0) * 100) + '%';
+    else if (s.faceRec && s.faceRec.name) txt = '人脸：' + s.faceRec.name;
+    else if (s.pose && s.pose.on) txt = '姿态追踪中（17 个关键点）';
+    else if (s.face && s.face.on) txt = '检测到 ' + (s.face.faces || []).length + ' 张脸';
+    else if (s.knn && s.knn.label) txt = 'KNN 样本：' + s.knn.label;
+    setTxt(card, 'v-ml5-result', txt);
   }
   /* 第六十八轮：step 可选，溶解氧需要 0.1 mg/L 的小数精度 */
   function slider(id, label, min, max, val, step) {
@@ -1751,6 +1801,24 @@
           bus.emit('activeBuzzer', v);
         });
       });
+    }
+    /* 第七十二轮：ML5 五类能力快捷启动 */
+    if (base === 'ml5') {
+      card.querySelectorAll('[data-ml5]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var act = btn.getAttribute('data-ml5'), M = ZKB.Ml5;
+          if (!M) return;
+          try {
+            if (act === 'knn') M.knnStart(1, M._labels()[0]);
+            else if (act === 'face') M.faceStart(1);
+            else if (act === 'facerec') M.faceRecStart(1);
+            else if (act === 'pose') M.poseStart(1);
+            else if (act === 'obj') M.objStart(1);
+          } catch (e) { }
+          paintMl5Card(card);
+        });
+      });
+      paintMl5Card(card);
     }
     if (base === 'servo') {
       card.querySelectorAll('[data-servo]').forEach(function (b) {
@@ -3158,6 +3226,8 @@
           if (d.activeBuzzer) {
             set('v-abuzzer', d.activeBuzzer.on ? '响（高电平）' : '关闭（低电平）');
           }
+          /* 第七十二轮：程序里的 ML5 积木启动识别后，卡片取景框同步刷新 */
+          if (card.getAttribute('data-dev') === 'ml5') paintMl5Card(card);
         });
       } catch (e) { }
     },

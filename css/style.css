@@ -2481,3 +2481,52 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
    只做视觉隐藏——DOM 与 renderTextbookMenu / 载入逻辑全部保留，
    去掉 index.html 里那个 .tb-off 类即可恢复。 */
 .tb-off{display:none !important;}
+
+/* ============================================================
+ * 第七十二轮：SIoT 物联网项目设置弹窗
+ * ============================================================ */
+#siot-mask{
+  position:fixed; inset:0; z-index:2050; background:rgba(20,24,30,.5);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+#siot-dialog{
+  background:#fff; border-radius:14px; width:min(540px,94vw);
+  max-height:88vh; overflow:auto; padding:22px 24px 18px;
+  box-shadow:0 20px 60px rgba(0,0,0,.28);
+}
+#siot-dialog h3{font-size:17px; color:#2b2f36; margin-bottom:6px;}
+.siot-tip,.siot-hint{font-size:12px; color:#8a93a0; line-height:1.6; margin:0 0 14px;}
+.siot-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin-bottom:16px;}
+.siot-grid label{font-size:12px; color:#5a6470; display:flex; flex-direction:column; gap:4px;}
+.siot-grid input,.siot-topic{
+  height:34px; border:2px solid #e0e5ec; border-radius:7px; padding:0 10px;
+  font-size:13px; outline:none; font-family:inherit; box-sizing:border-box;
+}
+.siot-grid input:focus,.siot-topic:focus{border-color:var(--c-primary);}
+.siot-head{
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:13px; color:#2b2f36; margin-bottom:8px;
+  border-bottom:1px solid #eef1f5; padding-bottom:6px;
+}
+.siot-add{
+  border:1px solid var(--c-primary); background:#e8f6f4; color:var(--c-primary-d);
+  border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer; font-family:inherit;
+}
+.siot-add:hover{background:#d5eeea;}
+.siot-topic-row{display:flex; gap:8px; margin-bottom:8px;}
+.siot-topic{flex:1; min-width:0;}
+.siot-topic-del{
+  width:34px; border:1px solid #e0e5ec; background:#f7f9fb; color:#d33b3b;
+  border-radius:6px; cursor:pointer; font-size:16px;
+}
+.siot-topic-del:hover{background:#fdeeee;}
+.siot-hint{margin:10px 0 16px;}
+.siot-actions{display:flex; justify-content:flex-end; gap:10px;}
+
+/* 第七十二轮：机器学习(ML5) 卡片取景框 */
+.ml5-view{
+  background:#1b2230; border-radius:8px; padding:2px; margin-bottom:6px;
+  box-shadow:inset 0 0 12px rgba(0,0,0,.35);
+}
+.ml5-view svg{display:block;}
+.dev-card .chip-row .chip-btn[data-ml5]{font-size:10px; padding:2px 6px;}

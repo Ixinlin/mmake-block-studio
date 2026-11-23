@@ -212,9 +212,10 @@ server.listen(0, async () => {
   /* 第五十二轮：把「控件多、单列会被顶到 200px+ 高」的执行器也升为宽卡片 */
   /* 第六十一轮：MQTT（三个输入框 + 两个通道按钮）与画笔（色块 + 三项读数）
      也改成两格宽卡片 */
+  /* 第七十二轮：ml5（取景框 + 五个能力按钮）也是两格宽卡片 */
   const WIDE_EXPECTED = ['car', 'camera', 'rgbStrip', 'traceCar', 'remote', 'weather',
     'ledModule', 'relay', 'pir', 'fan', 'angle', 'tracker', 'powerMeter', 'gravity',
-    'mqtt', 'pen'];
+    'mqtt', 'pen', 'ml5'];
   SB.setDevices(ZKB.DEVICE_LIST.map(d => d.id));
   await new Promise(r => setTimeout(r, 300));
   const allCards = [...doc.querySelectorAll('#sim-devices .dev-card')];

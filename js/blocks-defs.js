@@ -122,6 +122,8 @@
     advanced: '#54607a',
     /* DFRobot 新增硬件 */
     analog: '#0f8f8a',
+    /* 第七十二轮：机器学习(ML5) —— 紫色，与 AI 摄像头区分 */
+    ml5: '#7b3294',
     /* 机器人（巡线 / 送餐） */
     robot: '#7048e8',
     /* 第三十轮：舞台运动 / 外观（与板载蓝 #1e88e5、板载灯粉 #d63384 拉开差距） */
@@ -1838,6 +1840,12 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     knob: ['zk_pin_ain', 'zk_knob_read', 'zk_knob_pct'],
     activeBuzzer: ['zk_pin_dout', 'zk_active_buzzer_on',
       'zk_active_buzzer_off', 'zk_active_buzzer_state'],
+    /* 第七十二轮：机器学习(ML5) 五类能力 */
+    ml5: ['zk_ml5_knn_start', 'zk_ml5_knn_label', 'zk_ml5_knn_conf',
+      'zk_ml5_face_start', 'zk_ml5_face_field',
+      'zk_ml5_facerec_start', 'zk_ml5_face_name',
+      'zk_ml5_pose_start', 'zk_ml5_pose_part',
+      'zk_ml5_obj_start', 'zk_ml5_obj_label', 'zk_ml5_obj_conf'],
     dht: ['zk_dht_measure', 'zk_dht_val'],
     ultrasonic: ['zk_ultra'],
     servo: ['zk_servo'],
@@ -3588,6 +3596,86 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     args0: [{ type: 'field_dropdown', name: 'PIN', options: ACTIVE_BUZZER_PINS }],
     output: 'Boolean', colour: C.key, inputsInline: true,
     tooltip: '读回数字引脚电平判断是否还在响（仿真里跟随「打开 / 关闭」积木）'
+  });
+
+  /* ============================================================
+   * 第七十二轮：机器学习(ML5) 五类能力
+   *
+   * 参考：参考资料/siot/ml5-next-gen-main（ml5.js v1.4.0）
+   *   KNN → featureExtractor("MobileNet")   人脸追踪 → faceMesh
+   *   人脸识别 → imageClassifier(自定义模型)  姿态 → bodyPose   物体 → imageClassifier("MobileNet")
+   * 网页仿真用内置样本数据（见 js/ml5.js），真机侧生成 UART 协议注释。
+   * ============================================================ */
+  def('zk_ml5_knn_start', {
+    message0: '用样本 %1 训练 KNN 分类器',
+    args0: [{ type: 'input_value', name: 'LABEL' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: 'ml5.featureExtractor("MobileNet")：给当前画面标注一个类别并训练 KNN 分类器'
+  });
+  def('zk_ml5_knn_label', {
+    message0: 'KNN 识别到的物体', args0: [], output: 'String', colour: C.ml5,
+    tooltip: 'KNN 分类器给出的类别名称'
+  });
+  def('zk_ml5_knn_conf', {
+    message0: 'KNN 置信度', args0: [], output: 'Number', colour: C.ml5,
+    tooltip: 'KNN 分类结果的置信度（0~1）'
+  });
+  def('zk_ml5_face_start', {
+    message0: '启动人脸追踪', args0: [],
+    previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.faceMesh.detectStart：持续检测画面中的人脸位置'
+  });
+  def('zk_ml5_face_field', {
+    message0: '人脸 %1',
+    args0: [{ type: 'field_dropdown', name: 'K', options: [
+      ['位置 X', 'x'], ['位置 Y', 'y'], ['宽度', 'w'], ['高度', 'h'], ['人数', 'count']
+    ] }],
+    output: 'Number', colour: C.ml5,
+    tooltip: '读取人脸框的位置 / 大小，或画面里检测到的人数'
+  });
+  def('zk_ml5_facerec_start', {
+    message0: '启动人脸识别', args0: [],
+    previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.imageClassifier(人脸模型 URL)：识别画面中的人脸身份'
+  });
+  def('zk_ml5_face_name', {
+    message0: '识别到的人脸', args0: [], output: 'String', colour: C.ml5,
+    tooltip: '人脸识别给出的姓名 / 标签'
+  });
+  def('zk_ml5_pose_start', {
+    message0: '启动姿态追踪', args0: [],
+    previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.bodyPose（MoveNet）：持续检测人体 17 个关键点'
+  });
+  def('zk_ml5_pose_part', {
+    message0: '姿态 %1 的 %2 坐标',
+    args0: [
+      { type: 'field_dropdown', name: 'PART', options: [
+        ['鼻子', 'nose'], ['左眼', 'leftEye'], ['右眼', 'rightEye'],
+        ['左肩', 'leftShoulder'], ['右肩', 'rightShoulder'],
+        ['左手肘', 'leftElbow'], ['右手肘', 'rightElbow'],
+        ['左手腕', 'leftWrist'], ['右手腕', 'rightWrist'],
+        ['左髋', 'leftHip'], ['右髋', 'rightHip'],
+        ['左膝', 'leftKnee'], ['右膝', 'rightKnee'],
+        ['左踝', 'leftAnkle'], ['右踝', 'rightAnkle']
+      ] },
+      { type: 'field_dropdown', name: 'AXIS', options: [['X', 'x'], ['Y', 'y']] }
+    ],
+    output: 'Number', colour: C.ml5, inputsInline: true,
+    tooltip: '读取某个身体关键点的屏幕坐标'
+  });
+  def('zk_ml5_obj_start', {
+    message0: '启动物体识别', args0: [],
+    previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.imageClassifier("MobileNet")：持续识别画面中的物体'
+  });
+  def('zk_ml5_obj_label', {
+    message0: '识别到的物体', args0: [], output: 'String', colour: C.ml5,
+    tooltip: 'MobileNet 给出的物体名称（如 猫 / 杯子 / 自行车）'
+  });
+  def('zk_ml5_obj_conf', {
+    message0: '物体识别置信度', args0: [], output: 'Number', colour: C.ml5,
+    tooltip: '物体识别结果的置信度（0~1）'
   });
 
   /* ============================================================

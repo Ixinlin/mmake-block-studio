@@ -359,6 +359,37 @@
     return ['(pin_' + (b.getFieldValue('PIN') || '0') + '.read_digital() == 1)', O];
   };
 
+  /* ---- 第七十二轮：机器学习(ML5) ----
+     掌控板没有 ml5.js 运行时，真机侧通过 UART(P13/P14) 与 ML5 模块通信；
+     这里生成明确的协议注释与占位值，保证导出的 .py 可编译、语义清晰。 */
+  PY.forBlock['zk_ml5_knn_start'] = function (b) {
+    return simComment('KNN 训练样本「' + v(b, 'LABEL', '"物体"') +
+      '」：ML5 模块经 UART(2, tx=Pin.P13, rx=Pin.P14) 通信');
+  };
+  PY.forBlock['zk_ml5_knn_label'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_knn_conf'] = function () { return ['0.0', O]; };
+  PY.forBlock['zk_ml5_face_start'] = function () {
+    return simComment('启动人脸追踪（faceMesh）：ML5 模块 UART 指令 FACE_START');
+  };
+  PY.forBlock['zk_ml5_face_field'] = function (b) {
+    return ['0', O];
+  };
+  PY.forBlock['zk_ml5_facerec_start'] = function () {
+    return simComment('启动人脸识别（imageClassifier）：ML5 模块 UART 指令 FACE_REC');
+  };
+  PY.forBlock['zk_ml5_face_name'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_pose_start'] = function () {
+    return simComment('启动姿态追踪（bodyPose / MoveNet）：ML5 模块 UART 指令 POSE_START');
+  };
+  PY.forBlock['zk_ml5_pose_part'] = function (b) {
+    return ['0', O];
+  };
+  PY.forBlock['zk_ml5_obj_start'] = function () {
+    return simComment('启动物体识别（MobileNet）：ML5 模块 UART 指令 OBJ_START');
+  };
+  PY.forBlock['zk_ml5_obj_label'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_obj_conf'] = function () { return ['0.0', O]; };
+
   /* ============================================================
    * 拓展设备
    * ============================================================ */

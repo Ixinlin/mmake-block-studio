@@ -1545,6 +1545,21 @@
         return !!d.on;
       },
 
+      /* 第七十二轮：机器学习(ML5) 五类能力，统一转给 ZKB.Ml5。
+         启动类是 Promise，gen-sim.js 已统一 await。 */
+      ml5KnnStart: function (i, label) { return ZKB.Ml5.knnStart(i, label); },
+      ml5KnnLabel: function (i) { return ZKB.Ml5.knnLabel(i); },
+      ml5KnnConf: function (i) { return ZKB.Ml5.knnConf(i); },
+      ml5FaceStart: function (i) { return ZKB.Ml5.faceStart(i); },
+      ml5FaceField: function (i, k) { return ZKB.Ml5.faceField(i, k); },
+      ml5FaceRecStart: function (i) { return ZKB.Ml5.faceRecStart(i); },
+      ml5FaceName: function (i) { return ZKB.Ml5.faceName(i); },
+      ml5PoseStart: function (i) { return ZKB.Ml5.poseStart(i); },
+      ml5PosePart: function (i, part, axis) { return ZKB.Ml5.posePart(i, part, axis); },
+      ml5ObjStart: function (i) { return ZKB.Ml5.objStart(i); },
+      ml5ObjLabel: function (i) { return ZKB.Ml5.objLabel(i); },
+      ml5ObjConf: function (i) { return ZKB.Ml5.objConf(i); },
+
       dhtMeasure: function (inst) { devOf('dht', inst); },
       dht: function (inst, k) { var dd = devOf('dht', inst); return k === 't' ? dd.t : dd.h; },
       distance: function (inst) { return devOf('ultrasonic', inst).cm; },
@@ -2367,16 +2382,30 @@
        * 学生开两个标签页就能演「主控板 A / 主控板 B」。
        * ============================================================ */
       mqttSetup: function (cid, server, user, pwd) {
-        st.net.mqtt.clientId = String(cid == null ? '' : cid);
-        st.net.mqtt.host = String(server == null ? '' : server);
-        st.net.mqtt.user = String(user == null ? '' : user);
-        st.net.mqtt.pwd = String(pwd == null ? '' : pwd);
+        /* 第七十二轮：积木里留空的参数自动取顶栏「☁ SIoT」设置，
+           这样学生只在弹窗里填一次，所有 MQTT 积木都跟着用。 */
+        var cfg = (ZKB.SIoTConfig && ZKB.SIoTConfig.get) ? ZKB.SIoTConfig.get() : null;
+        var pick = function (v, d) {
+          return (v == null || String(v).trim() === '') ? (d || '') : String(v);
+        };
+        st.net.mqtt.clientId = pick(cid, cfg && cfg.clientId);
+        st.net.mqtt.host = pick(server, cfg && cfg.server);
+        st.net.mqtt.user = pick(user, cfg && cfg.user);
+        st.net.mqtt.pwd = pick(pwd, cfg && cfg.pwd);
         log('SIoT 客户端已创建：' + (st.net.mqtt.clientId || '(无ID)') +
           ' @ ' + (st.net.mqtt.host || '(未填服务器)'), 'log-sim');
         return '';
       },
       mqttDoConnect: function () {
         var self = this;
+        /* 没放「初始化」积木时，也用 SIoT 设置里的服务器 / 账号连接 */
+        if (!st.net.mqtt.host && ZKB.SIoTConfig && ZKB.SIoTConfig.get) {
+          var cfg0 = ZKB.SIoTConfig.get();
+          st.net.mqtt.host = cfg0.server || '';
+          st.net.mqtt.clientId = st.net.mqtt.clientId || cfg0.clientId || '';
+          st.net.mqtt.user = st.net.mqtt.user || cfg0.user || '';
+          st.net.mqtt.pwd = st.net.mqtt.pwd || cfg0.pwd || '';
+        }
         log('正在连接 MQTT 服务器 ' + (st.net.mqtt.host || '') + ' …', 'log-sim');
         if (ZKB.MqttBus) {
           ZKB.MqttBus.open({

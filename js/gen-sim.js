@@ -337,6 +337,37 @@
     return ['S.activeBuzzerOn(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
   };
 
+  /* ---------- 第七十二轮：机器学习(ML5) ----------
+     ml5.js v1.4.0 的 featureExtractor / faceMesh / bodyPose / imageClassifier
+     在网页仿真里由 ZKB.Ml5 提供（内置样本数据），启动类统一 await。 */
+  F['zk_ml5_knn_start'] = function (b) {
+    return 'await S.ml5KnnStart(' + inst(b) + ', ' + v(b, 'LABEL', '"物体"') + ');\n';
+  };
+  F['zk_ml5_knn_label'] = function (b) { return ['S.ml5KnnLabel(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_knn_conf'] = function (b) { return ['S.ml5KnnConf(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_face_start'] = function (b) {
+    return 'await S.ml5FaceStart(' + inst(b) + ');\n';
+  };
+  F['zk_ml5_face_field'] = function (b) {
+    return ['S.ml5FaceField(' + inst(b) + ', "' + (b.getFieldValue('K') || 'x') + '")', ATOM];
+  };
+  F['zk_ml5_facerec_start'] = function (b) {
+    return 'await S.ml5FaceRecStart(' + inst(b) + ');\n';
+  };
+  F['zk_ml5_face_name'] = function (b) { return ['S.ml5FaceName(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_pose_start'] = function (b) {
+    return 'await S.ml5PoseStart(' + inst(b) + ');\n';
+  };
+  F['zk_ml5_pose_part'] = function (b) {
+    return ['S.ml5PosePart(' + inst(b) + ', "' + (b.getFieldValue('PART') || 'nose') +
+      '", "' + (b.getFieldValue('AXIS') || 'x') + '")', ATOM];
+  };
+  F['zk_ml5_obj_start'] = function (b) {
+    return 'await S.ml5ObjStart(' + inst(b) + ');\n';
+  };
+  F['zk_ml5_obj_label'] = function (b) { return ['S.ml5ObjLabel(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_obj_conf'] = function (b) { return ['S.ml5ObjConf(' + inst(b) + ')', ATOM]; };
+
   /* ---------- 拓展设备（多实例：INST 字段为设备序号，默认 1） ---------- */
   function inst(b) { return Number(b.getFieldValue('INST')) || 1; }
   F['zk_dht_measure'] = function (b) { return 'S.dhtMeasure(' + inst(b) + ');\n'; };

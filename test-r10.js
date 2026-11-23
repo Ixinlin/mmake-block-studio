@@ -198,12 +198,12 @@ server.listen(0, async () => {
     isFinite(sxs) && sxs >= -100 && sxs <= 800 && isFinite(sys) && sys >= -100 && sys <= 600,
     sxs + ',' + sys + ' | viewBox=' + vb + ' | bb=' + (bb ? Math.round(bb.x) + ',' + Math.round(bb.y) : '?'));
 
-  /* 点空白 → 控点消失（拉线也一并取消） */
+  /* 第七十二轮：按用户要求「控点不消失」——点空白只取消拉线，保留选中态 */
   doc.getElementById('wl-stage')
     .dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
   await new Promise(r => setTimeout(r, 250));
-  check('点空白后控点消失（无 sel / wire-src）',
-    !doc.querySelector('.wl-part.sel') && !doc.querySelector('.wl-part.wire-src'));
+  check('点空白后控点仍在（sel 保留、wire-src 清除）',
+    !!doc.querySelector('.wl-part.sel') && !doc.querySelector('.wl-part.wire-src'));
   check('点空白后虚线消失',
     !/stroke-dasharray/.test(doc.getElementById('wl-links').innerHTML));
 

@@ -1240,14 +1240,21 @@
       startWiringFrom(node.getAttribute('data-dev'), an.getAttribute('data-side'));
     }, true);
 
-    /* 控点拖出后在接口上松开 → 完成连接（命中检测用舞台像素坐标） */
+    /* 控点拖出后在接口上松开 → 完成连接。
+       第七十二轮：命中判定改为「DOM 命中 + 就近接口兜底」，
+       连线热区 / 缩放层可能挡住 elementFromPoint，只要落在接口附近即吸附。 */
     document.addEventListener('mouseup', function (e) {
       if (!wiring || !anchorDrag) return;
       anchorDrag = false;
-      var el = null;
-      try { el = document.elementFromPoint(e.clientX, e.clientY); } catch (err) { }
-      var pg = el && el.closest ? el.closest('.wl-port') : null;
-      if (pg) tryConnect(wiring.devId, pg.getAttribute('data-port'));
+      var devId = wiring.devId;
+      var pg = null;
+      try {
+        var el = document.elementFromPoint(e.clientX, e.clientY);
+        pg = el && el.closest ? el.closest('.wl-port') : null;
+      } catch (err) { }
+      var port = pg ? pg.getAttribute('data-port') : null;
+      if (!port) port = nearestPortAt(e.clientX, e.clientY);
+      if (port) tryConnect(devId, port);
       /* 未落在接口上：保持拉线状态，可再点击接口完成（点空白取消） */
     });
 
@@ -1257,9 +1264,9 @@
       if (pg) return;   /* 接口的点击在 click 阶段处理 */
       var node = e.target.closest ? e.target.closest('.wl-part') : null;
       if (node) return; /* 设备的点击在 click 阶段处理（避免与拖动冲突） */
-      /* 点空白 → 取消拉线 + 取消选中（控点消失） */
+      /* 第七十二轮：按用户要求控点出现后不消失。
+         点空白只取消正在拉的线，保留设备选中态与两侧控点。 */
       if (wiring) cleanupWiring();
-      selectPart(null);
     });
 
     /* ---- 点击：接口完成连接 / 控点出线 / 设备选中 ---- */
@@ -1305,10 +1312,13 @@
       if (node) selectPart(node);
     });
 
-    /* ---- 拉线过程中移动鼠标：线跟随 + 高亮可用接口 ---- */
-    stage.addEventListener('mousemove', function (e) {
+    /* ---- 拉线过程中移动鼠标：线跟随 + 高亮可用接口 ----
+       第七十二轮：监听改挂 document，鼠标移出硬件连接面板时连线依然跟着走。 */
+    document.addEventListener('mousemove', function (e) {
       if (!wiring) return;
-      var host = stage.getBoundingClientRect();
+      var stage2 = $('wl-stage');
+      if (!stage2) return;
+      var host = stage2.getBoundingClientRect();
       wiring.mx = e.clientX - host.left;
       wiring.my = e.clientY - host.top;
       /* 就地切换 class 高亮可连接接口（不重建 DOM） */
@@ -1454,9 +1464,16 @@
 
       /* 第八轮：连线改为「点击设备 → 点击接口」，拖动只负责移动位置，不再自动连线。
          仅在确实移动过时才抑制随后的 click（否则正常点击设备也会被吞掉）。 */
-      if (d.moved) suppressNextClick = true;
+      /* 第七十二轮：只有真的移动过设备才需要重绘布局。
+         原来无条件 render() 会重建 DOM，把 mousedown 刚加上的 .sel 抹掉，
+         控点立刻消失——这正是「点了设备却拖不出线」的根因。
+         必须重绘时也用 reselectPart() 把控点挂回去。 */
+      if (d.moved) {
+        suppressNextClick = true;
+        render();
+        reselectPart(d.id);
+      }
       drawLinks();
-      render();
     };
     document.addEventListener('mouseup', up);
     document.addEventListener('touchend', up);
@@ -1530,6 +1547,7 @@
       ZKB.toast(nm + ' 已连接到 ' + pair + ' 组（' + M_PAIR_PORTS[pair].join(' / ') + '）');
       cleanupWiring();
       render();
+      reselectPart(devId);   /* 第七十二轮：接完线控点依然可见 */
       return;
     }
     conns = conns.filter(function (c) { return c.devId !== devId; });
@@ -1538,6 +1556,30 @@
     ZKB.toast(nm + ' 已连接到 ' + port);
     cleanupWiring();
     render();
+    reselectPart(devId);     /* 第七十二轮：接完线控点依然可见 */
+  }
+
+  /* 第七十二轮：从屏幕坐标就近找接口。
+     连线热区 / 缩放层可能挡住 elementFromPoint，只要松手位置离接口够近就吸附。 */
+  function nearestPortAt(clientX, clientY) {
+    var best = null, bestD = 42;
+    var ports = document.querySelectorAll('#wl-ports .wl-port');
+    for (var i = 0; i < ports.length; i++) {
+      var g = ports[i];
+      if (g.classList.contains('wl-port-dim')) continue;
+      var r = g.getBoundingClientRect();
+      var dx = clientX - (r.left + r.width / 2);
+      var dy = clientY - (r.top + r.height / 2);
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < bestD) { bestD = d; best = g.getAttribute('data-port'); }
+    }
+    return best;
+  }
+
+  /* 连接完成后重绘会丢掉选中态，这里把控点重新挂回去（不消失） */
+  function reselectPart(devId) {
+    var node = document.querySelector('.wl-part[data-dev="' + devId + '"]');
+    if (node) node.classList.add('sel');
   }
 
   /* 从某个设备的控点开始拉线：记录设备 id 与控点侧，并在设备上做高亮标记 */

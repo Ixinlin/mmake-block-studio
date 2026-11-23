@@ -146,12 +146,47 @@
     /* 第六十轮：等待直到（条件口由学生自己接判断积木，不带影子块） */
     zk_wait_until: []
   };
+  /* 第七十二轮：工具箱里插入用户可配置的文本（SIoT 主题 / 服务器地址）时转义 */
+  function escapeAttr(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
   function b(type) {
     /* 第六十八轮：参考图里「输出」积木的口里默认就是「MQTT 收到的消息内容」，
        拖出来即可运行，不用再去别处找值块。 */
     if (type === 'zk_mqtt_output') {
       return '<block type="zk_mqtt_output"><value name="MSG">' +
         '<block type="zk_mqtt_msg"></block></value></block>';
+    }
+    /* 第七十二轮：MQTT 积木的默认参数 / 主题从顶栏「☁ SIoT」设置读取。
+       设置里可以新建多个 Topic，这里取第一个作为拖出即用的默认值。 */
+    var siot = (ZKB.SIoTConfig && ZKB.SIoTConfig.get) ? ZKB.SIoTConfig.get() : null;
+    var topic0 = (siot && siot.topics && siot.topics[0]) || 'my_topic';
+    var textShadow = function (name, val) {
+      return '<value name="' + name + '"><shadow type="text"><field name="TEXT">' +
+        escapeAttr(val) + '</field></shadow></value>';
+    };
+    if (type === 'zk_siot_init') {
+      return '<block type="zk_siot_init">' +
+        textShadow('CLIENT_ID', siot ? siot.clientId : 'zkb_class_01') +
+        textShadow('SERVER', siot ? siot.server : '127.0.0.1') +
+        textShadow('IOT_USER', siot ? siot.user : 'siot') +
+        textShadow('IOT_PWD', siot ? siot.pwd : 'dfrobot') + '</block>';
+    }
+    if (type === 'zk_when_mqtt_topic') {
+      return bf('zk_when_mqtt_topic', { TOPIC: topic0 });
+    }
+    if (type === 'zk_when_mqtt_msg') {
+      return '<block type="zk_when_mqtt_msg"><field name="TOPIC">' + escapeAttr(topic0) +
+        '</field>' + textShadow('MSG', 'on') + '</block>';
+    }
+    if (type === 'zk_mqtt_pub') {
+      return '<block type="zk_mqtt_pub">' + textShadow('TOPIC', topic0) +
+        textShadow('MSG', 'on') + '</block>';
+    }
+    if (type === 'zk_mqtt_sub') {
+      return '<block type="zk_mqtt_sub"><mutation items="1"/>' +
+        textShadow('ADD0', topic0) + '</block>';
     }
     /* 第七十轮：逻辑模块的「文本判断」预置组合。
        内置 logic_compare 的两个口本身不限类型，但工具箱里拖出来是「0 = 0」，
@@ -541,6 +576,27 @@
       name: '有源蜂鸣器', colour: C.key,
       types: ['zk_pin_dout', 'zk_active_buzzer_on',
         'zk_active_buzzer_off', 'zk_active_buzzer_state']
+    },
+    /* 第七十二轮：机器学习(ML5)，拓展库「其他」类别里的 5 类视觉能力 */
+    ml5: {
+      name: '机器学习(ML5)', colour: C.ml5, types: [],
+      children: [
+        { name: 'KNN物体分类', colour: '#7b3294', types: [
+          'zk_ml5_knn_start', 'zk_ml5_knn_label', 'zk_ml5_knn_conf'
+        ] },
+        { name: '人脸追踪', colour: '#8e24aa', types: [
+          'zk_ml5_face_start', 'zk_ml5_face_field'
+        ] },
+        { name: '人脸识别', colour: '#5e35b1', types: [
+          'zk_ml5_facerec_start', 'zk_ml5_face_name'
+        ] },
+        { name: '姿态追踪', colour: '#3949ab', types: [
+          'zk_ml5_pose_start', 'zk_ml5_pose_part'
+        ] },
+        { name: '物体识别', colour: '#1e88e5', types: [
+          'zk_ml5_obj_start', 'zk_ml5_obj_label', 'zk_ml5_obj_conf'
+        ] }
+      ]
     },
     pen: {
       name: '画笔', colour: C.pen,
