@@ -2597,6 +2597,35 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 .siot-hint.tight{margin:6px 0 10px;}
 .siot-hint.dim{color:#a8b0bb; font-size:11.5px;}
 
+/* 第七十五轮：两种接入方式卡片 */
+.siot-ways{margin-bottom:14px;}
+.siot-ways-title{font-size:12px; font-weight:700; color:#344052; margin:0 0 8px;}
+.siot-way{
+  display:flex; align-items:center; gap:12px; padding:11px 14px; margin-bottom:8px;
+  border:1px solid #e3e8ef; border-radius:11px; background:#fff;
+  text-decoration:none; color:inherit; box-shadow:0 2px 8px rgba(15,26,40,.04);
+  transition:border-color .15s, transform .15s, box-shadow .15s;
+}
+a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14); transform:translateY(-1px);}
+.siot-way-no{
+  flex:none; font-size:11px; font-weight:700; color:#fff; background:#1f6fb2;
+  border-radius:7px; padding:5px 8px; white-space:nowrap;
+}
+.siot-way-no.alt{background:#2fa8a0;}
+.siot-way-main{flex:1; min-width:0;}
+.siot-way-main b{display:block; font-size:13px; color:#222b36; margin-bottom:3px;}
+.siot-way-main small{display:block; font-size:11.5px; color:#8a93a0; line-height:1.6;}
+.siot-way-main em{font-style:normal; color:#2b6fb5; word-break:break-all;}
+.siot-way-go{flex:none; font-size:12px; color:#2f8fd8; font-weight:600;}
+.siot-way-links{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:7px; font-size:11.5px; color:#5b6676;}
+.siot-way-links a{color:#2f8fd8; text-decoration:none; font-weight:600;}
+.siot-way-links a:hover{text-decoration:underline;}
+.siot-way-links code{font-family:Consolas,monospace; font-size:12px; font-weight:700; color:#d81b60;
+  background:#fff2f7; border:1px solid #f8c9dd; border-radius:5px; padding:1px 6px;}
+.siot-copy{border:1px solid #cfd7e2; background:#f8fafc; color:#3a4553; border-radius:6px;
+  padding:2px 9px; font-size:11px; cursor:pointer; font-family:inherit;}
+.siot-copy:hover{background:#eaf2fb;}
+
 /* 查询行 / 表格 */
 .siot-query{display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;}
 .siot-query input, .siot-query select, .siot-mon-filters input, .siot-mon-filters select,
@@ -2867,3 +2896,8 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 .mqtt-sub-opt:hover{background:#f2f8ff; border-color:#bcd7f2;}
 .mqtt-sub-opt input{accent-color:#2f8fd8; width:16px; height:16px;}
 .mqtt-sub-opt span{color:#8a93a0; font-size:11.5px; margin-left:auto;}
+
+
+/* 第七十五轮：虚拟仿真里的旋钮矢量缩略图 */
+.knob-card-vec{width:96px; height:86px; margin:2px auto 4px;}
+.knob-card-vec .m3d-vec{width:100%; height:100%;}

@@ -497,6 +497,45 @@
     }
   };
 
+  /* ---- 第七十五轮：旋钮电位器矢量图 ----
+     Bluebit 旋钮模块：红色底板 + 灰色面板 + 带指针的旋钮 + 刻度 + G/V/S 引脚 */
+  MODELS.knob = {
+    label: '旋钮电位器', kind: 'analog', size: 92,
+    thumb: function () {
+      var ticks = '';
+      for (var i = 0; i < 9; i++) {
+        var a = (-140 + i * 35) * Math.PI / 180;
+        var x1 = 32 + Math.cos(a) * 12.6, y1 = 33 + Math.sin(a) * 12.6;
+        var x2 = 32 + Math.cos(a) * 15.2, y2 = 33 + Math.sin(a) * 15.2;
+        ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) +
+          '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) +
+          '" stroke="#c9d2dc" stroke-width="1.3" stroke-linecap="round"/>';
+      }
+      return vec(
+        '<rect x="6" y="10" width="52" height="36" rx="5" fill="#b52f2a" ' +
+        'stroke="#7d1f1b" stroke-width="1.2"/>' +
+        '<rect x="6" y="6" width="52" height="36" rx="5" fill="#7e858e" ' +
+        'stroke="#4d535a" stroke-width="1.2"/>' +
+        '<rect x="9" y="9" width="46" height="30" rx="3" fill="#a9b0b8" opacity=".55"/>' +
+        ticks +
+        '<circle cx="32" cy="33" r="10.6" fill="#262b31" stroke="#111418" stroke-width="1.3"/>' +
+        '<circle cx="32" cy="33" r="8.1" fill="#343b43"/>' +
+        '<line x1="32" y1="33" x2="26.4" y2="26.4" stroke="#f2f5f8" ' +
+        'stroke-width="2.4" stroke-linecap="round"/>' +
+        '<circle cx="32" cy="33" r="2.6" fill="#8d97a2"/>' +
+        '<g font-family="Arial,sans-serif" font-size="4.6" fill="#eaf0f6" ' +
+        'text-anchor="middle"><text x="15" y="38">G</text>' +
+        '<text x="49" y="38">V</text></g>' +
+        '<text x="32" y="47" font-family="Arial,sans-serif" font-size="4.6" ' +
+        'fill="#eaf0f6" text-anchor="middle">S / AO</text>' +
+        '<g fill="#d9a441"><rect x="13" y="44" width="4" height="9" rx="1"/>' +
+        '<rect x="30" y="44" width="4" height="9" rx="1"/>' +
+        '<rect x="47" y="44" width="4" height="9" rx="1"/></g>' +
+        '<circle cx="13" cy="52" r="1.4" fill="#f0d489"/>' +
+        '<circle cx="47" cy="52" r="1.4" fill="#f0d489"/>');
+    }
+  };
+
   /* ---- 第七十四轮：六款新硬件的矢量模型 ---- */
 
   /* 雨滴传感器：深蓝感应板 + 梳状电极 + 雨滴 */

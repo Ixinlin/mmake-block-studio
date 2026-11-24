@@ -382,7 +382,11 @@
           '<div class="val">模拟值 <b id="v-water-adc">1433</b> / 4095</div>' +
           slider('water', '水位（0 无水 · 100 满水）', 0, 100, 35);
       case 'knob':
-        return '<div class="val">旋钮位置 <b id="v-knob-pct">50</b> %</div>' +
+        /* 第七十五轮：仿真卡片也用同一张矢量图（与硬件连接面板一致） */
+        return '<div class="knob-card-vec">' +
+          ((ZKB.devMeta3D && ZKB.devMeta3D.knob && ZKB.devMeta3D.knob.thumb) ?
+            ZKB.devMeta3D.knob.thumb() : '') + '</div>' +
+          '<div class="val">旋钮位置 <b id="v-knob-pct">50</b> %</div>' +
           '<div class="val">模拟值 <b id="v-knob-adc">2048</b> / 4095</div>' +
           slider('knob', '旋钮位置（0 最小 · 100 最大）', 0, 100, 50);
       case 'activeBuzzer':

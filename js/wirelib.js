@@ -82,6 +82,7 @@
     dht: 3, ultrasonic: 3, servo: 3, ir: 3, heater: 2, car: 2, motor: 2, pump: 3,
     color: 4, camera: 4, mic: 3, lightExt: 3, soil: 3, pm25: 5, baro: 4,
     button: 3, fan: 3, tracker: 5, gravity: 4, powerMeter: 4, angle: 3,
+    pir: 3,   /* 第七十五轮：人体红外 G / V / OUT 三根线 */
     irTx: 3, irRx: 3, ledModule: 3, relay: 4, rgbStrip: 3, remote: 3,
     robot: 2,   /* 机器人：2Pin 电机驱动，接 M 口其中一组（M1± 或 M2±） */
     traceCar: 2,  /* 巡线小车：电机驱动 2Pin + 传感器（循迹器/超声波），电机接 M 口一组 */
@@ -129,6 +130,9 @@
     tds: 'io', oxygen: 'io',   /* 第六十八轮：水质 / 溶解氧，模拟量走 3Pin IO */
     /* 第七十轮：水位 / 旋钮（AO 模拟量）、有源蜂鸣器（数字量）都是 3Pin IO 口族 */
     water: 'io', knob: 'io', activeBuzzer: 'io',
+    /* 第七十五轮：人体红外（PIR）是 3Pin 数字模块，此前漏了接口族，
+       ifaceOf() 返回 null 被当成「板载免接线」，所以根本拉不出线 */
+    pir: 'io',
     fan: 'io', tracker: 'io', angle: 'io', irTx: 'io', irRx: 'io',
     ledModule: 'io', rgbStrip: 'io', remote: 'io',
     gps: 'net', speech2: 'net',
@@ -174,6 +178,7 @@
     robot: ['M1', 'M2'], traceCar: ['M1', 'M2'],
     color: ['I2C_5V', 'I2C_3V3_A'], camera: ['I2C_3V3_A'], mic: ['P0'], lightExt: ['P16'],
     soil: ['P2'], pm25: ['P13'], baro: ['I2C_5V'], button: ['P8'], fan: ['P16'],
+    pir: ['P15', 'P14', 'P13'],   /* 第七十五轮：人体红外默认 P15 */
     /* DFRobot 新增硬件 */
     tracker: ['P13', 'P14'], powerMeter: ['I2C_5V', 'I2C_3V3_A'], angle: ['P2'],
     irTx: ['P16'], irRx: ['P15'], ledModule: ['P13'], relay: ['I2C_3V3_A', 'P0'],

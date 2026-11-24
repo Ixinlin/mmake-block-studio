@@ -655,6 +655,32 @@
     var mask = el('siot-mask');
     if (mask) mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
 
+    /* 第七十五轮：复制网盘提取码（权限被拒时退回 selection + execCommand） */
+    var cp = el('siot-code-copy');
+    if (cp) cp.addEventListener('click', function () {
+      var code = (el('siot-code') || {}).textContent || 'vt7h';
+      function fallback() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = code;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand && document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) { }
+        ZKB.toast && ZKB.toast('提取码：' + code);
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          /* 不 await：writeText 在无用户授权时返回 rejected Promise，
+             必须挂 catch，否则会变成未捕获的 pageerror */
+          navigator.clipboard.writeText(code).then(function () {
+            ZKB.toast && ZKB.toast('提取码已复制：' + code);
+          }).catch(fallback);
+        } else fallback();
+      } catch (e) { fallback(); }
+    });
+
     var li = el('siot-login'); if (li) li.addEventListener('click', login);
     var lo = el('siot-logout'); if (lo) lo.addEventListener('click', logout);
 

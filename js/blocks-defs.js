@@ -100,14 +100,13 @@
 
   /* ---------- 颜色 ---------- */
   var C = {
-    /* 第三十五轮：控制模块重新配色。
-       原来「事件」#f2a73b 与「控制」#e8871e 太接近，学生分不清；
-       且 Blockly 内置循环积木（重复执行 / 条件重复）是默认绿色，
-       与本站暖色体系割裂。现在统一成「琥珀 → 赭石」的暖色梯度：
-         事件   #f0a92c  亮琥珀（最醒目，积木顶帽）
-         控制   #e0741c  赭橙（等待 / 打印 / 循环）
-         循环   #c85f16  深赭（Blockly 内置循环积木，稍深以示层级） */
-    event: '#f0a92c', control: '#e0741c', logic: '#3f88e8', math: '#3fae5a',
+    /* 第七十五轮：控制模块改为「以黄色为主」的梯度。
+       内置 controls_if / 循环原本是 Blockly 默认粉紫、绿色，混在控制分类里很跳；
+       现在整组统一成明黄 → 琥珀 → 深琥珀，学生一眼能认出「这是控制类」。
+         事件   #ffd23f  明黄（帽子 / 当点击运行按钮时）
+         控制   #f5ad21  金黄（如果 / 否则 / 等待 / 打印 / 停止）
+         循环   #e08a12  琥珀（重复 / 计数循环，稍深以示层级） */
+    event: '#ffd23f', control: '#f5ad21', logic: '#3f88e8', math: '#3fae5a',
     text: '#4a5fc1', variable: '#e06a2b', procedure: '#ff6680',
     oled: '#0f9d8e', rgb: '#d63384', key: '#7c5cd6', onboard: '#1e88e5',
     sound: '#57606a', pin: '#c2632c', dht: '#12a8b8', ultra: '#3955b5',
@@ -130,8 +129,8 @@
     stage_motion: '#1565c0', stage_looks: '#7b1fa2',
     /* 第六十轮：画笔（对齐 Scratch 画笔扩展的绿松石色） */
     pen: '#0fbd8c',
-    /* 第三十五轮：循环积木（Blockly 内置循环块的统一色） */
-    control_loop: '#c85f16',
+    /* 第七十五轮：循环积木 = 深一档的琥珀黄（与金黄的控制块同色系） */
+    control_loop: '#e08a12',
     /* 第四十七轮：数学类自定义积木（zk_constrain / zk_str2num）的颜色。
        Blockly 内置的数学积木（math_number / math_arithmetic /
        math_random_int / math_constrain …）用的是主题默认的
@@ -237,20 +236,25 @@
     tooltip: '永远循环执行（仿真运行时可点击“停止”结束）'
   });
 
-  /* 第三十五轮：统一 Blockly 内置循环积木的配色。
-     Blockly 自带的「重复执行 N 次」「当条件成立时重复」「计数循环」
-     默认是绿色，与本站暖色控制体系割裂。这里只改颜色，
-     不动其逻辑与 XML 结构（老工程照样能打开）。 */
-  ['controls_repeat_ext', 'controls_repeat', 'controls_whileUntil',
-    'controls_for', 'controls_forEach'].forEach(function (t) {
-    var blk = Blockly.Blocks[t];
-    if (!blk) return;
-    var oldInit = blk.init;
-    blk.init = function () {
-      oldInit.apply(this, arguments);
-      this.setColour(C.control_loop);
-    };
-  });
+  /* 第七十五轮：统一 Blockly 内置控制积木的配色为黄色系。
+     内置的「如果 / 否则」「跳出循环 / 继续下一轮」是默认粉紫，
+     「重复执行 N 次」「当条件成立时重复」「计数循环」是默认绿色，
+     混在控制分类里很跳。这里只改颜色，不动逻辑与 XML 结构，
+     老工程与官方 mxml 照常打开。 */
+  function tintBuiltin(types, colour) {
+    types.forEach(function (t) {
+      var blk = Blockly.Blocks[t];
+      if (!blk) return;
+      var oldInit = blk.init;
+      blk.init = function () {
+        oldInit.apply(this, arguments);
+        this.setColour(colour);
+      };
+    });
+  }
+  tintBuiltin(['controls_if', 'controls_ifelse', 'controls_flow_statements'], C.control);
+  tintBuiltin(['controls_repeat_ext', 'controls_repeat', 'controls_whileUntil',
+    'controls_for', 'controls_forEach'], C.control_loop);
 
   /* ============================================================
    * 第四十轮 + 第四十一轮：变量积木与列表积木的下拉互不混用

@@ -201,7 +201,8 @@ function check(name, ok, detail) {
     /查看消息/.test(await page.textContent('#siot-dev-rows')));
   await page.click('#siot-tab-send');
   await page.waitForTimeout(250);
-  await page.fill('#siot-send-topic', 'DFRobot/Seifer');
+  /* R74 起发送消息主题改为下拉框，不能再 fill() */
+  await page.selectOption('#siot-send-topic', 'DFRobot/Seifer');
   await page.fill('#siot-send-msg', 'r73-hello');
   await page.click('#siot-send');
   await page.waitForTimeout(400);
