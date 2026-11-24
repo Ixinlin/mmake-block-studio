@@ -137,8 +137,32 @@
     if (name === 'login') renderLogin();
   }
 
+  /* 第七十六轮：未登陆时锁住「项目列表 / 设备列表 / 发送消息」三个页签。
+     这里只控制界面（disabled + locked 样式）；程序化 showTab() 仍可用，
+     方便老测试与自动化脚本直接检查各页内容。 */
+  function refreshTabLock() {
+    var ok = !!get().loggedIn;
+    $$('.siot-tab').forEach(function (t) {
+      var locked = !ok && t.getAttribute('data-tab') !== 'login';
+      t.disabled = locked;
+      t.classList.toggle('locked', locked);
+      t.title = locked ? '请先登陆 SIoT 后再使用' : '';
+    });
+  }
+  function requireLogin(name) {
+    if (get().loggedIn) return true;
+    var tab = $$('.siot-tab').filter(function (t) {
+      return t.getAttribute('data-tab') === name;
+    })[0];
+    var label = tab ? tab.textContent.trim() : name;
+    ZKB.toast && ZKB.toast('请先登陆 SIoT，再使用「' + label + '」');
+    showTab('login');
+    return false;
+  }
+
   function renderLogin() {
     var cfg = get();
+    refreshTabLock();
     var setV = function (id, v) { var e = el(id); if (e) e.value = v; };
     setV('siot-user', cfg.user);
     setV('siot-pwd', cfg.pwd);
@@ -358,13 +382,14 @@
       c.clientId = cid || 'zkb_class_01'; c.loggedIn = true;
     });
     renderLogin();
-    ZKB.toast && ZKB.toast('已登陆 SIoT：' + u);
+    ZKB.toast && ZKB.toast('已登陆 SIoT：' + u + '，项目 / 设备 / 发送消息已解锁');
   }
 
   function logout() {
     saveCfg(function (c) { c.loggedIn = false; });
     renderLogin();
-    ZKB.toast && ZKB.toast('已退出登陆');
+    if (activeTab !== 'login') showTab('login');
+    ZKB.toast && ZKB.toast('已退出登陆，项目 / 设备 / 发送消息已锁定');
   }
 
   /* ---------------- 添加备注（自定义弹窗） ---------------- */
@@ -620,7 +645,9 @@
   function open(tab) {
     renderLogin();
     refreshTopicSelect();
-    showTab(tab || activeTab || 'login');
+    var want = tab || activeTab || 'login';
+    if (want !== 'login' && !get().loggedIn) want = 'login';
+    showTab(want);
     var mask = el('siot-mask');
     if (mask) mask.classList.remove('hidden');
   }
@@ -648,7 +675,11 @@
     var btn = el('btn-siot');
     if (btn) btn.addEventListener('click', function () { open('login'); });
     $$('.siot-tab').forEach(function (t) {
-      t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
+      t.addEventListener('click', function () {
+        var name = t.getAttribute('data-tab');
+        if (!requireLogin(name)) return;
+        showTab(name);
+      });
     });
     var x = el('siot-close');
     if (x) x.addEventListener('click', close);

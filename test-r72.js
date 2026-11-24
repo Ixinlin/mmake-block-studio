@@ -95,6 +95,12 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 点按钮弹窗出现', !doc.getElementById('siot-mask').classList.contains('hidden'));
   check('★ 默认显示登陆页签', !doc.querySelector('.siot-panel[data-panel="login"]')
     .classList.contains('hidden'));
+  check('★ 未登陆时后三个页签被锁',
+    ['projects', 'devices', 'send'].every(n => {
+      const t = doc.querySelector('.siot-tab[data-tab="' + n + '"]');
+      return t.disabled && t.classList.contains('locked');
+    }));
+  click('siot-login');   /* R76：先登陆，才可用项目/设备/发送 */
   click('siot-tab-projects');
   check('★ 项目列表默认列出 DFRobot',
     (doc.getElementById('siot-proj-rows').textContent || '').indexOf('DFRobot') >= 0);

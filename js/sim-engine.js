@@ -12,6 +12,22 @@
   /* 日志（app.js 提供 ZKB.log） */
   function log(v, cls, group) { (ZKB.log || console.log)(v, cls || 'log-sim', group); }
 
+  /* 第七十六轮：MQTT 仿真记录（订阅清单 + 最近 50 条收发），卡片直接读它 */
+  function rememberMqttSub(topic) {
+    if (!st || !st.net || !st.net.mqtt) return;
+    var m = st.net.mqtt;
+    if (!Array.isArray(m.subs)) m.subs = [];
+    if (m.subs.indexOf(String(topic)) < 0) m.subs.push(String(topic));
+  }
+  function recordMqtt(dir, topic, msg) {
+    if (!st || !st.net || !st.net.mqtt) return;
+    var m = st.net.mqtt;
+    if (!Array.isArray(m.history)) m.history = [];
+    m.history.push({ dir: dir, topic: String(topic), msg: String(msg), at: Date.now() });
+    if (m.history.length > 50) m.history = m.history.slice(-50);
+    if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
+  }
+
   /* 音符频率 */
   var NOTE_FREQ = {
     C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494,
@@ -783,7 +799,9 @@
         st.net.ntp.synced = false;
         st.net.mqtt = {
           connected: false, host: '', lastTopic: '', lastMsg: '',
-          clientId: '', user: '', pwd: '', wsUrl: st.net.mqtt && st.net.mqtt.wsUrl || ''
+          clientId: '', user: '', pwd: '', wsUrl: st.net.mqtt && st.net.mqtt.wsUrl || '',
+          /* 第七十六轮：订阅主题与收发记录，供 MQTT 仿真卡片显示 */
+          subs: [], history: []
         };
         /* 第六十轮：蓝牙复位（连接状态保留用户手动设置，键盘名与按键记录清空） */
         st.net.ble = {
@@ -2364,6 +2382,7 @@
       mqttPub: function (topic, msg) {
         log('MQTT 发布 [' + topic + '] ' + msg, 'log-sim');
         var self = this;
+        recordMqtt('out', topic, msg);
         if (ZKB.MqttBus) {
           /* 第六十轮：走双通道总线（页内回环 + 跨标签页 + 可选真实服务器） */
           ZKB.MqttBus.publish(String(topic), String(msg));
@@ -2378,6 +2397,7 @@
       _deliverMqtt: function (topic, msg) {
         st.net.mqtt.lastTopic = topic;
         st.net.mqtt.lastMsg = msg;
+        recordMqtt('in', topic, msg);
         /* 第六十八轮：模拟服务器下发消息时也弹一次窗，课堂演示不用盯日志 */
         if (ZKB.showMqttMessage) ZKB.showMqttMessage(topic, msg, '收到');
         if (ZKB.Stage) ZKB.Stage.netEvent('mqtt');
@@ -2454,15 +2474,39 @@
           log('MQTT 已连接 ✓' + (ZKB.MqttBus && ZKB.MqttBus.isReal()
             ? '（真实服务器）' : '（虚拟仿真通道）'), 'log-sim');
           if (ZKB.Stage) ZKB.Stage.netEvent('mqtt', true);
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
         });
       },
       mqttOk: function () { return !!st.net.mqtt.connected; },
+      /* 第七十六轮：仿真里可主动断开 / 清空记录 / 读快照 */
+      mqttDisconnect: function () {
+        st.net.mqtt.connected = false;
+        if (ZKB.MqttBus && ZKB.MqttBus.close) ZKB.MqttBus.close();
+        log('MQTT 已断开', 'log-sim');
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
+      },
+      mqttClearHistory: function () {
+        st.net.mqtt.history = [];
+        log('MQTT 收发记录已清空', 'log-sim');
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
+      },
+      mqttInfo: function () {
+        var m = st.net.mqtt;
+        return {
+          connected: !!m.connected, host: m.host || '', clientId: m.clientId || '',
+          mode: (ZKB.MqttBus && ZKB.MqttBus.isReal && ZKB.MqttBus.isReal()) ? 'real' : 'virtual',
+          subs: (m.subs || []).slice(), history: (m.history || []).slice(-50),
+          lastTopic: m.lastTopic || '', lastMsg: m.lastMsg || ''
+        };
+      },
       mqttSub: function (topic) {
         var key = String(topic == null ? '' : topic);
         if (!key) return '';
         (this.mqttSubs[key] || (this.mqttSubs[key] = [])).push(function () { });
+        rememberMqttSub(key);
         log('已订阅主题：' + key, 'log-sim');
         if (ZKB.MqttBus) ZKB.MqttBus.subscribe(key);
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
         return '';
       },
       onMqttMsg: function (topic, want, fn) {
@@ -2471,8 +2515,10 @@
         (this.mqttSubs[key] || (this.mqttSubs[key] = [])).push(function () {
           if (String(st.net.mqtt.lastMsg) === String(want)) return fn();
         });
+        rememberMqttSub(key);
         log('已订阅主题：' + key + '（仅当内容为「' + want + '」时执行）', 'log-sim');
         if (ZKB.MqttBus) ZKB.MqttBus.subscribe(key);
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
       },
       radioOn: function (v) {
         st.net.radio.on = (String(v) !== 'off');
@@ -2823,7 +2869,21 @@
     setOnHalt: function (fn) { onHalt = fn; },
     /* 设备卡片：模拟 MQTT 服务器下发消息 */
     injectMqtt: function (topic, msg) {
-      if (S && running) S._deliverMqtt(String(topic), String(msg));
+      var t = String(topic == null ? '' : topic), m = String(msg == null ? '' : msg);
+      if (S && running) {
+        S._deliverMqtt(t, m);
+        return;
+      }
+      /* 第七十六轮：没点「运行」时，模拟下发也要在卡片上留下记录，
+         方便先讲订阅 / 主题再运行程序；同时广播给其它标签页。 */
+      st = st || ZKB.state;
+      if (st && st.net && st.net.mqtt) {
+        st.net.mqtt.connected = true;
+        st.net.mqtt.lastTopic = t;
+        st.net.mqtt.lastMsg = m;
+        recordMqtt('in', t, m);
+      }
+      if (ZKB.MqttBus && ZKB.MqttBus.publish) ZKB.MqttBus.publish(t, m);
     },
     /* 舞台监视器数据 */
     getMonitors: function () {

@@ -2532,6 +2532,9 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 .siot-tab:hover{background:#eaeef4; color:#222b36;}
 .siot-tab.active{background:#fff; color:#111; font-weight:600;
   box-shadow:0 1px 4px rgba(15,26,40,.12);}
+/* 第七十六轮：未登陆时锁住后三个页签 */
+.siot-tab.locked, .siot-tab:disabled{opacity:.42; cursor:not-allowed;}
+.siot-tab.locked:hover{background:transparent; color:#5c6470;}
 .siot-who{
   margin-left:auto; display:flex; align-items:center; padding:0 10px;
   font-size:12px; color:#8a93a0;
@@ -2901,3 +2904,25 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 /* 第七十五轮：虚拟仿真里的旋钮矢量缩略图 */
 .knob-card-vec{width:96px; height:86px; margin:2px auto 4px;}
 .knob-card-vec .m3d-vec{width:100%; height:100%;}
+
+/* 第七十六轮：MQTT 仿真卡片（订阅主题 / 收发记录 / 连接控制） */
+.mqtt-subs{font-size:11px; color:var(--text-dim,#8a93a0); margin:2px 0 4px; word-break:break-all;}
+.mqtt-subs b{font-weight:600; color:var(--c-primary,#2f8fd8);}
+.mqtt-log{
+  max-height:104px; overflow:auto; margin:2px 0 6px; border-radius:6px;
+  background:rgba(127,140,160,.09); padding:3px 5px;
+}
+.mqtt-log-empty{font-size:10.5px; color:var(--text-dim,#98a1ac); padding:6px 2px; text-align:center;}
+.mqtt-log-row{
+  display:flex; align-items:center; gap:5px; font-size:10.5px;
+  padding:2px 0; border-bottom:1px dashed rgba(127,140,160,.18);
+}
+.mqtt-log-row:last-child{border-bottom:0;}
+.mqtt-log-row .mqtt-dir{font-weight:700; color:#2fa8a0; flex:none;}
+.mqtt-log-row.out .mqtt-dir{color:#e0741c;}
+.mqtt-log-row .mqtt-topic{color:var(--c-primary,#2f8fd8); word-break:break-all; flex:1 1 auto;}
+.mqtt-log-row .mqtt-msgtext{font-weight:600; word-break:break-all; flex:1 1 auto;}
+.mqtt-log-row time{color:var(--text-dim,#98a1ac); flex:none; font-size:10px;}
+.dev-card .chip-row .chip-btn[id^="mqtt-"]{font-size:10px; padding:2px 6px;}
+/* 第七十六轮：右侧「硬件连接」悬浮按钮会压住 MQTT 卡片按钮，留出空间 */
+#card-mqtt .chip-row{padding-right:130px;}

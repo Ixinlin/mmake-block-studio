@@ -31,7 +31,9 @@
       ntp: { synced: false },
       mqtt: {
         connected: false, host: '', lastTopic: '', lastMsg: '',
-        clientId: '', user: '', pwd: '', wsUrl: ''
+        clientId: '', user: '', pwd: '', wsUrl: '',
+        /* 第七十六轮：订阅清单与收发记录 */
+        subs: [], history: []
       },
       /* 第六十轮：蓝牙（BLE HID，无线） */
       ble: { on: false, name: '', connected: false, keys: [] },
@@ -574,22 +576,41 @@
         return '<div class="val">对时：<b id="v-ntp">未同步</b></div>' +
           '<div class="val" id="v-ntp-time" style="font-size:13px">— —</div>' +
           '<div class="chip-row"><span class="chip-btn" id="ntp-test">模拟对时成功</span></div>';
-      case 'mqtt':
-        /* 第六十一轮：MQTT 改成两格宽卡片后，内容按两列排，
-           不再一根一根往下堆（否则卡片比屏幕还高，下面几行要滚动才看得到）。 */
+      case 'mqtt': {
+        /* 第七十六轮：显示订阅主题、最近收发、连接 / 断开 / 清空，
+           主题输入联想 SIoT 里已有的「项目ID/设备名」。 */
+        var mqttTopics = [];
+        try {
+          if (ZKB.SIoTConfig && ZKB.SIoTConfig.topics) mqttTopics = ZKB.SIoTConfig.topics().slice();
+        } catch (e) { }
+        ['DFRobot/Seifer', '/classroom/light', 'my_topic'].forEach(function (t) {
+          if (mqttTopics.indexOf(t) < 0) mqttTopics.push(t);
+        });
+        var mqttOpts = mqttTopics.map(function (t) {
+          var v = String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+          return '<option value="' + v + '"></option>';
+        }).join('');
         return '<div class="mqtt-grid">' +
           '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
           '<div class="val" id="v-mqtt-cid">客户端：—</div>' +
           '</div>' +
+          '<div class="val mqtt-subs">订阅主题：<b id="v-mqtt-subs">—</b></div>' +
+          '<div class="mqtt-log" id="v-mqtt-log"></div>' +
           '<div class="mqtt-grid">' +
-          '<label class="mqtt-field">主题<input type="text" id="mqtt-topic" value="/classroom/light"></label>' +
+          '<label class="mqtt-field">主题<input type="text" id="mqtt-topic" ' +
+          'list="mqtt-topic-list" value="/classroom/light"></label>' +
           '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
           '</div>' +
-          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发消息</span>' +
-          '<span class="chip-btn" id="mqtt-real">连接真实服务器</span>' +
-          '<span class="chip-btn" id="mqtt-virtual">仅虚拟通道</span></div>' +
+          '<datalist id="mqtt-topic-list">' + mqttOpts + '</datalist>' +
+          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发</span>' +
+          '<span class="chip-btn" id="mqtt-connect">连接</span>' +
+          '<span class="chip-btn" id="mqtt-disconnect">断开</span>' +
+          '<span class="chip-btn" id="mqtt-clear">清空记录</span>' +
+          '<span class="chip-btn" id="mqtt-real">真实服务器</span>' +
+          '<span class="chip-btn" id="mqtt-virtual">虚拟通道</span></div>' +
           '<label class="mqtt-field wide">真实服务器（可留空）' +
           '<input type="text" id="mqtt-ws" placeholder="ws://broker.emqx.io:8083/mqtt"></label>';
+      }
       /* 第六十一轮：画笔卡片 —— 实时显示「颜色 / 粗细 / 落笔状态」 */
       case 'pen':
         return '<div class="pen-state">' +
@@ -2504,11 +2525,43 @@
       });
     }
     if (base === 'mqtt') {
+      var mqttRuntime = function () {
+        return (ZKB.SimEngine && ZKB.SimEngine.runtime) ? ZKB.SimEngine.runtime() : null;
+      };
       card.querySelector('#mqtt-inject').addEventListener('click', function () {
-        var topic = card.querySelector('#mqtt-topic').value || '';
+        var topic = (card.querySelector('#mqtt-topic').value || '').trim();
         var msg = card.querySelector('#mqtt-msg').value || '';
+        if (!topic) { if (ZKB.toast) ZKB.toast('请先填写主题'); return; }
         state.net.mqtt.connected = true;
         if (ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg);
+        refreshNetUI();
+      });
+      /* 第七十六轮：连接 / 断开 / 清空，直接驱动仿真运行时 */
+      var connBtn = card.querySelector('#mqtt-connect');
+      if (connBtn) connBtn.addEventListener('click', function () {
+        var rt = mqttRuntime();
+        if (rt && rt.mqttDoConnect) rt.mqttDoConnect();
+        else {
+          state.net.mqtt.connected = true;
+          if (ZKB.toast) ZKB.toast('MQTT 虚拟通道已连接');
+          refreshNetUI();
+        }
+      });
+      var disBtn = card.querySelector('#mqtt-disconnect');
+      if (disBtn) disBtn.addEventListener('click', function () {
+        var rt = mqttRuntime();
+        if (rt && rt.mqttDisconnect) rt.mqttDisconnect();
+        else {
+          state.net.mqtt.connected = false;
+          if (ZKB.MqttBus && ZKB.MqttBus.close) ZKB.MqttBus.close();
+          refreshNetUI();
+        }
+      });
+      var clearBtn = card.querySelector('#mqtt-clear');
+      if (clearBtn) clearBtn.addEventListener('click', function () {
+        var rt = mqttRuntime();
+        if (rt && rt.mqttClearHistory) rt.mqttClearHistory();
+        else { state.net.mqtt.history = []; refreshNetUI(); }
       });
       /* 第六十轮：真实服务器（MQTT over WebSocket）通道 */
       var wsIn = card.querySelector('#mqtt-ws');
@@ -3006,6 +3059,40 @@
       : '未连接');
     set('v-mqtt-cid', '客户端：' + (n.mqtt.clientId || '—') +
       (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '（真实通道）' : '（虚拟通道）'));
+    /* 第七十六轮：订阅主题 + 最近收发记录 */
+    var mSubs = n.mqtt.subs || [];
+    set('v-mqtt-subs', mSubs.length ? mSubs.join(' · ') : '—');
+    var logBox = document.getElementById('v-mqtt-log');
+    if (logBox) {
+      logBox.textContent = '';
+      var hist = (n.mqtt.history || []).slice(-5).reverse();
+      if (!hist.length) {
+        var empty = document.createElement('div');
+        empty.className = 'mqtt-log-empty';
+        empty.textContent = '暂无收发记录：点「模拟服务器下发」或运行订阅积木';
+        logBox.appendChild(empty);
+      } else {
+        hist.forEach(function (h) {
+          var row = document.createElement('div');
+          row.className = 'mqtt-log-row ' + (h.dir === 'out' ? 'out' : 'in');
+          var dir = document.createElement('span');
+          dir.className = 'mqtt-dir';
+          dir.textContent = h.dir === 'out' ? '↑' : '↓';
+          var tp = document.createElement('span');
+          tp.className = 'mqtt-topic';
+          tp.textContent = h.topic || '—';
+          var tx = document.createElement('span');
+          tx.className = 'mqtt-msgtext';
+          tx.textContent = h.msg;
+          var d = new Date(h.at || Date.now());
+          var pad = function (x) { return (x < 10 ? '0' : '') + x; };
+          var tm = document.createElement('time');
+          tm.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+          row.appendChild(dir); row.appendChild(tp); row.appendChild(tx); row.appendChild(tm);
+          logBox.appendChild(row);
+        });
+      }
+    }
     /* 第六十一轮：画笔状态（颜色 / 粗细 / 落笔） */
     refreshPenCard();
     /* 第六十轮：蓝牙状态 */

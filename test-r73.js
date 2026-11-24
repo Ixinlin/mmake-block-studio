@@ -176,6 +176,7 @@ function section(t) { console.log('\n【' + t + '】'); }
     ZKB.SIoTConfig.defaults().projects[0].devices[0].name === 'Seifer');
   click('btn-siot');
   check('★ 点☁ SIoT 打开弹窗', !doc.getElementById('siot-mask').classList.contains('hidden'));
+  click('siot-login');   /* R76：先登陆，才可用项目/设备/发送 */
   click('siot-tab-projects');
   await new Promise(r => setTimeout(r, 120));
   check('★ 项目列表列出 DFRobot 与操作链接',

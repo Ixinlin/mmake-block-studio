@@ -145,6 +145,7 @@ function check(name, ok, detail) {
   /* ================= 3. SIoT ================= */
   console.log('\n【3. SIoT：视觉 / 主题下拉 / 备注 / 消息监控】');
   await page.click('#btn-siot');
+  await page.click('#siot-login');  /* R76：先登陆，页签才可用 */
   await page.waitForTimeout(350);
   check('★ 登陆页美化元素齐全',
     await page.evaluate(() => {

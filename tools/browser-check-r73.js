@@ -179,6 +179,7 @@ function check(name, ok, detail) {
   /* ================= 3. SIoT 四页签 ================= */
   console.log('\n【3. SIoT 弹窗四页签】');
   await page.click('#btn-siot');
+  await page.click('#siot-login');  /* R76：先登陆，页签才可用 */
   await page.waitForTimeout(300);
   check('★ 弹窗打开并停在 SIoT 登陆页',
     !(await page.evaluate(() => document.getElementById('siot-mask').classList.contains('hidden'))) &&

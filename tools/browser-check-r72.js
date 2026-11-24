@@ -109,6 +109,7 @@ function check(name, ok, detail) {
   /* ================= 2. SIoT 设置弹窗（R73 起为四页签） ================= */
   console.log('\n【2. SIoT 物联网项目设置】');
   await page.click('#btn-siot');
+  await page.click('#siot-login');  /* R76：先登陆，页签才可用 */
   await page.waitForTimeout(250);
   check('★ 点 SIoT 按钮弹出设置窗口',
     await page.evaluate(() => !document.getElementById('siot-mask').classList.contains('hidden')));
@@ -120,6 +121,7 @@ function check(name, ok, detail) {
   await page.locator('#siot-new-dev').fill('light1');
   await page.click('#siot-add-dev');
   await page.click('#siot-tab-login');
+  await page.click('#siot-logout');  /* R76：登陆按钮此时已隐藏，先退出再重新登陆 */
   await page.locator('#siot-server').fill('192.168.1.150');
   await page.click('#siot-login');
   await page.screenshot({ path: SHOT_SIOT });
