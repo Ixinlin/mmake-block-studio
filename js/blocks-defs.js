@@ -1512,7 +1512,7 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     ],
     previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true
   }, function () {
-    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">/classroom/light</field></shadow>'));
+    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">classroom/light</field></shadow>'));
     this.getInput('MSG').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">on</field></shadow>'));
   });
   def('zk_when_mqtt', {
@@ -1520,7 +1520,7 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     args0: [{ type: 'input_value', name: 'TOPIC' }],
     nextStatement: null, colour: C.net, hat: 'cap', inputsInline: true
   }, function () {
-    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">/classroom/light</field></shadow>'));
+    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">classroom/light</field></shadow>'));
   });
   def('zk_mqtt_msg', {
     message0: 'MQTT 收到的消息内容',

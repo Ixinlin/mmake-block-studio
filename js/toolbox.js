@@ -134,8 +134,8 @@
       ['IOT_USER', 'siot', 'text'], ['IOT_PWD', 'zhangkong', 'text']
     ],
     zk_mqtt_connect: [['HOST', 'mqtt.example.cn', 'text'], ['PORT', '1883']],
-    zk_mqtt_pub: [['TOPIC', '/classroom/light', 'text'], ['MSG', 'on', 'text']],
-    zk_when_mqtt: [['TOPIC', '/classroom/light', 'text']],
+    zk_mqtt_pub: [['TOPIC', 'classroom/light', 'text'], ['MSG', 'on', 'text']],
+    zk_when_mqtt: [['TOPIC', 'classroom/light', 'text']],
     zk_mqtt_sub: [['ADD0', '求助/1', 'text']],
     zk_when_mqtt_msg: [['MSG', '危害发生', 'text']],
 
@@ -206,10 +206,19 @@
         '<value name="B"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
         '</block>';
     }
+    /* 第七十九轮：原来预置「abc = abc」像两句废话，学生不知道怎么用。
+       改成左口留空（提示把「MQTT 收到的消息内容」或其它文本块接进来），
+       右口给一个常用值；同时补一块「不等于」，两个运算符一步拖出。 */
     if (type === 'logic_compare_text2') {
       return '<block type="logic_compare"><field name="OP">EQ</field>' +
-        '<value name="A"><shadow type="text"><field name="TEXT">abc</field></shadow></value>' +
-        '<value name="B"><shadow type="text"><field name="TEXT">abc</field></shadow></value>' +
+        '<value name="A"><shadow type="text"><field name="TEXT"></field></shadow></value>' +
+        '<value name="B"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+        '</block>';
+    }
+    if (type === 'logic_compare_text_ne') {
+      return '<block type="logic_compare"><field name="OP">NEQ</field>' +
+        '<value name="A"><shadow type="text"><field name="TEXT"></field></shadow></value>' +
+        '<value name="B"><shadow type="text"><field name="TEXT">off</field></shadow></value>' +
         '</block>';
     }
     if (type === 'text') return bf('text', { TEXT: 'on' });
@@ -291,7 +300,7 @@
         /* 第七十轮：比较积木也能比文本。保留纯文本比较组合，
            下拉里的 = ≠ < ≤ > ≥ 来自内置 logic_compare。 */
         grp('文本判断') +
-        b('logic_compare_text2') +
+        b('logic_compare_text2') + b('logic_compare_text_ne') +
         /* 第七十一轮：原高级分类「文本」里的 7 块整体移入逻辑模块 */
         grp('文本') +
         b('text') + b('text_join') + b('text_append') + b('text_length') +

@@ -228,6 +228,7 @@
     subscribe: subscribe,
     onMessage: function (fn) { if (typeof fn === 'function') listeners.push(fn); },
     isReal: function () { return !!wsReady; },
+    subscriptions: function () { return wsSubs.slice(); },
     realUrl: function () { return wsCfg ? wsCfg.wsUrl : ''; },
     /* 供测试用：直接注入一条消息，模拟「别的板子发来的」 */
     inject: function (topic, msg) { emit(topic, msg, 'inject'); }

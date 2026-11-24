@@ -1765,7 +1765,8 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 #toast{
   position:fixed; top:64px; left:50%; transform:translateX(-50%);
   background:rgba(30,34,40,.94); color:#fff; padding:9px 20px; border-radius:8px;
-  z-index:1000; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.3); max-width:70vw;
+  /* 第七十九轮：提示必须盖过 SIoT 等弹窗（Blockly 内部最高到 100000） */
+  z-index:2147483600; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.3); max-width:70vw;
 }
 #modal-mask{
   position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:900;
@@ -2456,7 +2457,7 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
  * 第七十四轮：SIoT 弹窗（四页签 + 消息监控）—— 重新美化
  * ============================================================ */
 #siot-mask{
-  position:fixed; inset:0; z-index:2050; background:rgba(12,18,28,.55);
+  position:fixed; inset:0; z-index:2147483000; background:rgba(12,18,28,.55);
   backdrop-filter:blur(2px);
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
@@ -2678,7 +2679,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 
 /* 备注弹窗 */
 #siot-note-mask{
-  position:fixed; inset:0; z-index:2150; background:rgba(12,18,28,.45);
+  position:fixed; inset:0; z-index:2147483100; background:rgba(12,18,28,.45);
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
 #siot-note-dialog{
@@ -2837,7 +2838,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 
 /* 第七十四轮：MQTT 订阅主题数量弹窗 */
 #mqtt-sub-mask{
-  position:fixed; inset:0; z-index:2200; background:rgba(12,18,28,.45);
+  position:fixed; inset:0; z-index:2147483200; background:rgba(12,18,28,.45);
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
 #mqtt-sub-dialog{

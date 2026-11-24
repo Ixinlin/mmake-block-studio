@@ -181,7 +181,7 @@
     '<next><block type="zk_print"><value name="V"><shadow type="text"><field name="TEXT">MQTT 物联灯已就绪</field></shadow></value></block>' +
     '</next></block></next></block></next></block>' +
     '<block type="zk_when_mqtt" x="40" y="260">' +
-    '<value name="TOPIC"><shadow type="text"><field name="TEXT">/classroom/light</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">classroom/light</field></shadow></value>' +
     '<next>' +
     '<block type="controls_if"><mutation else="1"></mutation>' +
     '<value name="IF0"><block type="logic_compare"><field name="OP">EQ</field>' +

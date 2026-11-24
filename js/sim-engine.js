@@ -2461,13 +2461,6 @@
             user: st.net.mqtt.user, pwd: st.net.mqtt.pwd,
             wsUrl: st.net.mqtt.wsUrl || ''
           });
-          if (!ZKB.MqttBus._zkbBound) {
-            ZKB.MqttBus._zkbBound = true;
-            ZKB.MqttBus.onMessage(function (topic, msg) {
-              if (!running) return;
-              S._deliverMqtt(topic, msg);
-            });
-          }
         }
         return this.sleep(500).then(function () {
           st.net.mqtt.connected = true;
@@ -2872,7 +2865,7 @@
     isRunning: function () { return running; },
     setOnHalt: function (fn) { onHalt = fn; },
     /* 设备卡片：模拟 MQTT 服务器下发消息 */
-    injectMqtt: function (topic, msg) {
+    injectMqtt: function (topic, msg, via) {
       var t = String(topic == null ? '' : topic), m = String(msg == null ? '' : msg);
       if (S && running) {
         S._deliverMqtt(t, m);
@@ -2887,7 +2880,11 @@
         st.net.mqtt.lastMsg = m;
         recordMqtt('in', t, m);
       }
-      if (ZKB.MqttBus && ZKB.MqttBus.publish) ZKB.MqttBus.publish(t, m);
+      /* 第七十九轮：真实服务器 / 虚拟通道来的消息不能再 publish 回去，
+         否则会自己触发自己形成回环；只有卡片手动下发才广播。 */
+      if ((!via || via === 'manual') && ZKB.MqttBus && ZKB.MqttBus.publish) {
+        ZKB.MqttBus.publish(t, m);
+      }
     },
     /* 舞台监视器数据 */
     getMonitors: function () {
@@ -2923,5 +2920,17 @@
       qrcode: function (str, x, y) { oled.init(); return oled.qrcode(str, x, y); }
     }
   };
+
+  /* 第七十九轮：所有 MQTT 消息（虚拟通道 / 跨标签页 / 真实服务器）
+     统一送到 injectMqtt：运行时派发给已订阅的积木，未运行时也记进仿真卡片。
+     在引擎加载时就注册一次，避免「先连真实服务器、后运行程序」收不到消息。 */
+  if (ZKB.MqttBus && ZKB.MqttBus.onMessage && !ZKB.MqttBus._zkbBound) {
+    ZKB.MqttBus._zkbBound = true;
+    ZKB.MqttBus.onMessage(function (topic, msg, via) {
+      if (ZKB.SimEngine && ZKB.SimEngine.injectMqtt) {
+        ZKB.SimEngine.injectMqtt(topic, msg, via);
+      }
+    });
+  }
 
 })(window);

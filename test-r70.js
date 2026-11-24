@@ -82,8 +82,10 @@ function section(t) { console.log('\n【' + t + '】'); }
     logicXml.indexOf('zk_mqtt_msg') < 0 &&
     logicXml.indexOf('MQTT 收到的消息内容') < 0 &&
     logicXml.indexOf('logic_compare_text') < 0, logicXml.slice(0, 700));
-  check('★ 保留「文本 = 文本」通用比较组合',
-    /<value name="A"><shadow type="text"><field name="TEXT">abc/.test(logicXml));
+  /* R79：左口留空提示接文本，右口给常用值；另加「不等于」预设 */
+  check('★ 保留并优化「文本 = 文本」通用比较组合',
+    /<value name="A"><shadow type="text"><field name="TEXT"><\/field><\/shadow><\/value><value name="B"><shadow type="text"><field name="TEXT">on/.test(logicXml) &&
+    /<field name="OP">NEQ<\/field>/.test(logicXml));
   check('★ 逻辑分类里可直接拿到文本积木',
     /<block type="text"><field name="TEXT">on<\/field>/.test(logicXml) &&
     /<block type="text_join">/.test(logicXml) &&

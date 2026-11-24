@@ -583,7 +583,7 @@
         try {
           if (ZKB.SIoTConfig && ZKB.SIoTConfig.topics) mqttTopics = ZKB.SIoTConfig.topics().slice();
         } catch (e) { }
-        ['DFRobot/Seifer', '/classroom/light', 'my_topic'].forEach(function (t) {
+        ['DFRobot/Seifer', 'classroom/light', 'my_topic'].forEach(function (t) {
           if (mqttTopics.indexOf(t) < 0) mqttTopics.push(t);
         });
         var mqttOpts = mqttTopics.map(function (t) {
@@ -598,7 +598,7 @@
           '<div class="mqtt-log" id="v-mqtt-log"></div>' +
           '<div class="mqtt-grid">' +
           '<label class="mqtt-field">主题<input type="text" id="mqtt-topic" ' +
-          'list="mqtt-topic-list" value="/classroom/light"></label>' +
+          'list="mqtt-topic-list" value="classroom/light"></label>' +
           '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
           '</div>' +
           '<datalist id="mqtt-topic-list">' + mqttOpts + '</datalist>' +
@@ -2533,7 +2533,7 @@
         var msg = card.querySelector('#mqtt-msg').value || '';
         if (!topic) { if (ZKB.toast) ZKB.toast('请先填写主题'); return; }
         state.net.mqtt.connected = true;
-        if (ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg);
+        if (ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg, 'manual');
         refreshNetUI();
       });
       /* 第七十六轮：连接 / 断开 / 清空，直接驱动仿真运行时 */
@@ -2576,13 +2576,6 @@
             clientId: state.net.mqtt.clientId || ('zkb_' + Math.random().toString(36).slice(2, 8)),
             user: state.net.mqtt.user, pwd: state.net.mqtt.pwd
           });
-          /* 让引擎把收到的真实消息派发给订阅者 */
-          if (!ZKB.MqttBus._zkbBound) {
-            ZKB.MqttBus._zkbBound = true;
-            ZKB.MqttBus.onMessage(function (topic, msg) {
-              if (ZKB.SimEngine && ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg);
-            });
-          }
         }
         if (ZKB.toast) ZKB.toast('正在连接真实 MQTT 服务器…');
       });
