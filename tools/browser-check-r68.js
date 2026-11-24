@@ -38,56 +38,24 @@ function check(name, ok, detail) {
     null, { timeout: 60000 });
   await page.waitForTimeout(1600);
 
-  /* ---------- 1. MQTT 输出弹窗 ---------- */
-  console.log('\n【1. MQTT 输出消息弹窗】');
-  const mqttState = await page.evaluate(async () => {
+  /* ---------- 1. MQTT 弹窗已移除 ---------- */
+  console.log('\n【1. 右下角 MQTT 消息弹窗已移除】');
+  const mqttState = await page.evaluate(() => {
     const Z = window.ZKB;
     Z.clearMqttMessages();
-    const B = window.Blockly, ws = B.getMainWorkspace();
-    ws.clear();
-    const hat = ws.newBlock('zk_when_start'); hat.initSvg(); hat.render();
-    hat.moveTo(new B.utils.Coordinate(60, 60));
-    const out = ws.newBlock('zk_mqtt_output'); out.initSvg(); out.render();
-    const val = ws.newBlock('zk_mqtt_msg'); val.initSvg(); val.render();
-    hat.nextConnection.connect(out.previousConnection);
-    out.getInput('MSG').connection.connect(val.outputConnection);
-    Z.SimBoard.setDevices(['mqtt']);
-    return { blocks: ws.getAllBlocks(false).length };
-  });
-  check('★ 搭好「弹窗输出 MQTT 消息」程序', mqttState.blocks === 3, JSON.stringify(mqttState));
-  await page.click('#btn-run');
-  await page.waitForTimeout(1200);
-  const popup1 = await page.evaluate(() => {
-    const p = document.getElementById('mqtt-popup');
+    Z.showMqttMessage('my_topic', 'on');
     return {
-      visible: !p.classList.contains('hidden'),
-      text: p.textContent,
-      items: document.querySelectorAll('#mp-list .mp-item').length,
-      count: window.ZKB.mqttMessageCount()
+      popup: !!document.getElementById('mqtt-popup'),
+      list: !!document.getElementById('mp-list'),
+      count: Z.mqttMessageCount(),
+      visibleCards: Array.from(document.querySelectorAll('body > div'))
+        .filter(x => /MQTT 消息/.test(x.textContent || '') &&
+          getComputedStyle(x).position === 'fixed' && !x.classList.contains('hidden')).length
     };
   });
-  check('★ 运行后弹窗自动出现', popup1.visible, JSON.stringify(popup1).slice(0, 220));
-  check('★ 弹窗显示标题与消息内容',
-    popup1.text.indexOf('MQTT 消息') >= 0 && popup1.items === 1, JSON.stringify(popup1).slice(0, 220));
-  await page.evaluate(() => window.ZKB.SimEngine.stop());
-  /* 主题 + 内容 + 时间的完整卡片 */
-  const withTopic = await page.evaluate(() => {
-    window.ZKB.clearMqttMessages();
-    window.ZKB.showMqttMessage('my_topic', 'on');
-    const it = document.querySelector('#mp-list .mp-item');
-    return { topic: it && it.querySelector('.mp-topic').textContent,
-      msg: it && it.querySelector('.mp-msg').textContent,
-      meta: it && it.querySelector('.mp-meta').textContent };
-  });
-  check('★ 卡片含主题、内容与时间', withTopic.topic === 'my_topic' &&
-    withTopic.msg === 'on' && /\d{1,2}:\d{2}/.test(withTopic.meta || ''),
-    JSON.stringify(withTopic));
-  await page.click('#mp-clear');
-  const cleared = await page.evaluate(() => window.ZKB.mqttMessageCount());
-  check('★ 「清空」按钮生效', cleared === 0, cleared);
-  await page.click('#mp-close');
-  check('★ 「关闭」按钮生效',
-    await page.evaluate(() => document.getElementById('mqtt-popup').classList.contains('hidden')));
+  check('★ 页面不再有弹窗 DOM', !mqttState.popup && !mqttState.list, JSON.stringify(mqttState));
+  check('★ 调用旧接口不会弹出消息卡片',
+    mqttState.count === 0 && mqttState.visibleCards === 0, JSON.stringify(mqttState));
 
   /* ---------- 2. 传感器设备 ---------- */
   console.log('\n【2. 水质 TDS / 溶解氧传感器】');

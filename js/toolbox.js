@@ -266,7 +266,7 @@
         grp('条件判断') +
         b('controls_if') + b('controls_ifelse') +
         grp('等待') +
-        b('zk_wait_sec') + b('zk_wait_ms') +
+        b('zk_wait_sec') + b('zk_wait_ms') + b('zk_wait_until') +
         grp('循环') +
         b('controls_repeat_ext') + b('controls_forever') +
         b('controls_whileUntil') + b('controls_for') +

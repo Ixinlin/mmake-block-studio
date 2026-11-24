@@ -92,43 +92,22 @@ function section(t) { console.log('\n【' + t + '】'); }
     check('★ 真机代码可编译', pyCompile(py, 'mqtt') === true, pyCompile(py, 'mqtt'));
   }
 
-  /* ================= B. MQTT 消息弹窗 ================= */
-  section('B. MQTT 消息弹窗');
-  const popup = doc.getElementById('mqtt-popup');
-  check('★ 弹窗 DOM 存在', !!popup);
-  check('★ 初始隐藏', popup.classList.contains('hidden'));
-  check('★ 全局接口齐全',
-    typeof ZKB.showMqttMessage === 'function' && typeof ZKB.clearMqttMessages === 'function');
-  ZKB.clearMqttMessages();
+  /* ================= B. MQTT 消息弹窗（R78 已按要求去掉） ================= */
+  section('B. 右下角 MQTT 消息弹窗已移除');
+  check('★ 弹窗 DOM 不存在', !doc.getElementById('mqtt-popup'));
+  check('★ mp-list / mp-clear / mp-close 都不存在',
+    !doc.getElementById('mp-list') && !doc.getElementById('mp-clear') &&
+    !doc.getElementById('mp-close'));
+  check('★ 兼容接口仍在（调用不报错）',
+    typeof ZKB.showMqttMessage === 'function' &&
+    typeof ZKB.clearMqttMessages === 'function' &&
+    typeof ZKB.mqttMessageCount === 'function');
   ZKB.showMqttMessage('my_topic', 'on');
-  check('★ 输出后弹窗自动打开', !popup.classList.contains('hidden'));
-  let items = doc.querySelectorAll('#mp-list .mp-item');
-  check('★ 显示一条消息卡片', items.length === 1, items.length);
-  check('★ 卡片含主题与内容',
-    items[0].textContent.indexOf('my_topic') >= 0 && items[0].textContent.indexOf('on') >= 0,
-    items[0].textContent.slice(0, 160));
-  ZKB.showMqttMessage('my_topic', 'on');
-  check('★ 相同消息 1.5 秒内合并，不刷屏', ZKB.mqttMessageCount() === 1,
-    ZKB.mqttMessageCount());
-  check('★ 合并后显示 ×2', doc.querySelector('#mp-list .mp-badge') &&
-    doc.querySelector('#mp-list .mp-badge').textContent.indexOf('2') >= 0);
-  ZKB.showMqttMessage('sensor/temp', '26.5');
-  check('★ 不同消息新增卡片', ZKB.mqttMessageCount() === 2);
-  check('★ 消息里的 < > & 用文本填充（不破坏结构）', (function () {
-    ZKB.showMqttMessage('x', '<b>&</b>');
-    return doc.querySelector('#mp-list .mp-item .mp-msg').textContent === '<b>&</b>' &&
-      !doc.querySelector('#mp-list .mp-item .mp-msg b');
-  })());
-  ZKB.clearMqttMessages();
-  check('★ 清空后显示空状态', ZKB.mqttMessageCount() === 0 &&
-    doc.getElementById('mp-list').textContent.indexOf('还没有 MQTT 消息') >= 0);
-  doc.getElementById('mp-close').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
-  check('★ 关闭按钮生效', popup.classList.contains('hidden'));
-  ZKB.showMqttMessage('again', 'hello');
-  check('★ 关闭后再次输出会重新打开', !popup.classList.contains('hidden'));
+  check('★ 收到消息不再弹窗，计数保持 0',
+    ZKB.mqttMessageCount() === 0 && !doc.getElementById('mqtt-popup'));
   const eng = fs.readFileSync(path.join(ROOT, 'js', 'sim-engine.js'), 'utf8');
-  check('★ 收到消息时也会弹窗', /_deliverMqtt[\s\S]{0,300}showMqttMessage/.test(eng));
-  check('★ 输出积木走 S.mqttOutput', /mqttOutput: function/.test(eng));
+  check('★ 控制台日志仍保留（mqttOutput / 投递）',
+    /mqttOutput: function/.test(eng) && /log\('MQTT 输出/.test(eng));
 
   /* ================= C. 手机端 =================
      第六十九轮起：按用户要求去掉「请切换为横屏」引导弹窗与方向锁定，

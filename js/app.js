@@ -934,62 +934,13 @@
   };
 
   /* ============================================================
-   * 第六十八轮：MQTT 输出消息的弹窗
-   *   · 右下角浮动卡片，同时保留控制台日志
-   *   · 相同「主题 + 内容」1.5 秒内合并为一条并计数（循环输出不刷屏）
-   *   · 最多保留 6 条，可手动清空 / 关闭；关闭后再次输出会自动重新打开
+   * 第七十八轮：按要求去掉右下角 MQTT 消息弹窗。
+   * 消息仍写控制台 / 仿真记录；下面三个接口保留为空实现，
+   * 老工程与旧校验脚本调用时不会报错。
    * ============================================================ */
-  var mpItems = [];
-  var mpPopup = null, mpList = null, mpCount = null;
-  function mpDom() {
-    if (mpPopup) return;
-    mpPopup = $('mqtt-popup'); mpList = $('mp-list'); mpCount = $('mp-count');
-    if (!mpPopup) return;
-    $('mp-clear').addEventListener('click', function () { ZKB.clearMqttMessages(); });
-    $('mp-close').addEventListener('click', function () { mpPopup.classList.add('hidden'); });
-  }
-  function mpRender() {
-    if (!mpPopup) return;
-    if (!mpItems.length) {
-      mpList.innerHTML = '<div class="mp-empty">还没有 MQTT 消息</div>';
-      mpCount.textContent = '';
-      return;
-    }
-    mpCount.textContent = '共 ' + mpItems.length + ' 条';
-    mpList.innerHTML = mpItems.map(function (it) {
-      return '<div class="mp-item">' +
-        '<div class="mp-meta"><span class="mp-topic"></span>' +
-        '<span></span>' +
-        (it.n > 1 ? '<span class="mp-badge">×' + it.n + '</span>' : '') +
-        '</div><div class="mp-msg"></div></div>';
-    }).join('');
-    /* 用 textContent 填内容，避免消息里的 < > & 破坏 DOM */
-    Array.prototype.forEach.call(mpList.children, function (node, i) {
-      var it = mpItems[i];
-      node.querySelector('.mp-topic').textContent = it.topic || '(未指定主题)';
-      node.children[0].children[1].textContent = it.time;
-      node.querySelector('.mp-msg').textContent = it.msg;
-    });
-  }
-  ZKB.showMqttMessage = function (topic, msg, source) {
-    mpDom();
-    if (!mpPopup) return;
-    var t = String(topic == null ? '' : topic);
-    var m = String(msg == null ? '' : msg);
-    var now = Date.now();
-    var last = mpItems[0];
-    if (last && last.topic === t && last.msg === m && now - last.at < 1500) {
-      last.n++; last.at = now;
-    } else {
-      mpItems.unshift({ topic: t, msg: m, n: 1, at: now,
-        time: new Date().toLocaleTimeString('zh-CN', { hour12: false }) });
-      if (mpItems.length > 6) mpItems.length = 6;
-    }
-    mpPopup.classList.remove('hidden');
-    mpRender();
-  };
-  ZKB.clearMqttMessages = function () { mpItems = []; mpRender(); };
-  ZKB.mqttMessageCount = function () { return mpItems.length; };
+  ZKB.showMqttMessage = function () { };
+  ZKB.clearMqttMessages = function () { };
+  ZKB.mqttMessageCount = function () { return 0; };
 
   var toastTimer = 0;
   ZKB.toast = function (msg) {

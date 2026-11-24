@@ -1767,48 +1767,6 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
   background:rgba(30,34,40,.94); color:#fff; padding:9px 20px; border-radius:8px;
   z-index:1000; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.3); max-width:70vw;
 }
-/* ============================================================
- * 第六十八轮：MQTT 消息弹窗
- * 右下角浮动卡片：每条显示主题 / 内容 / 时间；相同消息在 1.5 秒内合并计数，
- * 避免循环里输出 MQTT 消息时把屏幕刷满。
- * ============================================================ */
-#mqtt-popup{
-  position:fixed; right:16px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 30px); z-index:1200;
-  width:min(320px,86vw); max-height:52vh; display:flex; flex-direction:column;
-  background:#fff; border:1px solid #c9d6e4; border-radius:12px;
-  box-shadow:0 12px 36px rgba(20,34,52,.24); overflow:hidden;
-}
-.mp-head{
-  display:flex; align-items:center; gap:7px; padding:9px 11px;
-  background:linear-gradient(90deg,#3f6fb5,#5b8bd0); color:#fff; font-size:13px;
-}
-.mp-head b{flex:0 0 auto; font-weight:600;}
-.mp-dot{width:8px; height:8px; border-radius:50%; background:#7ff0a8; box-shadow:0 0 0 3px rgba(127,240,168,.25);}
-.mp-count{flex:1; font-size:11px; opacity:.85;}
-.mp-btn{
-  border:1px solid rgba(255,255,255,.55); background:transparent; color:#fff;
-  border-radius:6px; font-size:11px; padding:2px 8px; cursor:pointer; font-family:inherit;
-}
-.mp-btn:hover{background:rgba(255,255,255,.16);}
-#mp-list{overflow:auto; padding:7px 9px 9px; min-height:0;}
-.mp-item{
-  border:1px solid #e1e8f0; border-left:3px solid #5b8bd0; border-radius:7px;
-  padding:7px 9px; margin-bottom:6px; background:#f8fbff;
-}
-.mp-item:last-child{margin-bottom:0;}
-.mp-meta{display:flex; align-items:center; gap:6px; font-size:10px; color:#7a8798; margin-bottom:3px;}
-.mp-topic{
-  background:#e4eefc; color:#24518c; border-radius:4px; padding:1px 6px;
-  font-family:ui-monospace,Consolas,monospace; max-width:150px; overflow:hidden;
-  text-overflow:ellipsis; white-space:nowrap;
-}
-.mp-badge{margin-left:auto; background:#f0a92c; color:#4a3200; border-radius:8px; padding:0 6px;}
-.mp-msg{
-  font:13px/1.5 ui-monospace,Consolas,"Microsoft YaHei",monospace;
-  color:#22303f; word-break:break-all; white-space:pre-wrap;
-}
-.mp-empty{padding:12px; text-align:center; color:#9aa3af; font-size:12px;}
-
 #modal-mask{
   position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:900;
   display:flex; align-items:center; justify-content:center;
@@ -2075,7 +2033,6 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
   .brand-text strong{font-size:12px;}
   #bottom-tools{padding:6px; gap:6px; bottom:calc(var(--status-h) * var(--ui-zoom,1));}
   #btn-ext-lib,#btn-mat-lib{height:32px; padding:0 10px; font-size:11px;}
-  #mqtt-popup{right:8px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 48px); width:min(260px,80vw); max-height:40vh;}
   #stage-toolbar{
     gap:6px; padding:5px 2px 6px; max-height:118px; overflow-y:auto;
     align-content:flex-start;
@@ -2113,7 +2070,6 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
   body.zkb-portrait:not(.zkb-hide-pane) #stage-hint{display:none;}
   body.zkb-portrait:not(.zkb-hide-pane) #mobile-bar{bottom:42vh;}
   body.zkb-portrait:not(.zkb-hide-pane) #bottom-tools{bottom:calc(42vh + 44px);}
-  body.zkb-portrait:not(.zkb-hide-pane) #mqtt-popup{bottom:calc(42vh + 48px);}
 }
 
 @media (max-width: 1180px){ .brand-text span{display:none;} }
