@@ -1661,6 +1661,15 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   });
 
   // 天气
+  /* 第七十七轮：官方八年级 mxml 里的「心知天气初始化」是语句块，
+     原来错映射成值块 zk_weather（无 previousStatement），导致示例载入失败。
+     单独立一个语句块，保持与官方程序结构一致。 */
+  def('zk_weather_init', {
+    message0: '初始化天气服务',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.net,
+    tooltip: '初始化心知天气服务；网页仿真直接就绪，真机生成对应注释'
+  });
+
   def('zk_weather', {
     message0: '城市 %1 的天气 %2',
     args0: [
@@ -1913,7 +1922,7 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
       /* 第七十四轮：打印 MQTT 消息 */
       'zk_mqtt_print'],
     asr: ['zk_asr_text'],
-    weather: ['zk_weather'],
+    weather: ['zk_weather_init', 'zk_weather'],
     /* 第六十轮：蓝牙（BLE HID，无线，无需接线） */
     ble: ['zk_ble_hid', 'zk_ble_connected', 'zk_ble_key', 'zk_ble_mouse'],
     /* 第六十轮：画笔（非硬件，只提供舞台绘制积木） */

@@ -1295,7 +1295,7 @@
     zk_radio_group: 'radio', zk_when_radio: 'radio', zk_radio_on: 'radio',
     /* 第六十六轮：控制模块常驻的广播积木（含收到指定内容帽子 / 读取一条消息） */
     zk_when_radio_msg: 'radio', zk_radio_receive: 'radio',
-    zk_weather: 'weather',
+    zk_weather: 'weather', zk_weather_init: 'weather',
     zk_k210_digit: 'camera', zk_k210_face_detect: 'camera',
     zk_k210_face_h: 'camera', zk_k210_face_num: 'camera',
     zk_k210_face_value: 'camera', zk_k210_face_w: 'camera',
@@ -1457,12 +1457,22 @@
     if (running) doStop();
     try {
       ws.clear();
-      var dom = Blockly.utils.xml.textToDom(ex.xml);
+      var xmlText = ex.xml;
+      /* 第七十七轮：八年级官方 mxml 用的是 hunan_* / mpython_* 积木类型，
+         先映射成本项目类型（与「打开工程」同一套规则），老例子照常直读。 */
+      if (ex.official && ZKB.Project && ZKB.Project.remapTypes) {
+        var parsed = ZKB.Project.parse(xmlText, (ex.file || 'example') + '.mxml');
+        xmlText = (parsed && parsed.xml)
+          ? ZKB.Project.remapTypes(parsed.xml)
+          : ZKB.Project.remapTypes(xmlText);
+      }
+      var dom = Blockly.utils.xml.textToDom(xmlText);
       Blockly.Xml.domToWorkspace(dom, ws);
       ZKB.SimBoard.setDevices(ex.devices || []);
-      /* 第三十四轮：示例自带拓展设备 → 自动接线，
-         否则「未连线不能运行」的规则会让示例跑不起来 */
-      if (ex.devices && ex.devices.length) autoConnectDevices();
+      /* 第三十四轮：示例自带拓展设备 → 自动接线；
+         第七十七轮：官方示例按积木内容自动补齐设备并接线 */
+      if (ex.official) autoAddDevices();
+      else if (ex.devices && ex.devices.length) autoConnectDevices();
       rebuildToolbox();
       refreshCode();
       /* 示例可指定舞台情景：载入后自动切换（如避障小车 → 交通路口） */
@@ -2172,24 +2182,74 @@
     $('btn-open').addEventListener('click', function () { $('file-open').click(); });
     $('file-open').addEventListener('change', onOpenFile);
 
-    /* 示例菜单 */
+    /* 示例菜单（第七十七轮）：入门示例 + 八年级官方 mxml，按主题分组 + 搜索 */
     var exMenu = $('examples-menu');
-    exMenu.innerHTML = ZKB.EXAMPLES.map(function (ex, i) {
-      return '<button type="button" class="menu-item" data-i="' + i + '" title="' + ex.desc + '">' + ex.name + '</button>';
-    }).join('') + '<div class="menu-sep"></div>' +
-      '<div class="menu-item" style="color:#6b7280;cursor:default">示例会载入所需拓展设备</div>';
+    var exGroups = [{
+      name: '入门示例',
+      items: ZKB.EXAMPLES.map(function (ex, i) { return { ex: ex, idx: i }; })
+    }];
+    var g8 = ZKB.GRADE8_EXAMPLES || [];
+    var byGroup = {};
+    g8.forEach(function (ex, i) {
+      var gname = ex.group || '八年级教材示例';
+      if (!byGroup[gname]) byGroup[gname] = { name: gname, items: [] };
+      byGroup[gname].items.push({ ex: ex, idx: 1000 + i });
+    });
+    Object.keys(byGroup).forEach(function (k) { exGroups.push(byGroup[k]); });
+    ZKB.EXAMPLE_GROUPS = exGroups;
+    var escHtml = function (x) {
+      return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+    exMenu.innerHTML = '<input type="text" id="example-search" class="menu-search" ' +
+      'placeholder="搜索示例，如 MQTT / 光线 / 滑坡">' +
+      exGroups.map(function (g) {
+        return '<div class="menu-head">' + escHtml(g.name) + '（' + g.items.length + '）</div>' +
+          g.items.map(function (it) {
+            return '<button type="button" class="menu-item" data-i="' + it.idx +
+              '" title="' + escHtml(it.ex.desc || '') + '">' + escHtml(it.ex.name) + '</button>';
+          }).join('');
+      }).join('') + '<div class="menu-sep"></div>' +
+      '<div class="menu-item" style="color:#6b7280;cursor:default">官方示例会自动补设备、接线与舞台情景</div>';
     $('btn-examples').addEventListener('click', function (e) {
       e.stopPropagation();
       var open = exMenu.classList.contains('open');
       closeAllMenus();
-      if (!open) exMenu.classList.add('open');
+      if (!open) {
+        exMenu.classList.add('open');
+        var box = exMenu.querySelector('#example-search');
+        if (box) { box.value = ''; exMenu.querySelectorAll('.filter-out').forEach(function (n) {
+          n.classList.remove('filter-out');
+        }); }
+      }
     });
     exMenu.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'example-search') return;
       var item = e.target.closest('.menu-item');
       var idx = item ? parseInt(item.getAttribute('data-i'), 10) : NaN;
       closeAllMenus();
       if (isNaN(idx)) return; // 底部提示项
-      loadExample(ZKB.EXAMPLES[idx]);
+      var ex = idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx];
+      if (ex) loadExample(ex);
+    });
+    exMenu.addEventListener('input', function (e) {
+      if (!e.target || e.target.id !== 'example-search') return;
+      var q = (e.target.value || '').trim().toLowerCase();
+      exMenu.querySelectorAll('.menu-item[data-i]').forEach(function (btn) {
+        var idx = parseInt(btn.getAttribute('data-i'), 10);
+        var ex = idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx];
+        var txt = ((ex && ex.name) + ' ' + ((ex && ex.desc) || '') + ' ' +
+          ((ex && ex.file) || '')).toLowerCase();
+        btn.classList.toggle('filter-out', !!q && txt.indexOf(q) < 0);
+      });
+      exMenu.querySelectorAll('.menu-head').forEach(function (h) {
+        var visible = false, n = h.nextElementSibling;
+        while (n && n.classList.contains('menu-item')) {
+          if (!n.classList.contains('filter-out')) { visible = true; break; }
+          n = n.nextElementSibling;
+        }
+        h.classList.toggle('filter-out', !visible);
+      });
     });
 
     /* 教材示例菜单（第四十九轮） */

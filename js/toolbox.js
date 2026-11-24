@@ -543,7 +543,7 @@
       types: ['zk_ble_hid', 'zk_ble_connected', 'zk_ble_key', 'zk_ble_mouse']
     },
     asr: { name: 'WiFi语音识别', colour: C.net, types: ['zk_asr_text'] },
-    weather: { name: '天气', colour: C.net, types: ['zk_weather'] },
+    weather: { name: '天气', colour: C.net, types: ['zk_weather_init', 'zk_weather'] },
     /* —— 第二十九轮：八年级新增硬件 —— */
     magnetic: {
       name: '磁场传感器', colour: C.onboard,

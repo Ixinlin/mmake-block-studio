@@ -911,6 +911,7 @@
   F['zk_speech_stop'] = function () { return 'S.speechStop();\n'; };
   F['zk_speech_speaking'] = function () { return ['S.speechSpeaking()', ATOM]; };
   F['zk_speech_done'] = function () { return ['S.speechDone()', ATOM]; };
+  F['zk_weather_init'] = function () { return 'S.weatherInit();\n'; };
   F['zk_weather'] = function (b) {
     return ['S.weather(' + v(b, 'CITY', '"北京"') + ', "' + b.getFieldValue('K') + '")', ATOM];
   };

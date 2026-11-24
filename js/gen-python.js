@@ -784,6 +784,9 @@
   PY.forBlock['zk_speech_speaking'] = function () { return ['_speech_speaking()', O]; };
   PY.forBlock['zk_speech_done'] = function () { return ['_speech_done()', O]; };
   // 天气
+  PY.forBlock['zk_weather_init'] = function () {
+    return simComment('初始化心知天气服务（官方示例：seniverse weather custom init）');
+  };
   PY.forBlock['zk_weather'] = function (b) {
     return ["_weather(str(" + v(b, 'CITY', "'北京'") + "), '" + b.getFieldValue('K') + "')", O];
   };

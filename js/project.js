@@ -373,7 +373,7 @@
     'uart_tx_pin': 'math_number',
     /* 天气与输入类：官方用输入框 / 城市下拉，本项目用统一的天气积木，
        城市下拉作为影子丢弃即可 */
-    'hunan_seniverse_weather_custom_init': 'zk_weather',
+    'hunan_seniverse_weather_custom_init': 'zk_weather_init',
     'hunan_mpython_get_seniverse_weather_info2': 'zk_weather',
     'china_city': 'text',
     'hunan_input': 'zk_ask',
@@ -1216,6 +1216,7 @@
     'zk_answer': { type: 'hunan_input_res' },
     'zk_music_melody': { type: 'hunan_microbit_music_play_built_in', f: { NAME: 'melody', MODE: 'REPEAT_MODE' } },
     'zk_weather': { type: 'hunan_mpython_get_seniverse_weather_info2', v: { CITY: 'location' }, f: { K: 'type' } },
+    'zk_weather_init': { type: 'hunan_seniverse_weather_custom_init' },
     'zk_pin_ain': { type: 'hunan_python_conn_read_analog', f: { PIN: 'pin' } },
     'zk_ultra_init': { type: 'hunan_mpython_bluebit_ultrasonic_init' },
     'zk_mqtt_msg_do': { type: 'hunan_mpython3_siot_receive_msg', v: { MSG: 'msg' } },

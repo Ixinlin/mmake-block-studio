@@ -2617,6 +2617,10 @@
         });
       },
 
+      weatherInit: function () {
+        log('天气服务已初始化（网页仿真使用内置 / 联网天气数据）', 'log-sim');
+        return this.tick();
+      },
       weather: function (city, k) {
         /* 未收录城市也能查询：weatherNow 内部会先地理编码、必要时模拟 */
         var known = weatherCity(city);

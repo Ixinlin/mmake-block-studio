@@ -2926,3 +2926,14 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 .dev-card .chip-row .chip-btn[id^="mqtt-"]{font-size:10px; padding:2px 6px;}
 /* 第七十六轮：右侧「硬件连接」悬浮按钮会压住 MQTT 卡片按钮，留出空间 */
 #card-mqtt .chip-row{padding-right:130px;}
+
+/* 第七十七轮：示例菜单分组 + 搜索框 */
+.menu-search{
+  width:100%; box-sizing:border-box; height:30px; margin:0 0 4px; padding:0 9px;
+  border:1px solid var(--c-border); border-radius:6px; font:inherit; font-size:12px;
+  color:var(--c-text); background:#fbfcfd; outline:none;
+}
+.menu-search:focus{border-color:var(--c-primary); box-shadow:0 0 0 2px rgba(47,143,216,.12);}
+#examples-menu{min-width:250px;}
+#examples-menu .menu-item{white-space:nowrap;}
+.menu-item.filter-out, .menu-head.filter-out{display:none;}
