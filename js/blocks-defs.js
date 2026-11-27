@@ -115,6 +115,8 @@
     mic: '#8e5bbf', light: '#d9a800',
     soil: '#8a6f3a', pm25: '#5b6775', baro: '#3a6ea5', extbtn: '#c2632c', fan: '#5aa8cc',
     net: '#7c5cd6',
+    /* 第八十轮：掌控IOT 平台积木（参考图里的青绿色） */
+    iot: '#2fbf9f',
     /* mPython API 兼容类目 */
     music: '#b4590e', data: '#2a7a4b', file: '#5a6b7a', expboard: '#c2410c',
     /* 高级分组（文本 / 数据集合 / 文件串口 / 自制积木）：灰蓝，避开外观紫 */
@@ -1536,6 +1538,82 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   });
 
   /* ============================================================
+   * 第八十轮：掌控IOT 平台积木（参考资料/siot/掌控IOT积木参考）
+   *
+   * 官方 mxml 类型：mqtt_labplusiot_setup / mqtt_connect / mqtt_connected /
+   * mqtt_publish / mqtt_received(_from_topic) / mqtt_message /
+   * mqtt_disconnect / mqtt_last_will
+   * 生成代码对齐官方 掌控IOT.py：umqtt.robust.MQTTClient → iot.mpython.cn:1883
+   * ============================================================ */
+  /* 「MQTT 掌控IOT平台」：三行竖排，CLIENT_ID / USER / PASSWORD 各一个值口 */
+  Blockly.Blocks['zk_iot_setup'] = {
+    init: function () {
+      this.setPreviousStatement(true);
+      this.setNextStatement(true);
+      this.setColour(C.iot);
+      this.setInputsInline(false);
+      this.appendDummyInput().appendField('MQTT 掌控IOT平台');
+      this.appendValueInput('CLIENT_ID').appendField('CLIENT_ID');
+      this.appendValueInput('USER').appendField('USER');
+      this.appendValueInput('PASSWORD').appendField('PASSWORD');
+      this.setTooltip('用掌控IOT「设备管理」里自动生成的 client_id / User / Password 连接 iot.mpython.cn');
+      var self = this;
+      setTimeout(function () { try { if (self.rendered) self.render(); } catch (e) { } }, 0);
+    }
+  };
+
+  def('zk_iot_connect', {
+    message0: '连接MQTT', args0: [], previousStatement: null, nextStatement: null,
+    colour: C.iot, tooltip: '向掌控IOT 服务器发起 MQTT 连接'
+  });
+  def('zk_iot_connected', {
+    message0: 'MQTT 连接状态', args0: [], output: 'Boolean', colour: C.iot,
+    tooltip: '返回是否已经连上掌控IOT 服务器'
+  });
+  def('zk_iot_publish', {
+    message0: '发布 %1 至 主题 %2',
+    args0: [
+      { type: 'input_value', name: 'MSG' },
+      { type: 'input_value', name: 'TOPIC' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.iot, inputsInline: true,
+    tooltip: '向指定主题发布一条消息（主题名可在掌控IOT 窗口复制）'
+  });
+  def('zk_iot_received', {
+    message0: '当从主题 %1 接收到消息时',
+    args0: [{ type: 'field_input', name: 'TOPIC', text: 'topic1' }],
+    message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
+    colour: C.iot, hat: 'cap', inputsInline: true,
+    tooltip: '订阅一个主题，服务器发来消息时执行下面的积木'
+  });
+  def('zk_iot_message', {
+    message0: '从 MQTT 收到的消息', args0: [], output: 'String', colour: C.iot,
+    tooltip: '最近一次从 MQTT 主题收到的消息内容'
+  });
+  def('zk_iot_print', {
+    message0: '打印 %1',
+    args0: [{ type: 'input_value', name: 'MSG' }],
+    previousStatement: null, nextStatement: null, colour: C.iot, inputsInline: true,
+    tooltip: '把收到的 MQTT 消息打印到控制台'
+  }, function () {
+    this.getInput('MSG').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">hello</field></shadow>'));
+  });
+  def('zk_iot_disconnect', {
+    message0: 'MQTT 断开连接', args0: [], previousStatement: null, nextStatement: null,
+    colour: C.iot, tooltip: '断开与掌控IOT 服务器的 MQTT 连接'
+  });
+  def('zk_iot_last_will', {
+    message0: '设置 MQTT 主题 %1 离线消息 %2',
+    args0: [
+      { type: 'input_value', name: 'TOPIC' },
+      { type: 'input_value', name: 'MSG' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.iot, inputsInline: true,
+    tooltip: '设置遗嘱消息：设备意外离线时由服务器代发（需在连接前设置）'
+  });
+
+  /* ============================================================
    * 第四十五轮：官方 mxml 的「语句版」广播 / MQTT 消息
    *
    * 【为什么要专门加这两个】
@@ -1921,6 +1999,10 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
       'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
       /* 第七十四轮：打印 MQTT 消息 */
       'zk_mqtt_print'],
+    /* 第八十轮：掌控IOT 平台积木（拓展库「通讯网络 → 掌控IOT」） */
+    iot: ['zk_iot_setup', 'zk_iot_connect', 'zk_iot_connected',
+      'zk_iot_publish', 'zk_iot_received', 'zk_iot_message',
+      'zk_iot_print', 'zk_iot_disconnect', 'zk_iot_last_will'],
     asr: ['zk_asr_text'],
     weather: ['zk_weather_init', 'zk_weather'],
     /* 第六十轮：蓝牙（BLE HID，无线，无需接线） */

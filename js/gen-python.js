@@ -710,6 +710,40 @@
     return out;
   };
 
+  /* ---- 第八十轮：掌控IOT 平台（对齐官方 掌控IOT.py / umqtt.robust） ----
+     服务器固定 iot.mpython.cn:1883；凭据来自「设备管理」自动生成的
+     client_id / User / Password。 */
+  PY.forBlock['zk_iot_setup'] = function (b) {
+    return 'mqtt = MQTTClient(' + v(b, 'CLIENT_ID', "''") + ", 'iot.mpython.cn', 1883, " +
+      v(b, 'USER', "''") + ', ' + v(b, 'PASSWORD', "''") + ', 0)\n' +
+      'mqtt.set_callback(mqtt_iot_callback)\n';
+  };
+  PY.forBlock['zk_iot_connect'] = function () {
+    return 'try:\n' +
+      '    mqtt.connect()\n' +
+      '    mqtt_connected = True\n' +
+      '    print("Connected")\n' +
+      'except:\n' +
+      '    mqtt_connected = False\n' +
+      '    print("Disconnected")\n';
+  };
+  PY.forBlock['zk_iot_connected'] = function () { return ['mqtt_connected', O]; };
+  PY.forBlock['zk_iot_publish'] = function (b) {
+    return 'mqtt.publish(str(' + v(b, 'TOPIC', "'topic1'") + '), str(' +
+      v(b, 'MSG', "'hello'") + ').encode("utf-8"))\n';
+  };
+  PY.forBlock['zk_iot_message'] = function () { return ['_mqtt_iot_msg', O]; };
+  PY.forBlock['zk_iot_print'] = function (b) {
+    return 'print(' + (PY.valueToCode(b, 'MSG', PY.ORDER_NONE) || '_mqtt_iot_msg') + ')\n';
+  };
+  PY.forBlock['zk_iot_disconnect'] = function () {
+    return 'mqtt.disconnect()\nmqtt_connected = False\n';
+  };
+  PY.forBlock['zk_iot_last_will'] = function (b) {
+    return 'mqtt.set_last_will(str(' + v(b, 'TOPIC', "'topic1'") + '), str(' +
+      v(b, 'MSG', "''") + '))\n';
+  };
+
   /* ---- 第六十轮：蓝牙 BLE HID（educore.hid） ---- */
   PY.forBlock['zk_ble_hid'] = function (b) {
     return '_ble = hid(name=str(' + v(b, 'NAME', "'mpy_hid'") + '))\n';
@@ -1269,6 +1303,22 @@
       L.push('_siot_connected = False');
       L.push('_mqtt_msg = ""');
       L.push('_answer = ""');
+    }
+    /* 第八十轮：掌控IOT 平台（官方 掌控IOT.py 的 MQTTClient 写法） */
+    if (flags.iot) {
+      L.push('# 掌控IOT 平台（iot.mpython.cn）');
+      L.push('from umqtt.robust import MQTTClient');
+      L.push('import ubinascii');
+      L.push('mqtt = None');
+      L.push('mqtt_connected = False');
+      L.push('_mqtt_iot_msg = ""');
+      L.push('_iot_subs = []');
+      L.push('def mqtt_iot_callback(topic, msg):');
+      L.push('    global _mqtt_iot_msg');
+      L.push('    _mqtt_iot_msg = msg.decode("utf-8", "ignore")');
+      L.push('    for _t, _fn in _iot_subs:');
+      L.push('        if topic.decode("utf-8", "ignore") == _t:');
+      L.push('            _fn(topic, msg)');
     }
     if (flags.ble) {
       L.push('# 蓝牙键盘 / 鼠标（BLE HID，无线，无需接线）');
@@ -2339,6 +2389,21 @@
         '    _siot.set_callback(_' + uid + ')\n' +
         '    _siot.loop()\n';
     }
+    if (type === 'zk_iot_received') {
+      /* 掌控IOT「当从主题…接收到消息时」：DO 语句输入 + 按主题过滤的回调 */
+      var iotDoBlock = block.getInputTargetBlock('DO');
+      var iotDo = iotDoBlock ? PY.blockToCode(iotDoBlock) : '';
+      var iotBody = indent(iotDo) || '    pass';
+      var itp = JSON.stringify(block.getFieldValue('TOPIC') || 'topic1');
+      return 'def _' + uid + '(_topic, _msg):\n' +
+        '    global _mqtt_iot_msg\n' +
+        '    _mqtt_iot_msg = _msg.decode("utf-8", "ignore")\n' +
+        '    if _topic.decode("utf-8", "ignore") == ' + itp + ':\n' +
+        indent(iotBody, '    ') + '\n' +
+        'mqtt.subscribe(' + itp + ')\n' +
+        '_iot_subs.append((' + itp + ', _' + uid + '))\n' +
+        'mqtt.set_callback(mqtt_iot_callback)\n';
+    }
     if (type === 'zk_when_mqtt') {
       var topic = v(block, 'TOPIC', "''");
       return 'def _' + uid + '(_topic, _msg):\n' +
@@ -2370,6 +2435,7 @@
       extbtn: false, fan: false,
       wifi: false, radio: false, ntp: false, mqtt: false, asr: false, weather: false,
       siot: false, ble: false,   /* 第六十轮：SIoT 物联网 / 蓝牙 HID */
+      iot: false,   /* 第八十轮：掌控IOT 平台（umqtt.robust） */
       stopAll: false,  /* 第六十六轮：停止全部脚本 → import sys */
       speech: false,   /* 第二十四轮：AI 语音转文字 + 语音合成 */
       /* mPython 扩展 API */
@@ -2436,6 +2502,10 @@
       zk_mqtt_output: 'mqtt',
       zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
       /* 第六十轮：SIoT / 蓝牙 */
+      /* 第八十轮：掌控IOT 平台积木 */
+      zk_iot_setup: 'iot', zk_iot_connect: 'iot', zk_iot_connected: 'iot',
+      zk_iot_publish: 'iot', zk_iot_received: 'iot', zk_iot_message: 'iot',
+      zk_iot_print: 'iot', zk_iot_disconnect: 'iot', zk_iot_last_will: 'iot',
       zk_siot_init: 'siot', zk_mqtt_do_connect: 'siot', zk_mqtt_ok: 'siot',
       zk_mqtt_sub: 'siot', zk_when_mqtt_topic: 'siot', zk_when_mqtt_msg: 'siot',
       zk_ble_hid: 'ble', zk_ble_connected: 'ble',
@@ -2572,7 +2642,8 @@
       } else if (t === 'zk_when_btn' || t === 'zk_when_touch' ||
                  t === 'zk_when_ir' || t === 'zk_when_shake' ||
                  t === 'zk_when_radio' || t === 'zk_when_radio_msg' || t === 'zk_when_mqtt' ||
-                 t === 'zk_when_mqtt_topic' || t === 'zk_when_mqtt_msg') {
+                 t === 'zk_when_mqtt_topic' || t === 'zk_when_mqtt_msg' ||
+                 t === 'zk_iot_received') {
         bodyParts.push(eventCode(top));
       } else if (t === 'zk_my_def') {
         /* 已在 myDefs 中统一处理 */

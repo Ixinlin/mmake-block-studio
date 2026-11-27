@@ -87,27 +87,38 @@ function section(t) { console.log('\n【' + t + '】'); }
     !!knobCard.querySelector('.m3d-vec'),
     knobCard ? knobCard.innerHTML.slice(0, 120) : '无卡片');
 
-  /* ================= C. SIoT 两种方式 ================= */
-  section('C. SIoT 弹窗：掌控 IoT / 本地 SIoT');
-  check('★ 方式 1 链接为掌控 IoT',
+  /* ================= C. 掌控IOT 悬浮窗（第八十轮改版） ================= */
+  section('C. 掌控IOT：友情链接 / 去掉本地版 / 只填帐号密码');
+  /* R80：掌控IOT（在线版）移到窗口最下方，改成友情链接 */
+  check('★ 底部友情链接指向掌控IOT 在线版',
+    /class="iot-foot"/.test(html) &&
     /href="https:\/\/iot\.mpython\.cn\/"/.test(html) &&
-    /掌控 IoT（在线版）/.test(html));
-  check('★ 方式 2 含 SIoT_V2_Win_2618 与网盘链接',
-    /SIoT_V2_Win_2618/.test(html) &&
-    /href="https:\/\/pan\.baidu\.com\/s\/1nuK5bJib2lbg1JbPvmzkTQ\?pwd=vt7h"/.test(html));
-  check('★ 提取码 vt7h 与复制按钮存在',
-    !!doc.getElementById('siot-code') && !!doc.getElementById('siot-code-copy') &&
-    doc.getElementById('siot-code').textContent.trim() === 'vt7h');
-  check('★ 样式有方式卡片与提取码样式', /\.siot-way\{/.test(css) && /\.siot-way-links code/.test(css));
+    /掌控IOT（在线版）/.test(html) &&
+    html.indexOf('class="iot-foot"') > html.indexOf('class="iot-main"'));
+  check('★ 本地版 SIoT_V2_Win_2618 与网盘提取码已移除',
+    html.indexOf('SIoT_V2_Win_2618') < 0 &&
+    html.indexOf('pan.baidu.com') < 0 &&
+    !doc.getElementById('siot-code') && !doc.getElementById('siot-code-copy'));
+  check('★ 帮助链接指向 iot.mpython.cn/help?type=2',
+    /href="https:\/\/iot\.mpython\.cn\/help\?type=2"/.test(html));
+  check('★ 悬浮窗：无模糊背景、默认置顶、可拖动',
+    /#siot-mask\{[\s\S]{0,260}?backdrop-filter:none/.test(css) &&
+    /#siot-mask\{[\s\S]{0,260}?z-index:2147483000/.test(css) &&
+    /\.iot-head\{[\s\S]{0,220}?cursor:move/.test(css));
   click('btn-siot');
   check('★ 弹窗仍能打开且默认显示登陆页',
     !doc.getElementById('siot-mask').classList.contains('hidden') &&
-    !doc.querySelector('.siot-panel[data-panel="login"]').classList.contains('hidden'));
-  check('★ 连接信息表单仍在（四个字段）',
-    ['siot-user', 'siot-pwd', 'siot-server', 'siot-client'].every(id => !!doc.getElementById(id)));
-  click('siot-code-copy');
-  await new Promise(r => setTimeout(r, 80));
-  check('★ 点复制提取码不报错', true);
+    !doc.querySelector('.iot-view[data-iot-view="login"]').classList.contains('hidden'));
+  /* 服务器 IP / 客户端 ID 仍在 DOM（兼容旧工程），但界面不再显示 */
+  check('★ 登录只见帐号 + 密码',
+    ['siot-user', 'siot-pwd'].every(id => {
+      const e = doc.getElementById(id);
+      return e && e.type !== 'hidden' && !e.parentElement.classList.contains('hidden');
+    }) &&
+    ['siot-server', 'siot-client'].every(id => {
+      const e = doc.getElementById(id);
+      return e && e.parentElement.classList.contains('hidden');
+    }));
   click('siot-login');
   check('★ 登陆仍可用', Z.SIoTConfig.get().loggedIn === true,
     JSON.stringify({ loggedIn: Z.SIoTConfig.get().loggedIn }));

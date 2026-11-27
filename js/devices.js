@@ -200,6 +200,15 @@
         '<g fill="none" stroke="#9d8ae8" stroke-width="2" stroke-linecap="round"><path d="M38 14 q5 2 2 7"/><path d="M42 10 q8 4 3 12"/></g>' +
         '<circle cx="10" cy="36" r="2.4" fill="#9d8ae8"/></svg>';
     },
+    /* 第八十轮：掌控IOT（iot.mpython.cn）—— 红色云 + IoT 波纹 */
+    iot: function (s) {
+      return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 48 48">' +
+        '<path d="M12 30 a8 8 0 0 1 2 -15 a10 10 0 0 1 19 3 a7 7 0 0 1 2 12z" ' +
+        'fill="#ffe9e7" stroke="#e8281e" stroke-width="2.2"/>' +
+        '<text x="24" y="27" text-anchor="middle" font-size="10" font-weight="bold" fill="#e8281e">IOT</text>' +
+        '<g fill="none" stroke="#f0786f" stroke-width="2" stroke-linecap="round">' +
+        '<path d="M17 35 q7 5 14 0"/><path d="M20 39 q4 3 8 0"/></g></svg>';
+    },
     asr: function (s) {
       return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 48 48">' +
         '<rect x="19" y="7" width="10" height="20" rx="5" fill="#7c5cd6"/>' +
@@ -672,6 +681,8 @@
     { id: 'wifi', name: 'WiFi', desc: 'WiFi 网络与热点通信', pins: ['板载'], cat: 'network' },
     { id: 'ntp', name: 'NTP', desc: 'NTP 网络时间同步', pins: ['互联网'], cat: 'network' },
     { id: 'mqtt', name: 'MQTT', desc: 'MQTT 物联网消息通讯', pins: ['互联网'], cat: 'network' },
+    /* 第八十轮：掌控IOT 平台（虚拟仿真里是大卡，支持同一局域网多设备互相传输数据） */
+    { id: 'iot', name: '掌控IOT', desc: '掌控IOT 平台：项目管理 / 主题 / 设备，局域网多设备互传数据', pins: ['互联网'], cat: 'network' },
     { id: 'asr', name: 'WiFi语音识别', desc: '语音识别成文字指令', pins: ['麦克风'], cat: 'network' },
     { id: 'weather', name: '天气', desc: '获取各地实时天气预报', pins: ['互联网'], cat: 'network' },
     /* —— 第二十九轮：八年级新增硬件（对应官方 hunan_* 积木） —— */

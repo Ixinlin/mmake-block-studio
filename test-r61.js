@@ -119,8 +119,13 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ MQTT 卡片存在', !!mq);
   check('★ MQTT 卡片是宽卡片（grid-column: span 2）',
     mq && mq.className.indexOf('wide') >= 0, mq && mq.className);
-  check('MQTT 卡片里通道按钮都在',
-    !!doc.getElementById('mqtt-real') && !!doc.getElementById('mqtt-virtual'));
+  /* 第八十轮：按需求去掉「真实服务器 / 虚拟通道」按钮与地址文本框，
+     卡片只保留虚拟仿真用的四个按钮。 */
+  check('MQTT 卡片去掉真实/虚拟通道按钮，保留仿真控制按钮',
+    !doc.getElementById('mqtt-real') && !doc.getElementById('mqtt-virtual') &&
+    !doc.getElementById('mqtt-ws') &&
+    ['mqtt-inject', 'mqtt-connect', 'mqtt-disconnect', 'mqtt-clear']
+      .every(id => !!doc.getElementById(id)));
 
   /* ================= D. 硬件连接界面文案 ================= */
   section('D. 免接线设备不再显示「未连接」');

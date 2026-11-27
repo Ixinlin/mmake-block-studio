@@ -35,6 +35,8 @@
         /* 第七十六轮：订阅清单与收发记录 */
         subs: [], history: []
       },
+      /* 第八十轮：掌控IOT 大卡（同一局域网多设备互传数据） */
+      iot: { name: '掌控板A', topic: 'classroom/light', history: [], peers: [] },
       /* 第六十轮：蓝牙（BLE HID，无线） */
       ble: { on: false, name: '', connected: false, keys: [] },
       asr: { text: '开灯' },
@@ -275,7 +277,9 @@
     ml5: 1,   /* 第七十二轮：ML5 取景框 + 五个能力按钮，宽卡才放得下 */
     /* 第六十一轮：MQTT 有几个输入框 + 两个通道按钮，窄卡片挤成一列很难看；
        画笔要放色块 + 粗细读数，也给它两格宽。 */
-    mqtt: 1, pen: 1
+    mqtt: 1, pen: 1,
+    /* 第八十轮：掌控IOT 用「大卡」—— 局域网设备列表 + 收发记录都放得下 */
+    iot: 1
   };
   /* 这些卡片的控件区自带「设备仿真画面」（灯珠 / 雷达 / 表盘 / 探针…），
      已经能说明这是什么设备，不必再并排一个 64/88px 的静态图标。
@@ -283,7 +287,8 @@
   var SIM_VISUAL = {
     ledModule: 1, relay: 1, pir: 1, fan: 1, motor: 1,
     servo: 1, angle: 1, tracker: 1,
-    ml5: 1    /* 第七十二轮：ML5 卡片自带取景框 */
+    ml5: 1,    /* 第七十二轮：ML5 卡片自带取景框 */
+    iot: 1     /* 第八十轮：掌控IOT 大卡自带标题 + 设备列表，不再并排大图标 */
     /* powerMeter / gravity 没有图形化画面（只有读数、滑杆和色块），
        隐藏图标反而让卡片失去主视觉，所以它们保留静态图标。 */
   };
@@ -602,14 +607,28 @@
           '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
           '</div>' +
           '<datalist id="mqtt-topic-list">' + mqttOpts + '</datalist>' +
+          /* 第八十轮：按需求去掉「真实服务器 / 虚拟通道」按钮与下方地址框，
+             卡片只保留虚拟仿真需要的模拟下发 / 连接 / 断开 / 清空。 */
           '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发</span>' +
           '<span class="chip-btn" id="mqtt-connect">连接</span>' +
           '<span class="chip-btn" id="mqtt-disconnect">断开</span>' +
-          '<span class="chip-btn" id="mqtt-clear">清空记录</span>' +
-          '<span class="chip-btn" id="mqtt-real">真实服务器</span>' +
-          '<span class="chip-btn" id="mqtt-virtual">虚拟通道</span></div>' +
-          '<label class="mqtt-field wide">真实服务器（可留空）' +
-          '<input type="text" id="mqtt-ws" placeholder="ws://broker.emqx.io:8083/mqtt"></label>';
+          '<span class="chip-btn" id="mqtt-clear">清空记录</span></div>';
+      }
+      /* 第八十轮：掌控IOT 大卡 —— 同一局域网多个设备互传数据 */
+      case 'iot': {
+        return '<div class="iot-sim-head"><b>掌控IOT · 局域网数据互通</b>' +
+          '<span id="v-iot-count">设备 1 台</span></div>' +
+          '<div class="iot-sim-peers" id="v-iot-peers"></div>' +
+          '<div class="mqtt-grid">' +
+          '<label class="mqtt-field">设备名<input type="text" id="iot-sim-name" value="掌控板A"></label>' +
+          '<label class="mqtt-field">主题<input type="text" id="iot-sim-topic" value="classroom/light"></label>' +
+          '<label class="mqtt-field">消息<input type="text" id="iot-sim-msg" value="on"></label>' +
+          '</div>' +
+          '<div class="chip-row"><span class="chip-btn" id="iot-sim-send">发送给局域网设备</span>' +
+          '<span class="chip-btn" id="iot-sim-clear">清空记录</span></div>' +
+          '<div class="mqtt-log" id="v-iot-log"></div>' +
+          '<div class="val" style="font-size:10px;color:#9aa3af">' +
+          '同一 WiFi 下打开多个窗口（或多台电脑访问同一在线版）即可互相传输数据</div>';
       }
       /* 第六十一轮：画笔卡片 —— 实时显示「颜色 / 粗细 / 落笔状态」 */
       case 'pen':
@@ -1694,6 +1713,85 @@
     state.added.forEach(bindCardEvents);
   }
 
+  /* ============================================================
+   * 第八十轮：掌控IOT 大卡 —— 同一局域网多个设备传输数据
+   * 设备发现走 MqttBus 的 BroadcastChannel 心跳；消息收发走 publish/onMessage。
+   * ============================================================ */
+  var iotBound = false;
+  function iotState() {
+    if (!state.net.iot) {
+      state.net.iot = { name: '掌控板A', topic: 'classroom/light', history: [], peers: [] };
+    }
+    return state.net.iot;
+  }
+  function iotPush(dir, topic, msg, who) {
+    var s = iotState();
+    s.history = s.history || [];
+    /* 同一时刻发出的同一条消息只显示一行：
+       本地页内回环 + 其它窗口回显会各来一次，合并成「↕ 自发自收」。 */
+    var last = s.history[s.history.length - 1];
+    if (last && last.topic === String(topic) && last.msg === String(msg) &&
+        (Date.now() - (last.at || 0)) < 1200) {
+      if (last.dir !== dir) last.both = true;
+      return;
+    }
+    s.history.push({ dir: dir, topic: String(topic), msg: String(msg),
+      who: who || '', at: Date.now() });
+    if (s.history.length > 40) s.history = s.history.slice(-40);
+  }
+  function bindIotBus() {
+    if (iotBound || !ZKB.MqttBus) return;
+    iotBound = true;
+    if (ZKB.MqttBus.onPeers) {
+      ZKB.MqttBus.onPeers(function (list) {
+        iotState().peers = list || [];
+        refreshNetUI();
+      });
+    }
+    ZKB.MqttBus.onMessage(function (topic, msg, via) {
+      if (via === 'local') return;   /* 本地 publish 已由按钮记过一行 */
+      iotPush('in', topic, msg,
+        via === 'virtual' ? '局域网设备' : (via === 'real' ? '服务器' : '设备'));
+      refreshNetUI();
+    });
+  }
+  function bindIotCard(card) {
+    bindIotBus();
+    var s = iotState();
+    var nameIn = card.querySelector('#iot-sim-name');
+    var topicIn = card.querySelector('#iot-sim-topic');
+    var msgIn = card.querySelector('#iot-sim-msg');
+    if (nameIn) {
+      nameIn.value = s.name || (ZKB.MqttBus && ZKB.MqttBus.localName ?
+        ZKB.MqttBus.localName() : '掌控板A');
+      nameIn.addEventListener('change', function () {
+        s.name = nameIn.value.trim() || '掌控板A';
+        if (ZKB.MqttBus && ZKB.MqttBus.setPeerName) ZKB.MqttBus.setPeerName(s.name);
+      });
+    }
+    if (topicIn) topicIn.value = s.topic || 'classroom/light';
+    var send = card.querySelector('#iot-sim-send');
+    if (send) send.addEventListener('click', function () {
+      var topic = (topicIn && topicIn.value || '').trim() || 'classroom/light';
+      var msg = msgIn ? msgIn.value : '';
+      s.topic = topic;
+      if (ZKB.MqttBus) {
+        if (ZKB.MqttBus.setPeerName) ZKB.MqttBus.setPeerName(s.name || '掌控板A');
+        iotPush('out', topic, msg, s.name || '本机');
+        ZKB.MqttBus.publish(topic, msg);
+      }
+      refreshNetUI();
+      if (ZKB.toast) ZKB.toast('已发送给局域网设备：' + topic);
+    });
+    var clear = card.querySelector('#iot-sim-clear');
+    if (clear) clear.addEventListener('click', function () {
+      s.history = [];
+      refreshNetUI();
+    });
+    if (ZKB.MqttBus && ZKB.MqttBus.setPeerName && s.name) ZKB.MqttBus.setPeerName(s.name);
+    refreshNetUI();
+  }
+
   /* ---------------- 卡片内控件（实例感知：DV 为该实例的独立状态） ---------------- */
   function bindCardEvents(id) {
     var card = document.getElementById('card-' + id);
@@ -2563,28 +2661,12 @@
         if (rt && rt.mqttClearHistory) rt.mqttClearHistory();
         else { state.net.mqtt.history = []; refreshNetUI(); }
       });
-      /* 第六十轮：真实服务器（MQTT over WebSocket）通道 */
-      var wsIn = card.querySelector('#mqtt-ws');
-      if (wsIn) wsIn.value = state.net.mqtt.wsUrl || '';
-      card.querySelector('#mqtt-real').addEventListener('click', function () {
-        var url = (wsIn.value || '').trim();
-        if (!url) { if (ZKB.toast) ZKB.toast('请先填写 WebSocket 地址'); return; }
-        state.net.mqtt.wsUrl = url;
-        if (ZKB.MqttBus) {
-          ZKB.MqttBus.open({
-            wsUrl: url,
-            clientId: state.net.mqtt.clientId || ('zkb_' + Math.random().toString(36).slice(2, 8)),
-            user: state.net.mqtt.user, pwd: state.net.mqtt.pwd
-          });
-        }
-        if (ZKB.toast) ZKB.toast('正在连接真实 MQTT 服务器…');
-      });
-      card.querySelector('#mqtt-virtual').addEventListener('click', function () {
-        state.net.mqtt.wsUrl = '';
-        if (ZKB.MqttBus) ZKB.MqttBus.close();
-        if (wsIn) wsIn.value = '';
-        if (ZKB.toast) ZKB.toast('已切回虚拟仿真通道');
-      });
+      /* 第八十轮：卡片上不再提供真实服务器 / 虚拟通道开关与地址输入；
+         真实 MQTT 通道仍可由积木程序通过 MqttBus.open() 使用。 */
+    }
+    /* 第八十轮：掌控IOT 大卡 —— 局域网设备发现 + 收发 */
+    if (base === 'iot') {
+      bindIotCard(card);
     }
     /* 第六十轮：蓝牙卡片 —— 模拟「电脑已连上这块板子」 */
     if (base === 'ble') {
@@ -3058,7 +3140,21 @@
     var logBox = document.getElementById('v-mqtt-log');
     if (logBox) {
       logBox.textContent = '';
-      var hist = (n.mqtt.history || []).slice(-5).reverse();
+      /* 第八十轮：同一时间发送的同一条消息（本地回环 + 服务器回显）
+         在卡片上折叠成一行显示 ↕，数据层历史仍完整保留。 */
+      var rawHist = (n.mqtt.history || []).slice(-10).reverse();
+      var hist = [];
+      rawHist.forEach(function (h) {
+        var cp = { dir: h.dir, topic: h.topic, msg: h.msg, at: h.at };
+        var prev = hist[hist.length - 1];
+        if (prev && prev.topic === cp.topic && prev.msg === cp.msg &&
+            Math.abs((prev.at || 0) - (cp.at || 0)) < 1200 && prev.dir !== cp.dir) {
+          prev.both = true;
+          return;
+        }
+        hist.push(cp);
+      });
+      hist = hist.slice(0, 5);
       if (!hist.length) {
         var empty = document.createElement('div');
         empty.className = 'mqtt-log-empty';
@@ -3070,7 +3166,7 @@
           row.className = 'mqtt-log-row ' + (h.dir === 'out' ? 'out' : 'in');
           var dir = document.createElement('span');
           dir.className = 'mqtt-dir';
-          dir.textContent = h.dir === 'out' ? '↑' : '↓';
+          dir.textContent = h.both ? '↕' : (h.dir === 'out' ? '↑' : '↓');
           var tp = document.createElement('span');
           tp.className = 'mqtt-topic';
           tp.textContent = h.topic || '—';
@@ -3083,6 +3179,52 @@
           tm.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
           row.appendChild(dir); row.appendChild(tp); row.appendChild(tx); row.appendChild(tm);
           logBox.appendChild(row);
+        });
+      }
+    }
+    /* 第八十轮：掌控IOT 大卡 —— 在线设备 + 局域网收发记录 */
+    var iotPeersBox = document.getElementById('v-iot-peers');
+    if (iotPeersBox) {
+      var is = iotState();
+      var pl = (is.peers && is.peers.length) ? is.peers :
+        (ZKB.MqttBus && ZKB.MqttBus.peers ? ZKB.MqttBus.peers() :
+          [{ id: 'self', name: is.name, self: true }]);
+      is.peers = pl;
+      iotPeersBox.textContent = '';
+      pl.forEach(function (p) {
+        var sp = document.createElement('span');
+        sp.className = 'iot-peer' + (p.self ? ' self' : '');
+        sp.textContent = (p.self ? '● 本机 · ' : '● ') + (p.name || p.id);
+        iotPeersBox.appendChild(sp);
+      });
+      set('v-iot-count', '设备 ' + pl.length + ' 台');
+    }
+    var iotLog = document.getElementById('v-iot-log');
+    if (iotLog) {
+      iotLog.textContent = '';
+      var ih = (iotState().history || []).slice(-6).reverse();
+      if (!ih.length) {
+        var iempty = document.createElement('div');
+        iempty.className = 'mqtt-log-empty';
+        iempty.textContent = '暂无数据：填好主题和消息后点「发送给局域网设备」';
+        iotLog.appendChild(iempty);
+      } else {
+        ih.forEach(function (h) {
+          var row = document.createElement('div');
+          row.className = 'mqtt-log-row ' + (h.dir === 'out' ? 'out' : 'in');
+          var dir = document.createElement('span');
+          dir.className = 'mqtt-dir';
+          dir.textContent = h.both ? '↕' : (h.dir === 'out' ? '↑' : '↓');
+          var tp = document.createElement('span');
+          tp.className = 'mqtt-topic';
+          tp.textContent = h.topic || '—';
+          var tx = document.createElement('span');
+          tx.className = 'mqtt-msgtext';
+          tx.textContent = h.msg;
+          var who = document.createElement('time');
+          who.textContent = h.who || '';
+          row.appendChild(dir); row.appendChild(tp); row.appendChild(tx); row.appendChild(who);
+          iotLog.appendChild(row);
         });
       }
     }

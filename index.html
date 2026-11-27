@@ -5,7 +5,7 @@
   <!-- 第六十九轮：允许双指捏合缩放（不锁死 user-scalable），刘海屏安全区自适配 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=4.0, user-scalable=yes, viewport-fit=cover">
   <title>掌控图形化编程 · 个人学习版</title>
-  <link rel="stylesheet" href="css/style.css?v=20261123h">
+  <link rel="stylesheet" href="css/style.css?v=20261127i">
 </head>
 <body>
   <div id="app">
@@ -40,7 +40,7 @@
         <button class="tb-btn" id="btn-save" title="保存为 .mxml 工程文件（带缩进，可直接用 mPython IDE 打开）">保存</button>
         <input type="file" id="file-open" accept=".mxml,.xml,.zkb,.py,application/json,text/xml" hidden>
         <button class="tb-btn" id="btn-ai-cfg" title="设置科大讯飞 AI 技能（语音识别/合成、人脸、文字、物体、场景）">⚙ AI 设置</button>
-        <button class="tb-btn" id="btn-siot" title="SIoT 物联网项目设置：服务器、账号与多个主题 Topic">☁ SIoT</button>
+        <button class="tb-btn" id="btn-siot" title="掌控IOT：项目管理、主题与设备（可拖动的悬浮窗口）">☁ 掌控IOT</button>
       </div>
 
       <div class="tb-spacer"></div>
@@ -279,7 +279,70 @@
   <!-- 第七十四轮：SIoT 物联网项目设置（四页签 + 消息监控） -->
   <div id="siot-mask" class="hidden">
     <div id="siot-dialog">
-      <div class="siot-top">
+      <!-- ============================================================
+           第八十轮：掌控IOT —— 悬浮窗口（可拖动 / 默认置顶 / 背景不模糊）
+           悬浮窗内是全新的「项目管理 → 主题 → 设备」界面；
+           下方 .siot-legacy 只作为历史工程与自动化脚本的兼容层，不显示。
+           ============================================================ -->
+      <div class="iot-head" id="iot-head">
+        <svg class="iot-logo-svg" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <path d="M4 16 L12 8 L20 16 L28 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 24 L12 16 L20 24 L28 16" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+        </svg>
+        <span class="iot-brand">掌控IOT</span>
+        <span class="iot-crumb" id="iot-crumb">项目管理</span>
+        <span class="iot-hsp"></span>
+        <span class="iot-who" id="siot-who">未登陆</span>
+        <button type="button" class="iot-head-btn on" id="iot-pin" title="置顶显示（点击切换）">📌</button>
+        <button type="button" class="iot-head-btn" id="iot-min" title="收起 / 展开">—</button>
+        <button type="button" class="iot-head-btn iot-x" id="iot-close" title="关闭">×</button>
+      </div>
+
+      <div class="iot-main" id="iot-main">
+        <!-- ① 登陆：只要帐号 + 密码，不再出现服务器 IP / 客户端 ID -->
+        <section class="iot-view active" data-iot-view="login" id="iot-view-login">
+          <div class="iot-login-box">
+            <div class="iot-login-title">掌控IOT 平台登录</div>
+            <div class="iot-login-sub">使用掌控 IOT 网页注册的帐号密码登录</div>
+            <div class="siot-card iot-login-card">
+              <div class="siot-field"><label for="siot-user">帐号</label>
+                <input type="text" id="siot-user" maxlength="30" value="siot" autocomplete="username" placeholder="请输入帐号"></div>
+              <div class="siot-field"><label for="siot-pwd">密码</label>
+                <input type="password" id="siot-pwd" maxlength="40" value="dfrobot" autocomplete="current-password" placeholder="请输入密码"></div>
+              <!-- 兼容旧工程：这两个值仍保存，但界面上不再显示 -->
+              <div class="siot-field hidden"><label for="siot-server">服务器 IP</label>
+                <input type="text" id="siot-server" maxlength="60" value="127.0.0.1"></div>
+              <div class="siot-field hidden"><label for="siot-client">客户端 ID</label>
+                <input type="text" id="siot-client" maxlength="40" value="zkb_class_01"></div>
+              <div class="siot-btns">
+                <button type="button" class="siot-btn primary" id="siot-login">登陆</button>
+                <button type="button" class="siot-btn ghost hidden" id="siot-logout">退出登陆</button>
+                <span class="siot-chip" id="siot-status-chip">未连接</span>
+              </div>
+            </div>
+            <p class="siot-hint">默认帐号 <b>siot</b>、密码 <b>dfrobot</b>；没有帐号可到底部「掌控IOT（在线版）」注册。</p>
+          </div>
+        </section>
+        <!-- ② 项目管理（卡片网格） -->
+        <section class="iot-view" data-iot-view="projects" id="iot-view-projects"></section>
+        <!-- ③ 主题管理 -->
+        <section class="iot-view" data-iot-view="topics" id="iot-view-topics"></section>
+        <!-- ④ 主题详情（折线图 + 柱状图 + 数据表） -->
+        <section class="iot-view" data-iot-view="detail" id="iot-view-detail"></section>
+        <!-- ⑤ 设备管理 -->
+        <section class="iot-view" data-iot-view="devices" id="iot-view-devices"></section>
+      </div>
+
+      <!-- 掌控IOT（在线版）移到窗口最下方，改成友情链接；本地版入口已移除 -->
+      <div class="iot-foot">
+        <span class="iot-foot-label">友情链接</span>
+        <a href="https://iot.mpython.cn/" target="_blank" rel="noopener noreferrer">掌控IOT（在线版）↗</a>
+        <a href="https://iot.mpython.cn/help?type=2" target="_blank" rel="noopener noreferrer">使用帮助 ↗</a>
+        <span class="iot-foot-tip">项目 / 主题 / 设备数据保存在本机浏览器</span>
+      </div>
+
+      <!-- ===== 兼容层：旧四页签（隐藏，交互与旧接口仍可用） ===== -->
+      <div class="siot-top siot-legacy">
         <div class="siot-brand">SIoT</div>
         <div class="siot-tabs" role="tablist">
           <button type="button" class="siot-tab active" id="siot-tab-login" data-tab="login" role="tab">SIoT</button>
@@ -287,11 +350,10 @@
           <button type="button" class="siot-tab" id="siot-tab-devices" data-tab="devices" role="tab">设备列表</button>
           <button type="button" class="siot-tab" id="siot-tab-send" data-tab="send" role="tab">发送消息</button>
         </div>
-        <div class="siot-who" id="siot-who">未登陆</div>
         <button type="button" class="siot-x" id="siot-close" title="关闭">×</button>
       </div>
 
-      <div class="siot-body">
+      <div class="siot-body siot-legacy">
         <!-- ① 登陆 -->
         <section class="siot-panel" data-panel="login">
           <div class="siot-hero">
@@ -300,51 +362,13 @@
               <b>SIoT 物联网平台</b>
               <span>先选一种物联网服务器，再填写连接信息</span>
             </div>
-            <span class="siot-chip" id="siot-status-chip">未连接</span>
+            <span class="siot-chip" id="siot-status-chip-legacy">未连接</span>
           </div>
 
-          <!-- 第七十五轮：两种接入方式 -->
-          <div class="siot-ways">
-            <div class="siot-ways-title">选择物联网服务器（二选一）</div>
-            <a class="siot-way" href="https://iot.mpython.cn/" target="_blank" rel="noopener noreferrer">
-              <span class="siot-way-no">方式 1</span>
-              <span class="siot-way-main">
-                <b>掌控 IoT（在线版）</b>
-                <small>打开 <em>https://iot.mpython.cn/</em>，不用安装；注册后直接用网页上的项目、设备与主题。</small>
-              </span>
-              <span class="siot-way-go">打开 ↗</span>
-            </a>
-            <div class="siot-way">
-              <span class="siot-way-no alt">方式 2</span>
-              <span class="siot-way-main">
-                <b>SIoT_V2_Win_2618（本地版）</b>
-                <small>下载后在电脑上本地运行 SIoT；同一台电脑服务器 IP 填 <em>127.0.0.1</em>，局域网其他设备填运行 SIoT 的电脑 IP。</small>
-                <span class="siot-way-links">
-                  <a href="https://pan.baidu.com/s/1nuK5bJib2lbg1JbPvmzkTQ?pwd=vt7h" target="_blank" rel="noopener noreferrer">百度网盘下载 ↗</a>
-                  <span>提取码 <code id="siot-code">vt7h</code></span>
-                  <button type="button" class="siot-copy" id="siot-code-copy" title="复制提取码">复制</button>
-                </span>
-              </span>
-            </div>
-          </div>
-
-          <div class="siot-card">
-            <div class="siot-field"><label for="siot-user">帐号</label>
-              <input type="text" id="siot-user" maxlength="30" value="siot" autocomplete="username"></div>
-            <div class="siot-field"><label for="siot-pwd">密码</label>
-              <input type="password" id="siot-pwd" maxlength="40" value="dfrobot" autocomplete="current-password"></div>
-            <div class="siot-field"><label for="siot-server">服务器 IP</label>
-              <input type="text" id="siot-server" maxlength="60" value="127.0.0.1"></div>
-            <div class="siot-field"><label for="siot-client">客户端 ID</label>
-              <input type="text" id="siot-client" maxlength="40" value="zkb_class_01"></div>
-            <div class="siot-btns">
-              <button type="button" class="siot-btn primary" id="siot-login">登陆</button>
-              <button type="button" class="siot-btn ghost hidden" id="siot-logout">退出登陆</button>
-            </div>
-          </div>
-          <p class="siot-hint">本地 SIoT 默认帐号 <b>siot</b>、密码 <b>dfrobot</b>；掌控 IoT 用网页注册的帐号。<br>
-            客户端 ID 不能与别人重复，建议用「班级 + 姓名拼音」。</p>
-          <p class="siot-hint dim">积木「MQTT 初始化参数」的默认值取自这里；订阅 / 发送 / 接收积木的主题来自「项目列表 — 设备列表」。</p>
+          <!-- 第八十轮：按需求移除「方式 2 · 本地 SIoT 安装包」，
+               掌控IOT（在线版）移到悬浮窗最下方的友情链接区。
+               登录表单已移到新 UI（只要帐号 + 密码），这里只保留历史结构。 -->
+          <p class="siot-hint">登录只需帐号与密码；项目 / 主题 / 设备数据保存在本机浏览器。</p>
         </section>
 
         <!-- ② 项目列表 -->
@@ -439,16 +463,32 @@
     </div>
   </div>
 
-  <!-- 添加备注（自定义弹窗，替代 window.prompt） -->
+  <!-- 第八十轮：掌控IOT 通用弹窗
+       添加项目 / 编辑备注 / 添加设备 / 清空数据确认 / 删除确认，共用一套红色弹窗。
+       id 沿用 siot-note-*，保证旧接口与自动化脚本可用。 -->
   <div id="siot-note-mask" class="hidden">
-    <div id="siot-note-dialog">
-      <div class="siot-note-head"><b id="siot-note-title">添加备注</b>
+    <div id="siot-note-dialog" class="iot-modal">
+      <div class="iot-modal-warn hidden" id="iot-modal-warn">
+        <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+          <rect x="10" y="4" width="4" height="11" rx="2" fill="#fff"/>
+          <circle cx="12" cy="19" r="2.2" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="iot-modal-title" id="siot-note-title">添加项目</div>
+      <div class="siot-note-head hidden"><b>备注</b>
         <button type="button" class="siot-x" id="siot-note-close">×</button></div>
-      <p class="siot-note-tip" id="siot-note-tip">备注只保存在本机，方便记住这个项目/设备的用途。</p>
-      <input type="text" id="siot-note-input" maxlength="60" placeholder="例如：三楼实验室水位监测">
-      <div class="siot-btns right">
-        <button type="button" class="siot-btn" id="siot-note-cancel">取消</button>
-        <button type="button" class="siot-btn primary" id="siot-note-ok">保存备注</button>
+      <p class="iot-modal-tip" id="siot-note-tip">备注只保存在本机，方便记住这个项目/设备的用途。</p>
+      <p class="iot-modal-sub hidden" id="iot-modal-sub"></p>
+      <div class="iot-modal-field" id="iot-modal-field">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#9aa3ad" stroke-width="1.7"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="#9aa3ad" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="siot-note-input" maxlength="60" placeholder="请输入项目名称！">
+      </div>
+      <div class="iot-modal-actions">
+        <button type="button" class="siot-btn iot-btn-ok" id="siot-note-ok">确 定</button>
+        <button type="button" class="siot-btn iot-btn-cancel" id="siot-note-cancel">取 消</button>
       </div>
     </div>
   </div>
@@ -749,44 +789,44 @@
   <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hans.js"></script>
   <!-- 应用脚本（版本号用于刷新浏览器缓存） -->
-  <script src="js/blocks-defs.js?v=20261123h"></script>
-  <script src="js/device-blocks.js?v=20261123h"></script>
-  <script src="js/store.js?v=20261123h"></script>
-  <script src="js/siot-config.js?v=20261123h"></script>
-  <script src="js/project.js?v=20261123h"></script>
+  <script src="js/blocks-defs.js?v=20261127i"></script>
+  <script src="js/device-blocks.js?v=20261127i"></script>
+  <script src="js/store.js?v=20261127i"></script>
+  <script src="js/siot-config.js?v=20261127i"></script>
+  <script src="js/project.js?v=20261127i"></script>
   <!-- 第四十五轮：py 源码 → 积木 的逆向转换器（打开六年级 .py 示例能还原成真积木） -->
-  <script src="js/py2blocks.js?v=20261123h"></script>
-  <script src="js/xfyun.js?v=20261123h"></script>
-  <script src="js/ai-config.js?v=20261123h"></script>
-  <script src="js/toolbox.js?v=20261123h"></script>
-  <script src="js/gen-python.js?v=20261123h"></script>
-  <script src="js/gen-sim.js?v=20261123h"></script>
-  <script src="js/devices.js?v=20261123h"></script>
+  <script src="js/py2blocks.js?v=20261127i"></script>
+  <script src="js/xfyun.js?v=20261127i"></script>
+  <script src="js/ai-config.js?v=20261127i"></script>
+  <script src="js/toolbox.js?v=20261127i"></script>
+  <script src="js/gen-python.js?v=20261127i"></script>
+  <script src="js/gen-sim.js?v=20261127i"></script>
+  <script src="js/devices.js?v=20261127i"></script>
   <!-- 第五十轮：拓展库的详细文字介绍 + 分镜动画「视频介绍」
        要放在 devices.js 之后（依赖 ZKB.deviceMeta / ZKB.deviceIcon） -->
-  <script src="js/device-intro.js?v=20261123h"></script>
-  <script src="js/sim-board.js?v=20261123h"></script>
-  <script src="js/mqtt-bus.js?v=20261123h"></script>
-  <script src="js/sim-engine.js?v=20261123h"></script>
-  <script src="js/vision.js?v=20261123h"></script>
-  <script src="js/vision-ai.js?v=20261123h"></script>
-  <script src="js/ml5.js?v=20261123h"></script>
-  <script src="js/speech.js?v=20261123h"></script>
-  <script src="js/oled-image.js?v=20261123h"></script>
-  <script src="js/stage-scene.js?v=20261123h"></script>
-  <script src="js/stage.js?v=20261123h"></script>
-  <script src="js/qrcode.js?v=20261123h"></script>
-  <script src="js/matlib.js?v=20261123h"></script>
-  <script src="js/music-lib.js?v=20261123h"></script>
-  <script src="js/board3d.js?v=20261123h"></script>
-  <script src="js/wirelib.js?v=20261123h"></script>
-  <script src="js/serial-link.js?v=20261123h"></script>
-  <script src="js/examples.js?v=20261123h"></script>
+  <script src="js/device-intro.js?v=20261127i"></script>
+  <script src="js/sim-board.js?v=20261127i"></script>
+  <script src="js/mqtt-bus.js?v=20261127i"></script>
+  <script src="js/sim-engine.js?v=20261127i"></script>
+  <script src="js/vision.js?v=20261127i"></script>
+  <script src="js/vision-ai.js?v=20261127i"></script>
+  <script src="js/ml5.js?v=20261127i"></script>
+  <script src="js/speech.js?v=20261127i"></script>
+  <script src="js/oled-image.js?v=20261127i"></script>
+  <script src="js/stage-scene.js?v=20261127i"></script>
+  <script src="js/stage.js?v=20261127i"></script>
+  <script src="js/qrcode.js?v=20261127i"></script>
+  <script src="js/matlib.js?v=20261127i"></script>
+  <script src="js/music-lib.js?v=20261127i"></script>
+  <script src="js/board3d.js?v=20261127i"></script>
+  <script src="js/wirelib.js?v=20261127i"></script>
+  <script src="js/serial-link.js?v=20261127i"></script>
+  <script src="js/examples.js?v=20261127i"></script>
   <!-- 第七十七轮：八年级官方 mxml 示例（左上角「示例」菜单，按主题分组） -->
-  <script src="js/examples-grade8.js?v=20261123h"></script>
+  <script src="js/examples-grade8.js?v=20261127i"></script>
   <!-- 第四十九轮：信息科技教材（湘科版）示例程序 -->
-  <script src="js/textbook-examples.js?v=20261123h"></script>
-  <script src="js/app.js?v=20261123h"></script>
+  <script src="js/textbook-examples.js?v=20261127i"></script>
+  <script src="js/app.js?v=20261127i"></script>
 
   <!-- ============ AI 设置弹窗（科大讯飞凭据） ============ -->
   <div id="ai-cfg-mask" class="cfg-mask hidden">

@@ -1614,9 +1614,10 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 .dev-card.wide .val{font-size:12px;}
 .dev-card.wide .val b{font-size:14px;}
 
-/* MQTT 宽卡片（第六十一轮）：状态/客户端一行两列，主题/消息一行两列，
-   真实服务器地址独占一行 —— 控制在一屏高度内，不用滚动。 */
-.mqtt-grid{display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; min-width:0;}
+/* MQTT 宽卡片（第六十一轮）：字段一行一个。
+   第八十轮：真实服务器地址框已移除，右侧栏较窄，原来的两列会把
+   「主题 / 消息」标签挤成竖排，改为单列后标签与输入框始终同一行。 */
+.mqtt-grid{display:grid; grid-template-columns:1fr; gap:4px; min-width:0;}
 .mqtt-grid > *{min-width:0;}
 .mqtt-field{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--c-text2); min-width:0;}
 .mqtt-field > input{
@@ -2456,17 +2457,31 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 /* ============================================================
  * 第七十四轮：SIoT 弹窗（四页签 + 消息监控）—— 重新美化
  * ============================================================ */
+/* 第八十轮：掌控IOT 改成「悬浮窗口」
+   · 不再是铺满屏幕的遮罩 → 背景不模糊、后面的积木照样能点
+   · 位置由 js/siot-config.js 拖动写入 left/top，默认落在右上角
+   · 默认置顶（z-index 2147483000，高于 Blockly 的 100000）
+   · mask 本身不吃鼠标事件，只有窗口本体可交互 */
 #siot-mask{
-  position:fixed; inset:0; z-index:2147483000; background:rgba(12,18,28,.55);
-  backdrop-filter:blur(2px);
-  display:flex; align-items:center; justify-content:center; padding:20px;
+  position:fixed; top:64px; right:24px; left:auto; bottom:auto;
+  width:auto; height:auto; z-index:2147483000;
+  background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;
+  padding:0; display:block; pointer-events:none;
 }
 #siot-dialog{
-  background:#fff; border-radius:14px; width:min(820px,96vw);
-  max-height:90vh; display:flex; flex-direction:column; overflow:hidden;
-  box-shadow:0 24px 70px rgba(0,0,0,.34); font-size:13px; color:#222b36;
-  border:1px solid rgba(255,255,255,.5);
+  pointer-events:auto; position:relative;
+  background:#fff; border-radius:12px; width:min(920px,92vw);
+  height:min(660px,86vh);
+  display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:0 18px 52px rgba(28,38,54,.28); font-size:13px; color:#222b36;
+  border:1px solid #e5e9ef;
 }
+#siot-dialog.iot-pinned{box-shadow:0 20px 62px rgba(28,38,54,.38);}
+#siot-dialog.iot-minimized{height:auto;}
+#siot-dialog.iot-minimized .iot-main,
+#siot-dialog.iot-minimized .iot-foot{display:none;}
+/* 旧四页签 / 旧面板保留在 DOM 里供历史脚本调用，但完全不显示 */
+.siot-legacy{display:none !important;}
 .siot-top{
   display:flex; align-items:stretch; background:#f6f8fb;
   border-bottom:1px solid #e3e8ef;
@@ -2894,3 +2909,263 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 #examples-menu{min-width:250px;}
 #examples-menu .menu-item{white-space:nowrap;}
 .menu-item.filter-out, .menu-head.filter-out{display:none;}
+
+/* ============================================================
+ * 第八十轮：掌控IOT 悬浮窗 —— 项目管理 / 主题 / 设备 全新界面
+ * 配色对齐 iot.mpython.cn：主色中国红 #e8281e，折线图粉红、柱状图浅蓝
+ * ============================================================ */
+.iot-head{
+  display:flex; align-items:center; gap:10px; height:46px; flex:none;
+  background:linear-gradient(100deg,#f0261f 0%,#e01a16 100%); color:#fff;
+  padding:0 11px; cursor:move; user-select:none;
+}
+.iot-logo-svg{flex:none;}
+.iot-brand{font-size:16px; font-weight:800; letter-spacing:1px; white-space:nowrap;}
+.iot-crumb{
+  font-size:12px; opacity:.92; border-left:1px solid rgba(255,255,255,.45);
+  padding-left:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:380px;
+}
+.iot-hsp{flex:1;}
+.iot-who{font-size:11.5px; opacity:.92; white-space:nowrap;}
+.iot-head-btn{
+  border:0; background:rgba(255,255,255,.16); color:#fff; width:26px; height:26px;
+  border-radius:6px; cursor:pointer; font-size:13px; line-height:1; font-family:inherit;
+  flex:none;
+}
+.iot-head-btn:hover{background:rgba(255,255,255,.34);}
+.iot-head-btn.on{background:rgba(255,255,255,.38);}
+.iot-head-btn.iot-x{font-size:18px;}
+
+.iot-main{flex:1; overflow:auto; background:#f5f6f8; padding:16px 20px 22px;}
+.iot-view{display:none;}
+.iot-view.active{display:block;}
+
+/* 登录 */
+.iot-login-box{max-width:430px; margin:44px auto 0; text-align:center;}
+.iot-login-title{font-size:18px; font-weight:700; color:#2b2f36;}
+.iot-login-sub{font-size:12px; color:#98a1ac; margin:6px 0 18px;}
+.iot-login-card{text-align:left; padding:20px 22px 18px;}
+.iot-login-card .siot-btns{margin-top:14px;}
+
+/* 面包屑 / 页面标题 */
+.iot-breadcrumb{font-size:12px; color:#98a1ac; margin:0 0 8px;}
+.iot-breadcrumb b{color:#5b6676; font-weight:600;}
+.iot-page-title{
+  text-align:center; font-size:21px; font-weight:800; color:#2b2f36;
+  margin:6px 0 18px; letter-spacing:1px;
+}
+
+/* 项目管理：添加卡片 + 项目卡片网格 */
+.iot-add-card{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; width:100%; min-height:148px; border:1.5px dashed #f2b6b3;
+  border-radius:12px; background:#fff; color:#e8281e; font-size:14px;
+  cursor:pointer; font-family:inherit;
+}
+.iot-add-card:hover{border-color:#e8281e; background:#fff8f8;}
+.iot-add-card .iot-plus{font-size:34px; line-height:1; font-weight:200;}
+.iot-proj-grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+  gap:14px; margin-top:16px;
+}
+.iot-proj-card{
+  position:relative; background:#fff; border:1px solid #eceff4; border-radius:12px;
+  padding:14px 14px 12px; box-shadow:0 3px 12px rgba(20,30,45,.06);
+}
+.iot-proj-name{
+  text-align:center; color:#e8281e; font-weight:700; font-size:15px;
+  margin:2px 0 2px; word-break:break-all;
+}
+.iot-proj-type{text-align:center; font-size:10px; color:#9aa3ad; margin-bottom:10px;}
+.iot-proj-row{
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:12px; padding:3px 0; color:#4a5360;
+}
+.iot-mini-btn{
+  border:1px solid #dfe5ee; background:#fff; border-radius:999px;
+  padding:2px 11px; font-size:11px; color:#5b6676; cursor:pointer; font-family:inherit;
+}
+.iot-mini-btn:hover{border-color:#e8281e; color:#e8281e;}
+.iot-proj-del{
+  position:absolute; right:7px; top:5px; border:0; background:transparent;
+  color:#b3bbc5; font-size:16px; cursor:pointer; line-height:1; font-family:inherit;
+}
+.iot-proj-del:hover{color:#e8281e;}
+.iot-empty{color:#b0b8c2; text-align:center; padding:26px 0; font-size:12.5px;}
+
+/* 红色页签条（主题管理 / 设备管理） */
+.iot-redtabs{
+  display:flex; align-items:center; background:#ed1c17; border-radius:8px;
+  padding:5px 6px; margin-bottom:12px; gap:4px;
+}
+.iot-redtab{
+  border:0; background:transparent; color:#fff; font-size:13px;
+  padding:7px 16px; border-radius:6px; cursor:pointer; font-family:inherit;
+}
+.iot-redtab:hover{background:rgba(255,255,255,.14);}
+.iot-redtab.active{background:rgba(0,0,0,.24); font-weight:700;}
+
+/* 表格 */
+.iot-tablewrap{background:#fff; border:1px solid #eceff4; border-radius:8px; overflow:auto;}
+.iot-table{width:100%; border-collapse:collapse; min-width:660px;}
+.iot-table th{
+  background:#f7f8fa; color:#3a4553; font-size:12.5px; font-weight:700;
+  text-align:center; padding:11px 8px; border-bottom:1px solid #eceff4; white-space:nowrap;
+}
+.iot-table td{
+  text-align:center; padding:10px 8px; font-size:12.5px; color:#4a5360;
+  border-bottom:1px solid #f1f3f6; word-break:break-all;
+}
+.iot-table tbody tr:nth-child(even){background:#fafbfc;}
+.iot-table tbody tr:last-child td{border-bottom:0;}
+.iot-table .iot-mono{font-family:Consolas,monospace; color:#2b6fb5;}
+.iot-copy{
+  display:inline-block; vertical-align:middle; border:0; background:transparent;
+  color:#6b7686; cursor:pointer; font-size:13px; padding:0 3px; font-family:inherit;
+}
+.iot-copy:hover{color:#e8281e;}
+.iot-link{
+  border:1px solid #dfe5ee; background:#fff; border-radius:999px;
+  padding:3px 10px; font-size:11.5px; color:#4a5360; cursor:pointer;
+  font-family:inherit; margin:0 2px; white-space:nowrap;
+}
+.iot-link:hover{border-color:#e8281e; color:#e8281e;}
+.iot-link.danger{border-color:#f5c6c4; color:#e8281e;}
+.iot-link.danger:hover{background:#fff1f0;}
+.iot-link.primary{background:#2f8fd8; border-color:#2f8fd8; color:#fff;}
+.iot-link.primary:hover{background:#2377b9; color:#fff;}
+.iot-add-row{
+  width:100%; margin-top:12px; border:1px solid #dfe5ee; background:#fff;
+  border-radius:8px; padding:10px; font-size:13px; color:#4a5360;
+  cursor:pointer; font-family:inherit;
+}
+.iot-add-row:hover{border-color:#f3b7b4; color:#e8281e;}
+.iot-pager{
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  margin-top:12px; font-size:12px; color:#8a93a0;
+}
+.iot-pager button{
+  border:1px solid #dfe5ee; background:#fff; border-radius:5px;
+  padding:2px 8px; cursor:pointer; font-family:inherit; color:#5b6676;
+}
+.iot-pager b{border:1px solid #2f8fd8; color:#2f8fd8; border-radius:5px; padding:2px 9px;}
+
+/* 主题详情 */
+.iot-detail-bar{
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap; background:#fff;
+  border:1px solid #eceff4; border-radius:8px; padding:10px 12px;
+  margin-bottom:12px; font-size:12.5px;
+}
+.iot-detail-bar .iot-k{color:#98a1ac;}
+.iot-detail-bar .iot-v{font-weight:700; color:#2b2f36;}
+.iot-detail-bar .iot-hsp{flex:1;}
+.iot-sendrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+.iot-sendrow input[type=text]{
+  flex:1; min-width:160px; height:32px; border:1px solid #dfe5ee;
+  border-radius:6px; padding:0 10px; font-size:12.5px; font-family:inherit; outline:none;
+}
+.iot-sendrow input[type=text]:focus{border-color:#2f8fd8;}
+.iot-send-btn{
+  background:#2f8fd8; border:1px solid #2f8fd8; color:#fff; border-radius:5px;
+  padding:7px 16px; font-size:12.5px; cursor:pointer; font-family:inherit;
+}
+.iot-auto{display:flex; align-items:center; gap:6px; font-size:12px; color:#5b6676;}
+.iot-switch{
+  width:34px; height:18px; border-radius:999px; background:#d8dee7;
+  position:relative; cursor:pointer; transition:background .2s; flex:none;
+}
+.iot-switch::after{
+  content:''; position:absolute; top:2px; left:2px; width:14px; height:14px;
+  border-radius:50%; background:#fff; transition:left .2s;
+}
+.iot-switch.on{background:#2f8fd8;}
+.iot-switch.on::after{left:18px;}
+.iot-charts{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;}
+.iot-chart{position:relative; height:230px; border-radius:6px; padding:8px; overflow:hidden;}
+.iot-chart.line{background:#f7d8da;}
+.iot-chart.bar{background:#cfe8fb;}
+.iot-chart svg{width:100%; height:100%; display:block;}
+.iot-chart-menu{
+  position:absolute; right:9px; top:7px; color:#6b7686;
+  font-size:14px; cursor:pointer; opacity:.72;
+}
+.iot-chart-label{position:absolute; left:11px; top:8px; font-size:11px; color:#7a8492;}
+.iot-data-title{font-size:12.5px; font-weight:700; color:#4a5360; margin:0 0 8px;}
+.iot-data-table{background:#fff; border:1px solid #eceff4; border-radius:8px; overflow:auto; max-height:190px;}
+.iot-data-table table{width:100%; border-collapse:collapse;}
+.iot-data-table th{background:#f4f6f9; padding:9px; font-size:12.5px; color:#3a4553;}
+.iot-data-table td{
+  padding:8px 9px; text-align:center; font-size:12.5px;
+  border-bottom:1px solid #f1f3f6; color:#4a5360;
+}
+
+/* 设备管理 */
+.iot-dev-cred{font-size:11.5px; line-height:1.7; color:#5b6676; text-align:left !important;}
+.iot-dev-cred code{font-family:Consolas,monospace; color:#2b6fb5;}
+.iot-online{
+  display:inline-block; width:30px; height:16px; border-radius:999px;
+  background:#d8dee7; position:relative; vertical-align:middle;
+}
+.iot-online::after{
+  content:''; position:absolute; top:2px; left:2px; width:12px; height:12px;
+  border-radius:50%; background:#fff;
+}
+.iot-online.on{background:#4ade80;}
+.iot-online.on::after{left:16px;}
+.iot-rule{font-size:11px; color:#8a93a0; line-height:1.6;}
+
+/* 通用红色弹窗（添加项目 / 编辑备注 / 添加设备 / 清空 / 删除确认） */
+#siot-note-dialog.iot-modal{width:min(500px,92vw); padding:26px 30px 24px; text-align:center;}
+.iot-modal-warn{
+  width:62px; height:62px; border-radius:50%; background:#f01818;
+  margin:0 auto 14px; display:flex; align-items:center; justify-content:center;
+}
+.iot-modal-title{
+  font-size:21px; font-weight:800; color:#e8281e;
+  letter-spacing:1px; margin-bottom:18px;
+}
+.iot-modal-tip{font-size:12px; color:#98a1ac; margin:0 0 14px; line-height:1.6;}
+.iot-modal-sub{font-size:16px; font-weight:700; color:#2b2f36; line-height:1.7; margin:0 0 20px;}
+.iot-modal-field{
+  display:flex; align-items:center; gap:10px; border:1px solid #dfe5ee;
+  border-radius:9px; padding:0 14px; height:54px; margin-bottom:24px; text-align:left;
+}
+.iot-modal-field svg{flex:none;}
+.iot-modal-field input{
+  flex:1; border:0; outline:none; background:transparent; font-size:14px;
+  font-family:inherit; color:#2b3644; height:100%; min-width:0;
+}
+.iot-modal-actions{display:flex; gap:16px;}
+.iot-modal-actions .siot-btn{flex:1; height:46px; font-size:15px; border-radius:9px;}
+.iot-btn-ok{background:#ec1c17; border-color:#ec1c17; color:#fff;}
+.iot-btn-ok:hover{background:#d71914; border-color:#d71914;}
+.iot-btn-cancel{background:#fff; border-color:#dfe5ee; color:#8a93a0;}
+
+@media (max-width:900px){
+  #siot-mask{top:56px; right:8px;}
+  #siot-dialog{width:94vw; height:78vh;}
+  .iot-crumb{display:none;}
+  .iot-who{display:none;}
+  .iot-main{padding:12px 12px 18px;}
+  .iot-charts{grid-template-columns:1fr;}
+  .iot-chart{height:180px;}
+  #siot-note-dialog.iot-modal{padding:20px 16px 18px;}
+}
+
+/* 第八十轮：虚拟仿真「掌控IOT」大卡（局域网多设备数据传输） */
+.iot-sim-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:11.5px; color:#e8281e; font-weight:700; margin-bottom:6px;
+}
+.iot-sim-head span{font-size:10px; color:#8a93a0; font-weight:500;}
+.iot-sim-peers{display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;}
+.iot-peer{
+  font-size:10px; background:#eaf6f2; color:#2f8f78; border:1px solid #cdeee3;
+  border-radius:999px; padding:2px 8px;
+}
+.iot-peer.self{background:#fff0ee; color:#e8281e; border-color:#f8d0cb;}
+#card-iot .mqtt-grid{grid-template-columns:1fr;}
+#card-iot .mqtt-field > input{flex:1 1 auto; min-width:0;}
+#card-iot .chip-row{padding-right:130px;}
+#card-iot .mqtt-log{max-height:108px;}

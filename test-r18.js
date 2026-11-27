@@ -213,9 +213,10 @@ server.listen(0, async () => {
   /* 第六十一轮：MQTT（三个输入框 + 两个通道按钮）与画笔（色块 + 三项读数）
      也改成两格宽卡片 */
   /* 第七十二轮：ml5（取景框 + 五个能力按钮）也是两格宽卡片 */
+  /* 第八十轮：掌控IOT（局域网设备列表 + 收发记录）也是大卡 */
   const WIDE_EXPECTED = ['car', 'camera', 'rgbStrip', 'traceCar', 'remote', 'weather',
     'ledModule', 'relay', 'pir', 'fan', 'angle', 'tracker', 'powerMeter', 'gravity',
-    'mqtt', 'pen', 'ml5'];
+    'mqtt', 'pen', 'ml5', 'iot'];
   SB.setDevices(ZKB.DEVICE_LIST.map(d => d.id));
   await new Promise(r => setTimeout(r, 300));
   const allCards = [...doc.querySelectorAll('#sim-devices .dev-card')];
@@ -287,7 +288,8 @@ server.listen(0, async () => {
          所以这里分两种：有 .card-icon 的照旧校验尺寸，没有的必须能找到仿真画面。 */
       const ic = c.querySelector('.card-icon'), sv = ic && ic.querySelector('svg');
       if (!ic) {
-        if (!c.querySelector('.ctrl-row, .led-sim, .relay-box, .pir-radar, .fan-wrap, .rotor-wrap, .servo-wrap, .ang-dial, .trk-row, .ml5-card-view')) {
+        /* 第八十轮：掌控IOT 大卡自带标题栏 + 局域网设备列表 */
+        if (!c.querySelector('.ctrl-row, .led-sim, .relay-box, .pir-radar, .fan-wrap, .rotor-wrap, .servo-wrap, .ang-dial, .trk-row, .ml5-card-view, .iot-sim-head')) {
           sceneProblems.push(k + ' 缺画面 ' + c.dataset.dev);
         }
         return;

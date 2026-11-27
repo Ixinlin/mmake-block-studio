@@ -71,10 +71,13 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 工具箱没有旧式 /classroom/light',
     mqXml.indexOf('/classroom/light') < 0);
   check('★ 总线提供订阅清单接口', typeof Z.MqttBus.subscriptions === 'function');
-  check('★ 真实消息监听统一到 injectMqtt（不再 Card 内重复绑定）',
-    !/MqttBus\.onMessage/.test(boardSrc) &&
+  /* R80：仿真卡片里只剩「掌控IOT 大卡」的一处幂等监听（iotBound），
+     真正驱动积木的入口仍然只有 SimEngine.injectMqtt。 */
+  check('★ 真实消息监听统一到 injectMqtt（卡片内仅掌控IOT 一处幂等监听）',
     /MqttBus\.onMessage\(function \(topic, msg, via\)/.test(engSrc) &&
-    /injectMqtt\(topic, msg, via\)/.test(engSrc));
+    /injectMqtt\(topic, msg, via\)/.test(engSrc) &&
+    (boardSrc.match(/MqttBus\.onMessage/g) || []).length === 1 &&
+    /iotBound/.test(boardSrc));
   check('★ 真实 / 回环消息不会 publish 回去形成回环',
     /\(!via \|\| via === 'manual'\)/.test(engSrc));
   check('★ injectMqtt 支持来源参数', Z.SimEngine.injectMqtt.length >= 2);

@@ -973,6 +973,8 @@
     'zk_when_radio', 'zk_when_mqtt',
     /* 第六十轮：舞台 / 画笔入口 + SIoT 主题帽子 */
     'zk_when_run', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
+    /* 第八十轮：掌控IOT「当从主题…接收到消息时」 */
+    'zk_iot_received',
     /* 第六十六轮：收到指定内容广播的帽子 */
     'zk_when_radio_msg'].forEach(function (t) {
     F[t] = function () { return ''; };
@@ -1032,6 +1034,25 @@
       out += 'S.mqttSub(' + code + ');\n';
     }
     return out;
+  };
+
+  /* ---------- 第八十轮：掌控IOT 平台积木 → 复用 MQTT 仿真运行时 ---------- */
+  F['zk_iot_setup'] = function (b) {
+    return 'S.mqttSetup(' + v(b, 'CLIENT_ID', '""') + ', "iot.mpython.cn", ' +
+      v(b, 'USER', '""') + ', ' + v(b, 'PASSWORD', '""') + ');\n';
+  };
+  F['zk_iot_connect'] = function () { return 'await S.mqttDoConnect();\n'; };
+  F['zk_iot_connected'] = function () { return ['S.mqttOk()', ATOM]; };
+  F['zk_iot_publish'] = function (b) {
+    return 'await S.mqttPub(' + v(b, 'TOPIC', '""') + ', ' + v(b, 'MSG', '""') + ');\n';
+  };
+  F['zk_iot_message'] = function () { return ['S.mqttMsg()', ATOM]; };
+  F['zk_iot_print'] = function (b) {
+    return 'S.log(' + v(b, 'MSG', 'S.mqttMsg()') + ');\n';
+  };
+  F['zk_iot_disconnect'] = function () { return 'await S.mqttDisconnect();\n'; };
+  F['zk_iot_last_will'] = function (b) {
+    return 'S.log("离线消息: " + ' + v(b, 'TOPIC', '""') + ' + " " + ' + v(b, 'MSG', '""') + ');\n';
   };
 
   /* ---------- 第六十轮：蓝牙 BLE HID ---------- */
@@ -1256,6 +1277,11 @@
         code = 'S.onMqttMsg(' + JSON.stringify(top.getFieldValue('TOPIC') || '') + ', ' +
           v(top, 'MSG', '""') + ', async function () {\n' +
           chainCode(top.getNextBlock()) + '});';
+      } else if (t === 'zk_iot_received') {
+        /* 掌控IOT 帽子的执行体挂在 DO 语句输入里 */
+        var iotDo = JS.statementToCode(top, 'DO') || '';
+        code = 'S.onMqtt(' + JSON.stringify(top.getFieldValue('TOPIC') || '') +
+          ', async function () {\n' + iotDo + '});';
       } else if (t === 'zk_my_def') {
         /* 已在 defParts 中处理 */
       } else if (top.outputConnection && !top.previousConnection && !top.nextConnection) {

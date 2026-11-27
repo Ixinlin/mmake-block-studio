@@ -196,6 +196,42 @@
       return '<block type="zk_mqtt_print"><value name="MSG">' +
         '<block type="zk_mqtt_msg"></block></value></block>';
     }
+    /* 第八十轮：掌控IOT 平台积木
+       · CLIENT_ID / USER / PASSWORD 自动带入「设备管理」生成的凭据
+       · 主题默认取掌控IOT 窗口里复制出来的第一个主题 */
+    if (type === 'zk_iot_setup') {
+      var cred = { clientId: '', user: '', password: '' };
+      try {
+        var ps = (siot && siot.projects) || [];
+        for (var ci = 0; ci < ps.length; ci++) {
+          var d0 = ps[ci].devices && ps[ci].devices[0];
+          if (!d0) continue;
+          cred.clientId = d0.clientId || '';
+          cred.user = d0.user || '';
+          cred.password = d0.password || '';
+          break;
+        }
+      } catch (e) { }
+      return '<block type="zk_iot_setup">' +
+        textShadow('CLIENT_ID', cred.clientId) +
+        textShadow('USER', cred.user) +
+        textShadow('PASSWORD', cred.password) + '</block>';
+    }
+    if (type === 'zk_iot_publish') {
+      return '<block type="zk_iot_publish">' + textShadow('MSG', 'hello') +
+        textShadow('TOPIC', topic0) + '</block>';
+    }
+    if (type === 'zk_iot_received') {
+      return bf('zk_iot_received', { TOPIC: escapeAttr(topic0) });
+    }
+    if (type === 'zk_iot_print') {
+      return '<block type="zk_iot_print"><value name="MSG">' +
+        '<block type="zk_iot_message"></block></value></block>';
+    }
+    if (type === 'zk_iot_last_will') {
+      return '<block type="zk_iot_last_will">' + textShadow('TOPIC', topic0) +
+        textShadow('MSG', 'set it before connected') + '</block>';
+    }
     /* 第七十轮：逻辑模块的「文本判断」预置组合。
        内置 logic_compare 的两个口本身不限类型，但工具箱里拖出来是「0 = 0」，
        学生要判断 MQTT 消息 / 文本得先删掉两块数字、再去别处找文本块，
@@ -545,6 +581,13 @@
         'zk_mqtt_msg',
         /* 第七十四轮：打印 MQTT 消息（参考图「打印 [MQTT消息]」） */
         'zk_mqtt_print']
+    },
+    /* 第八十轮：掌控IOT 平台（拓展库「通讯网络 → 掌控IOT」） */
+    iot: {
+      name: '掌控IOT', colour: C.iot,
+      types: ['zk_iot_setup', 'zk_iot_connect', 'zk_iot_connected',
+        'zk_iot_publish', 'zk_iot_received', 'zk_iot_message',
+        'zk_iot_print', 'zk_iot_disconnect', 'zk_iot_last_will']
     },
     /* 第六十轮：蓝牙（BLE HID 键盘/鼠标，无线，不需要接线） */
     ble: {

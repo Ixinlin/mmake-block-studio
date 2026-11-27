@@ -115,8 +115,18 @@ function check(name, ok, detail) {
   await page.waitForTimeout(400);
   const topicDefault = await page.$eval('#mqtt-topic', e => e.value);
   check('★ MQTT 卡片默认主题无前导斜杠', topicDefault === 'classroom/light', topicDefault);
-  await page.$eval('#mqtt-ws', e => { e.value = 'ws://fake.local/mqtt'; });
-  await page.click('#mqtt-real');
+  /* R80：卡片上的「真实服务器 / 虚拟通道」按钮与地址框已按需求移除，
+     真实通道改由程序直接调用 MqttBus.open()（积木程序仍可用）。 */
+  const noRealUI = await page.evaluate(() => ({
+    real: !!document.getElementById('mqtt-real'),
+    virtual: !!document.getElementById('mqtt-virtual'),
+    ws: !!document.getElementById('mqtt-ws')
+  }));
+  check('★ MQTT 卡片已去掉真实服务器/虚拟通道按钮与地址框',
+    !noRealUI.real && !noRealUI.virtual && !noRealUI.ws, JSON.stringify(noRealUI));
+  await page.evaluate(() => window.ZKB.MqttBus.open({
+    wsUrl: 'ws://fake.local/mqtt', clientId: 'zkb_r79_test'
+  }));
   await page.waitForTimeout(900);
   const real = await page.evaluate(() => ({
     real: window.ZKB.MqttBus.isReal(),

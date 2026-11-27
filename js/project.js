@@ -529,7 +529,17 @@
     'mpython_bluebit_read_analog_WATER': 'zk_water_read',
     'mpython_bluebit_read_analog_RotateDimmer': 'zk_knob_read',
     'LeDong_Active_buzzer_set_true': 'zk_active_buzzer_on',
-    'LeDong_Active_buzzer_set_false': 'zk_active_buzzer_off'
+    'LeDong_Active_buzzer_set_false': 'zk_active_buzzer_off',
+    /* 第八十轮：参考资料/siot/掌控IOT积木参考/掌控IOT.mxml 的官方积木 */
+    'mqtt_labplusiot_setup': 'zk_iot_setup',
+    'mqtt_connect': 'zk_iot_connect',
+    'mqtt_connected': 'zk_iot_connected',
+    'mqtt_publish': 'zk_iot_publish',
+    'mqtt_received': 'zk_iot_received',
+    'mqtt_received_from_topic': 'zk_iot_received',
+    'mqtt_message': 'zk_iot_message',
+    'mqtt_disconnect': 'zk_iot_disconnect',
+    'mqtt_last_will': 'zk_iot_last_will'
   });
 
   /* ============================================================
@@ -1211,6 +1221,12 @@
     'zk_when_mqtt_msg': { type: 'hunan_mpython3_siot_receive_msg', v: { MSG: 'msg' } },
     'zk_mqtt_pub': { type: 'hunan_mpython_siot_publish_to', v: { TOPIC: 'TOPIC', MSG: 'MESSAGE' } },
     'zk_mqtt_msg': { type: 'hunan_mpython_siot_message' },
+    /* 第八十轮：掌控IOT 平台积木（与官方 mxml 双向，口名由 revNames 反推） */
+    'zk_iot_setup': { type: 'mqtt_labplusiot_setup',
+      v: { CLIENT_ID: 'client_id', USER: 'user', PASSWORD: 'password' } },
+    'zk_iot_publish': { type: 'mqtt_publish', v: { MSG: 'msg', TOPIC: 'topic' } },
+    'zk_iot_received': { type: 'mqtt_received_from_topic', f: { TOPIC: 'topic' } },
+    'zk_iot_last_will': { type: 'mqtt_last_will', v: { TOPIC: 'topic', MSG: 'msg' } },
     'zk_radio_on': { type: 'hunan_mpython_radio_on_off', f: { ON: 'on_off' } },
     'zk_ask': { type: 'hunan_input', v: { V: 'text' } },
     'zk_answer': { type: 'hunan_input_res' },

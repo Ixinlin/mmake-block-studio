@@ -32,6 +32,25 @@
   var pingTimer = 0;
   var pktId = 1;
 
+  /* 第八十轮：局域网设备发现（掌控IOT 大卡用）
+     同一浏览器 / 同一局域网下打开多个窗口，各自就是一个「设备」。
+     用 BroadcastChannel 发心跳，收集在线设备名，消息里带上发送者。 */
+  var PEER_KEY = 'zkb_iot_peer_v1';
+  var peerId = (function () {
+    try {
+      var v = global.sessionStorage && sessionStorage.getItem(PEER_KEY);
+      if (!v) {
+        v = 'dev_' + Math.random().toString(36).slice(2, 8);
+        if (global.sessionStorage) sessionStorage.setItem(PEER_KEY, v);
+      }
+      return v;
+    } catch (e) { return 'dev_local'; }
+  })();
+  var peerName = '掌控板A';
+  var peers = {};
+  var peerListeners = [];
+  var helloTimer = 0;
+
   function log(msg, cls) {
     if (ZKB.log) ZKB.log(msg, cls);
   }
@@ -108,10 +127,45 @@
       bc = new BroadcastChannel(CHANNEL);
       bc.onmessage = function (ev) {
         var d = ev && ev.data;
-        if (!d || d.k !== 'pub') return;
+        if (!d) return;
+        /* 心跳：只更新在线设备，不当成 MQTT 消息派发 */
+        if (d.k === 'hello' || d.k === 'hi') {
+          if (d.from && d.from !== peerId) {
+            touchPeer(d.from, d.name);
+            if (d.k === 'hello') {
+              try { bc.postMessage({ k: 'hi', from: peerId, name: peerName, at: Date.now() }); } catch (e2) { }
+            }
+          }
+          return;
+        }
+        if (d.k !== 'pub') return;
+        if (d.from && d.from !== peerId) touchPeer(d.from, d.name);
         emit(d.topic, d.msg, 'virtual');
       };
+      sayHello();
+      if (!helloTimer) helloTimer = setInterval(sayHello, 3000);
     } catch (e) { bc = null; }
+  }
+
+  function touchPeer(id, name) {
+    if (!id || id === peerId) return;
+    peers[id] = { id: id, name: name || id, at: Date.now() };
+    notifyPeers();
+  }
+  function notifyPeers() {
+    var list = peerList();
+    peerListeners.forEach(function (fn) { try { fn(list); } catch (e) { } });
+  }
+  function peerList() {
+    var now = Date.now();
+    Object.keys(peers).forEach(function (k) { if (now - peers[k].at > 12000) delete peers[k]; });
+    return [{ id: peerId, name: peerName, self: true }].concat(
+      Object.keys(peers).map(function (k) { return { id: k, name: peers[k].name, self: false }; }));
+  }
+  function sayHello() {
+    ensureChannel();
+    if (!bc) return;
+    try { bc.postMessage({ k: 'hello', from: peerId, name: peerName, at: Date.now() }); } catch (e) { }
   }
 
   /* 打开虚拟通道（幂等） */
@@ -134,7 +188,7 @@
     /* ② 跨标签页 */
     ensureChannel();
     if (bc) {
-      try { bc.postMessage({ k: 'pub', topic: t, msg: m }); } catch (e) { }
+      try { bc.postMessage({ k: 'pub', topic: t, msg: m, from: peerId, name: peerName }); } catch (e) { }
     }
     /* ③ 真实服务器 */
     if (ws && wsReady) {
@@ -223,13 +277,28 @@
 
   ZKB.MqttBus = {
     open: open,
-    close: function () { closeWs(); if (bc) { try { bc.close(); } catch (e) { } bc = null; } },
+    close: function () {
+      closeWs();
+      if (helloTimer) { clearInterval(helloTimer); helloTimer = 0; }
+      if (bc) { try { bc.close(); } catch (e) { } bc = null; }
+    },
     publish: publish,
     subscribe: subscribe,
     onMessage: function (fn) { if (typeof fn === 'function') listeners.push(fn); },
     isReal: function () { return !!wsReady; },
     subscriptions: function () { return wsSubs.slice(); },
     realUrl: function () { return wsCfg ? wsCfg.wsUrl : ''; },
+    /* 第八十轮：局域网设备发现 */
+    peers: peerList,
+    onPeers: function (fn) { if (typeof fn === 'function') peerListeners.push(fn); },
+    peerId: function () { return peerId; },
+    setPeerName: function (n) {
+      peerName = String(n || '掌控板A').slice(0, 24);
+      sayHello();
+      notifyPeers();
+      return peerName;
+    },
+    localName: function () { return peerName; },
     /* 供测试用：直接注入一条消息，模拟「别的板子发来的」 */
     inject: function (topic, msg) { emit(topic, msg, 'inject'); }
   };
