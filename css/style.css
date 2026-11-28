@@ -2049,7 +2049,7 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
   :root{ --topbar-h:76px; }
   #topbar{flex-wrap:wrap; align-content:center; row-gap:5px; padding:5px 8px;}
   #topbar .tb-spacer{display:none;}
-  .brand svg{width:22px; height:22px;}
+  /* 第八十四轮：logo 卡片尺寸统一由末尾 900px 断点控制（圆角矩形） */
   .tb-btn{height:28px; padding:0 7px; font-size:11px;}
   .menu{top:32px;}
   body.zkb-portrait #bottom-tools{bottom:calc(var(--status-h) * var(--ui-zoom,1) + 44px);}
@@ -3182,7 +3182,30 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 /* ============================================================
  * 第八十三轮：Mmake 品牌 logo / 右下角赞赏与公众号弹窗
  * ============================================================ */
-.brand-logo{width:34px; height:34px; object-fit:contain; flex:none;}
+/* 第八十四轮：左上角 logo 圆角矩形卡片
+   · 外框用品牌青绿渐变，白色圆角内芯托住原本白底方形的 logo 图；
+   · 顶部高光 + 投影让它在深色顶栏上有层次，hover 轻微抬起。 */
+.brand-logo-box{
+  position:relative; flex:none; display:inline-flex;
+  align-items:center; justify-content:center;
+  width:40px; height:40px; padding:2px; overflow:hidden;
+  border-radius:12px;
+  background:linear-gradient(145deg,#2ad0b6 0%,#0f9d8e 52%,#0b7a9a 100%);
+  box-shadow:0 2px 8px rgba(0,0,0,.30), 0 0 0 1px rgba(255,255,255,.14);
+  transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.brand-logo-box::after{
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%);
+}
+.brand-logo-box:hover{
+  transform:translateY(-1px); filter:brightness(1.07);
+  box-shadow:0 4px 14px rgba(0,0,0,.36), 0 0 0 1px rgba(255,255,255,.28);
+}
+.brand-logo{
+  width:100%; height:100%; object-fit:contain; display:block;
+  border-radius:9px; background:#fff; flex:none;
+}
 #reward-mask, #official-mask{
   position:fixed; right:18px; bottom:34px; z-index:2147483500;
 }
@@ -3204,7 +3227,8 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 .corner-pop-qr.small{width:180px; height:180px;}
 .corner-pop-tip{font-size:12px; color:#5b6676; line-height:1.7; margin:12px 0 0;}
 @media (max-width:900px){
-  .brand-logo{width:28px; height:28px;}
+  .brand-logo-box{width:32px; height:32px; border-radius:10px;}
+  .brand-logo{border-radius:8px;}
   .corner-pop{width:210px;}
   .corner-pop-qr{width:170px; height:170px;}
   .corner-pop-qr.small{width:150px; height:150px;}
