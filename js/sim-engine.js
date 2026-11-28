@@ -2451,6 +2451,8 @@
         st.net.mqtt.host = pick(server, cfg && cfg.server);
         st.net.mqtt.user = pick(user, cfg && cfg.user);
         st.net.mqtt.pwd = pick(pwd, cfg && cfg.pwd);
+        /* 第八十五轮：服务器填 ws:// / wss:// 时直接作为在线通道地址 */
+        if (/^wss?:\/\//i.test(st.net.mqtt.host)) st.net.mqtt.wsUrl = st.net.mqtt.host;
         log('SIoT 客户端已创建：' + (st.net.mqtt.clientId || '(无ID)') +
           ' @ ' + (st.net.mqtt.host || '(未填服务器)'), 'log-sim');
         /* 第八十二轮：积木「MQTT 初始化参数」一运行，仿真卡片立即显示新参数 */
@@ -2471,16 +2473,20 @@
         }
         log('正在连接 MQTT 服务器 ' + (st.net.mqtt.host || '') + ' …', 'log-sim');
         if (ZKB.MqttBus) {
+          /* 第八十五轮：open 会同时打开本地虚拟通道与在线 MQTT 通道。
+             同一 client_id / user / password + 同一主题的多台设备（同一 WiFi）
+             由此可以互发互收；本地多标签页 / 断网时仍走 BroadcastChannel。 */
           ZKB.MqttBus.open({
             clientId: st.net.mqtt.clientId || ('zkb_' + Math.random().toString(36).slice(2, 8)),
             user: st.net.mqtt.user, pwd: st.net.mqtt.pwd,
-            wsUrl: st.net.mqtt.wsUrl || ''
+            wsUrl: st.net.mqtt.wsUrl || '',
+            host: st.net.mqtt.host || ''
           });
         }
         return this.sleep(500).then(function () {
           st.net.mqtt.connected = true;
           log('MQTT 已连接 ✓' + (ZKB.MqttBus && ZKB.MqttBus.isReal()
-            ? '（真实服务器）' : '（虚拟仿真通道）'), 'log-sim');
+            ? '（在线通道 / 真实服务器）' : '（虚拟仿真通道，可跨标签页）'), 'log-sim');
           if (ZKB.Stage) ZKB.Stage.netEvent('mqtt', true);
           if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
         });

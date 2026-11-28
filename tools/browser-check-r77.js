@@ -64,14 +64,14 @@ function check(name, ok, detail) {
   const found = await page.evaluate(() =>
     Array.from(document.querySelectorAll('#examples-menu .menu-item[data-i]'))
       .filter(x => !x.classList.contains('filter-out')).map(x => x.textContent));
-  check('★ 搜索「掌控IOT ①」得到接收示例', found.length === 1 &&
-    /掌控IOT/.test(found[0]), JSON.stringify(found));
+  check('★ 搜索「掌控IOT ①」得到发送示例（R85 顺序调整）', found.length === 1 &&
+    /掌控IOT/.test(found[0]) && /发送/.test(found[0]), JSON.stringify(found));
   await page.fill('#example-search', '');
   await page.waitForTimeout(150);
 
   /* ================= 2. 掌控IOT 示例 ================= */
   console.log('\n【2. 载入掌控IOT 接收示例】');
-  await page.click('#examples-menu .menu-item[data-i="2000"]');
+  await page.click('#examples-menu .menu-item[data-i="2001"]');
   await page.waitForTimeout(900);
   const loaded = await page.evaluate(() => {
     const ws = window.Blockly.getMainWorkspace();

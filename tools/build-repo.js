@@ -93,7 +93,8 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake
   'browser-check-r81.js',
   'browser-check-r82.js',
   'browser-check-r83.js',
-  'browser-check-r84.js'].forEach(function (f) {
+  'browser-check-r84.js',
+  'browser-check-r85.js'].forEach(function (f) {
   const src = path.join(ROOT, 'tools', f);
   if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'tools', f));
 });

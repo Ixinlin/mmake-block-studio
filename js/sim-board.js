@@ -601,6 +601,7 @@
         /* 第八十一轮：布局改为「图标在左上角（card-head 小图标），功能全在下方」 */
         return '<div class="mqtt-top">' +
           '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
+          '<div class="val mqtt-lan">在线通道：<b id="v-mqtt-lan">本地模式</b></div>' +
           /* R82：客户端 / 订阅主题与下方参数重复，视觉上去掉；DOM 保留供旧脚本读取 */
           '<div class="mqtt-top-extra hidden">' +
           '<div class="val" id="v-mqtt-cid">客户端：—</div>' +
@@ -627,7 +628,8 @@
           '<span class="chip-btn" id="mqtt-disconnect">断开</span>' +
           '<span class="chip-btn" id="mqtt-clear">清空记录</span></div>' +
           '<div class="mqtt-btn-tip">▶ 发送消息＝本板发布，同主题订阅者（含其它标签页）都能收到；' +
-          '↓ 模拟下发＝外部服务器推一条消息给本板。两者方向相反，不会重复。</div>';
+          '↓ 模拟下发＝外部服务器推一条消息给本板。两者方向相反，不会重复。<br>' +
+          '同一 WiFi 下多台设备：填相同客户端ID / 服务器IP / 用户名 / 密码与主题，即可互发互收。</div>';
       }
       /* 第八十轮：掌控IOT 大卡 —— 同一局域网多个设备互传数据 */
       case 'iot': {
@@ -648,6 +650,7 @@
           return '<option value="' + v + '">' + v + '</option>';
         }).join('');
         return '<div class="iot-sim-head"><b>掌控IOT · 局域网数据互通</b>' +
+          '<span class="iot-lan">在线通道：<b id="v-iot-lan">本地模式</b></span>' +
           '<span id="v-iot-count">设备 1 台</span></div>' +
           '<div class="iot-sim-peers" id="v-iot-peers"></div>' +
           '<div class="mqtt-grid">' +
@@ -659,7 +662,8 @@
           '<span class="chip-btn" id="iot-sim-clear">清空记录</span></div>' +
           '<div class="mqtt-log" id="v-iot-log"></div>' +
           '<div class="val" style="font-size:10px;color:#9aa3af">' +
-          '主题自动同步为「项目名称/设备名称」；同一 WiFi 下多个窗口 / 设备可互相收发</div>';
+          '主题自动同步为「项目名称/设备名称」；同一 WiFi 下多台设备填相同 client_id / user / password ' +
+          '并订阅同一主题，即可互发互收（在线通道自动连接，断网时本机标签页仍可互通）</div>';
       }
       /* 第六十一轮：画笔卡片 —— 实时显示「颜色 / 粗细 / 落笔状态」 */
       case 'pen':
@@ -2702,6 +2706,8 @@
         var g = function (id) { var e = card.querySelector('#' + id); return e ? e.value : ''; };
         state.net.mqtt.clientId = (g('mqtt-client') || '').trim();
         state.net.mqtt.host = (g('mqtt-server') || '').trim();
+        /* 第八十五轮：填 ws:// / wss:// 直接作为在线通道地址；填 IP 自动拼局域网端口 */
+        state.net.mqtt.wsUrl = /^wss?:\/\//i.test(state.net.mqtt.host) ? state.net.mqtt.host : '';
         state.net.mqtt.user = (g('mqtt-user') || '').trim();
         state.net.mqtt.pwd = g('mqtt-pwd') || '';
         state.net.mqtt.topic = g('mqtt-topic') || 'classroom/light';
@@ -2712,15 +2718,21 @@
       if (topicSel) topicSel.addEventListener('change', function () {
         state.net.mqtt.topic = topicSel.value;
       });
-      /* 填了 ws:// 地址时，连接按钮走真实 MQTT 通道 */
+      /* 第八十五轮：连接按钮统一打开在线通道。
+         留空 / 127.0.0.1 用公共在线代理，填 ws:// 或局域网 IP 用自建 broker。 */
       if (connBtn) connBtn.addEventListener('click', function () {
         var host = state.net.mqtt.host || '';
-        if (/^wss?:\/\//i.test(host) && ZKB.MqttBus && ZKB.MqttBus.open) {
+        if (ZKB.MqttBus && ZKB.MqttBus.open) {
           ZKB.MqttBus.open({
-            wsUrl: host, clientId: state.net.mqtt.clientId,
+            wsUrl: state.net.mqtt.wsUrl || '',
+            host: host,
+            clientId: state.net.mqtt.clientId,
             user: state.net.mqtt.user, pwd: state.net.mqtt.pwd
           });
-          if (ZKB.toast) ZKB.toast('正在连接 ' + host);
+          state.net.mqtt.connected = true;
+          var info = ZKB.MqttBus.lanStatus ? ZKB.MqttBus.lanStatus() : null;
+          if (ZKB.toast) ZKB.toast('正在连接在线 MQTT 通道：' + (info ? info.url : host));
+          refreshNetUI();
         }
       });
       /* 第八十二轮：手动删除当前主题（至少保留一个） */
@@ -3220,6 +3232,18 @@
       : '未连接');
     set('v-mqtt-cid', '客户端：' + (n.mqtt.clientId || '—') +
       (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '（真实通道）' : '（虚拟通道）'));
+    /* 第八十五轮：在线通道状态（同一 WiFi 多设备互通），MQTT 与掌控IOT 两张卡片共享 */
+    var lan = (ZKB.MqttBus && ZKB.MqttBus.lanStatus) ? ZKB.MqttBus.lanStatus() : null;
+    var lanTxt = !lan ? '本地模式' :
+      (lan.state === 'online' ? '已连接 · 多设备互通' :
+        lan.state === 'connecting' ? '连接中…' :
+          lan.state === 'offline' ? '离线 · 本地可用' : '本地模式');
+    set('v-mqtt-lan', lanTxt);
+    set('v-iot-lan', lanTxt);
+    ['v-mqtt-lan', 'v-iot-lan'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) e.className = 'lan-' + (lan ? lan.state : 'local');
+    });
     /* 第七十六轮：订阅主题 + 最近收发记录 */
     var mSubs = n.mqtt.subs || [];
     set('v-mqtt-subs', mSubs.length ? mSubs.join(' · ') : '—');
@@ -3614,5 +3638,12 @@
       if (ZKB.Board3D) ZKB.Board3D.renderDevices();
     }
   };
+
+  /* 第八十五轮：在线通道连接 / 断开 / 重连时实时刷新两张卡片的状态徽标 */
+  if (ZKB.MqttBus && ZKB.MqttBus.onLanStatus) {
+    ZKB.MqttBus.onLanStatus(function () {
+      try { refreshNetUI(); } catch (e) { }
+    });
+  }
 
 })(window);

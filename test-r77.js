@@ -141,8 +141,8 @@ function section(t) { console.log('\n【' + t + '】'); }
   box.dispatchEvent(new win.Event('input', { bubbles: true }));
   const vis = Array.from(exMenu.querySelectorAll('.menu-item[data-i]'))
     .filter(x => !x.classList.contains('filter-out')).map(x => x.textContent);
-  check('★ 搜索「掌控IOT ①」只剩接收示例',
-    vis.length === 1 && /掌控IOT/.test(vis[0]), JSON.stringify(vis));
+  check('★ 搜索「掌控IOT ①」只剩发送示例（R85 顺序调整）',
+    vis.length === 1 && /掌控IOT/.test(vis[0]) && /发送/.test(vis[0]), JSON.stringify(vis));
   const headsVis = Array.from(exMenu.querySelectorAll('.menu-head'))
     .filter(x => !x.classList.contains('filter-out')).map(x => x.textContent);
   check('★ 搜索时只显示有结果的分组', headsVis.length === 1 &&
@@ -162,8 +162,8 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 点 data-i=0 仍载入入门示例①',
     B.getMainWorkspace().getAllBlocks(false).length > 0,
     B.getMainWorkspace().getAllBlocks(false).length);
-  /* 点击掌控IOT 接收示例 */
-  clickItem(2000);
+  /* 点击掌控IOT 接收示例（R85 后为第 ② 项，data-i=2001） */
+  clickItem(2001);
   await new Promise(r => setTimeout(r, 400));
   const wsNow = B.getMainWorkspace();
   const types = wsNow.getAllBlocks(false).map(b => b.type);

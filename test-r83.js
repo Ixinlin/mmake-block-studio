@@ -84,7 +84,7 @@ function section(t) { console.log('\n【' + t + '】'); }
       /<block type="zk_mqtt_do_connect"/.test(e.xml)));
   {
     const ws = new B.Workspace();
-    B.Xml.domToWorkspace(B.utils.xml.textToDom(iotEx[0].xml), ws);
+    B.Xml.domToWorkspace(B.utils.xml.textToDom(iotEx[1].xml), ws);
     const types = ws.getAllBlocks(false).map(b => b.type);
     check('★ 掌控IOT 接收示例可解析（启动+平台+订阅+接收）',
       types.indexOf('zk_when_start') >= 0 && types.indexOf('zk_iot_setup') >= 0 &&

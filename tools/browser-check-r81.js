@@ -165,11 +165,11 @@ function check(name, ok, detail) {
   await pageB.waitForFunction(() => window.ZKB && window.ZKB.MqttBus && window.Blockly,
     null, { timeout: 60000 });
   await pageB.waitForTimeout(900);
-  /* 两个标签页都载入「掌控IOT ① 接收消息」，凭据与主题相同 */
+  /* 两个标签页都载入「掌控IOT ② 接收消息」（R85 顺序调整），凭据与主题相同 */
   for (const p of [page, pageB]) {
     await p.click('#btn-examples');
     await p.waitForTimeout(140);
-    await p.click('#examples-menu .menu-item[data-i="2000"]');
+    await p.click('#examples-menu .menu-item[data-i="2001"]');
     await p.waitForTimeout(420);
     await p.click('#btn-run');
     await p.waitForTimeout(500);

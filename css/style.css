@@ -3299,6 +3299,12 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 }
 /* 第八十二轮：MQTT 卡片主题手动删除按钮 */
 .mqtt-btn-tip{font-size:10px; color:#9aa3af; line-height:1.55; margin-top:5px; padding:0 2px;}
+/* 第八十五轮：在线通道状态徽标（多设备互通） */
+.mqtt-lan{font-size:10.5px;}
+.iot-sim-head .iot-lan{margin-left:auto; margin-right:4px;}
+.lan-online{color:#1a9d5a !important; font-weight:700;}
+.lan-connecting{color:#c07a12 !important;}
+.lan-offline,.lan-local{color:#8a93a0 !important;}
 .mqtt-topic-del{
   flex:none; cursor:pointer; color:#e8281e; font-size:15px;
   line-height:1; padding:0 3px;

@@ -180,18 +180,18 @@ function section(t) { console.log('\n【' + t + '】'); }
   /* ================= F. 示例程序 ================= */
   section('F. 示例：前 8 个完善 / IOT 收发 / 教材隐藏');
   check('★ 入门示例为 7 个（R83 去掉 MQTT 物联灯）', Z.EXAMPLES.length === 7);
-  check('★ 新增掌控IOT 接收 / 发送两个示例',
+  check('★ 掌控IOT 两个示例：发送在上、接收在下（R85 顺序调整）',
     Z.IOT_EXAMPLES.length === 2 &&
-    /接收/.test(Z.IOT_EXAMPLES[0].name) && /发送/.test(Z.IOT_EXAMPLES[1].name));
+    /① 发送/.test(Z.IOT_EXAMPLES[0].name) && /② 接收/.test(Z.IOT_EXAMPLES[1].name));
   check('★ 两个 IOT 示例都用同一套凭据与主题',
     Z.IOT_EXAMPLES.every(e =>
       /42ff751258/.test(e.xml) && /42ff7kskMg/.test(e.xml) &&
       /42ff7cyfLR/.test(e.xml) && /DFRobot\/Seifer/.test(e.xml)));
   check('★ 接收示例含平台积木 + 接收帽子 + 打印消息',
-    /zk_iot_setup/.test(Z.IOT_EXAMPLES[0].xml) &&
-    /zk_iot_received/.test(Z.IOT_EXAMPLES[0].xml) &&
-    /zk_iot_message/.test(Z.IOT_EXAMPLES[0].xml));
-  check('★ 发送示例含发布积木', /zk_iot_publish/.test(Z.IOT_EXAMPLES[1].xml));
+    /zk_iot_setup/.test(Z.IOT_EXAMPLES[1].xml) &&
+    /zk_iot_received/.test(Z.IOT_EXAMPLES[1].xml) &&
+    /zk_iot_message/.test(Z.IOT_EXAMPLES[1].xml));
+  check('★ 发送示例含发布积木', /zk_iot_publish/.test(Z.IOT_EXAMPLES[0].xml));
   const exMenu = doc.getElementById('examples-menu');
   check('★ 菜单只显示 11 项、3 个分组；教材 35 个已隐藏但数据保留',
     qa('#examples-menu .menu-item[data-i]').length === 11 &&

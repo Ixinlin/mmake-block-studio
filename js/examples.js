@@ -358,16 +358,19 @@
     }
   ];
 
+  /* 第八十五轮：按需求把「发送消息」排在上面、「接收消息」排在下面。
+     两个示例共用同一套 client_id / user / password 与主题，
+     同一 WiFi 下的多台设备（或多个标签页）分别载入即可互发互收。 */
   ZKB.IOT_EXAMPLES = [
     {
-      name: '掌控IOT ① 接收消息',
-      desc: 'MQTT 掌控IOT平台 + 连接 + 当从主题接收到消息时 + 打印：订阅 DFRobot/Seifer，收到后显示在控制台',
-      devices: ['iot'], scene: 'smarthome', xml: exIotReceive
+      name: '掌控IOT ① 发送消息',
+      desc: '当掌控板启动时初始化 MQTT 掌控IOT平台并连接；按 A 键向 DFRobot/Seifer 发布 on。同一 WiFi 下其它设备载入「② 接收消息」即可收到',
+      devices: ['iot'], scene: 'smarthome', xml: exIotSend
     },
     {
-      name: '掌控IOT ② 发送消息',
-      desc: '同一套 client_id / user / password，按 A 键向 DFRobot/Seifer 发布 on；与「接收消息」分别载入两个标签页即可互通',
-      devices: ['iot'], scene: 'smarthome', xml: exIotSend
+      name: '掌控IOT ② 接收消息',
+      desc: '同一套 client_id / user / password，启动时初始化并订阅 DFRobot/Seifer；收到消息后打印到控制台，可接收同一 WiFi 下其它设备发来的数据',
+      devices: ['iot'], scene: 'smarthome', xml: exIotReceive
     }
   ];
 
