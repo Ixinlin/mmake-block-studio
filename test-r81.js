@@ -179,7 +179,7 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ================= F. 示例程序 ================= */
   section('F. 示例：前 8 个完善 / IOT 收发 / 教材隐藏');
-  check('★ 入门示例仍为 8 个', Z.EXAMPLES.length === 8);
+  check('★ 入门示例为 7 个（R83 去掉 MQTT 物联灯）', Z.EXAMPLES.length === 7);
   check('★ 新增掌控IOT 接收 / 发送两个示例',
     Z.IOT_EXAMPLES.length === 2 &&
     /接收/.test(Z.IOT_EXAMPLES[0].name) && /发送/.test(Z.IOT_EXAMPLES[1].name));
@@ -193,8 +193,8 @@ function section(t) { console.log('\n【' + t + '】'); }
     /zk_iot_message/.test(Z.IOT_EXAMPLES[0].xml));
   check('★ 发送示例含发布积木', /zk_iot_publish/.test(Z.IOT_EXAMPLES[1].xml));
   const exMenu = doc.getElementById('examples-menu');
-  check('★ 菜单只显示 12 项、3 个分组；教材 35 个已隐藏但数据保留',
-    qa('#examples-menu .menu-item[data-i]').length === 12 &&
+  check('★ 菜单只显示 11 项、3 个分组；教材 35 个已隐藏但数据保留',
+    qa('#examples-menu .menu-item[data-i]').length === 11 &&
     qa('#examples-menu .menu-head').length === 3 &&
     Z.GRADE8_EXAMPLES.length === 35 &&
     exMenu.innerHTML.indexOf('八年级') < 0);

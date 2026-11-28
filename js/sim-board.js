@@ -620,12 +620,14 @@
           '<span class="mqtt-topic-del" id="mqtt-topic-del" title="删除当前主题">×</span></label>' +
           '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
           '</div>' +
-          '<div class="chip-row"><span class="chip-btn" id="mqtt-publish">发送消息</span>' +
-          '<span class="chip-btn" id="mqtt-inject">模拟服务器下发</span>' +
+          '<div class="chip-row"><span class="chip-btn" id="mqtt-publish">▶ 发送消息</span>' +
+          '<span class="chip-btn" id="mqtt-inject">↓ 模拟下发</span>' +
           '<span class="chip-btn" id="mqtt-save">保存参数</span>' +
           '<span class="chip-btn" id="mqtt-connect">连接</span>' +
           '<span class="chip-btn" id="mqtt-disconnect">断开</span>' +
-          '<span class="chip-btn" id="mqtt-clear">清空记录</span></div>';
+          '<span class="chip-btn" id="mqtt-clear">清空记录</span></div>' +
+          '<div class="mqtt-btn-tip">▶ 发送消息＝本板发布，同主题订阅者（含其它标签页）都能收到；' +
+          '↓ 模拟下发＝外部服务器推一条消息给本板。两者方向相反，不会重复。</div>';
       }
       /* 第八十轮：掌控IOT 大卡 —— 同一局域网多个设备互传数据 */
       case 'iot': {

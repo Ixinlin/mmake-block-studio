@@ -214,45 +214,43 @@ server.listen(0, async () => {
     /PIN_DIGITAL_OPTIONS/.test(defsSrc) && /PIN_ANALOG_IN_OPTIONS/.test(defsSrc) &&
     /PIN_ANALOG_OUT_OPTIONS/.test(defsSrc));
 
-  /* ========== 4. 版权反馈弹窗 ========== */
-  console.log('\n=== 4. 版权点击弹出反馈网站 ===');
+  /* ========== 4. 右下角赞赏 / 公众号弹窗（R83 取代反馈弹窗） ========== */
+  console.log('\n=== 4. 右下角赞赏与公众号弹窗 ===');
   const sr = doc.getElementById('status-right');
   check('版权文字存在', !!sr);
   check('版权含邮箱', /2477938069@qq\.com/.test(sr.textContent), sr.textContent.trim());
-  check('版权含 Make+', /Make\+/.test(sr.textContent));
-  check('版权有可点击提示（title）', /反馈/.test(sr.getAttribute('title') || ''));
-  check('版权样式为可点击（cursor:pointer）', /#status-right\{[^}]*cursor:\s*pointer/.test(cssText));
-
-  const fbMask = doc.getElementById('fb-mask');
-  check('反馈弹窗容器存在', !!fbMask);
-  check('弹窗默认隐藏', fbMask.classList.contains('hidden'));
-  check('弹窗含「去反馈」按钮', !!doc.getElementById('fb-ok'));
-  check('弹窗含「取消」按钮', !!doc.getElementById('fb-cancel'));
-  check('弹窗显示问卷地址', /txc\.qq\.com\/products\/802163/.test(fbMask.textContent));
-
-  /* 点击版权 → 弹窗出现 */
-  sr.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
-  await new Promise(r => setTimeout(r, 150));
-  check('点击版权后弹窗打开', !fbMask.classList.contains('hidden'));
-
-  /* 点「去反馈」→ 新窗口打开 */
-  doc.getElementById('fb-ok').dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
-  await new Promise(r => setTimeout(r, 150));
-  check('确认后调用 window.open', opened.length === 1, opened.length + ' 次');
-  if (opened.length) {
-    check('打开的网址正确', opened[0].url === 'https://txc.qq.com/products/802163', opened[0].url);
-    check('以新窗口方式打开（_blank）', opened[0].target === '_blank', opened[0].target);
-    check('带 noopener 安全属性', /noopener/.test(opened[0].feat || ''), opened[0].feat);
-  }
-  check('打开后弹窗自动关闭', fbMask.classList.contains('hidden'));
-
-  /* 取消按钮 */
-  sr.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  check('版权含「赞赏」与「微信公众号:i心灵空间」',
+    /赞赏/.test(sr.textContent) && /微信公众号:i心灵空间/.test(sr.textContent));
+  check('已去掉反馈链接与 Make+',
+    !/反馈|Make\+|txc\.qq\.com/.test(sr.textContent) && !doc.getElementById('fb-mask'));
+  const rewardMask = doc.getElementById('reward-mask');
+  const officialMask = doc.getElementById('official-mask');
+  check('两个弹窗容器存在且默认隐藏',
+    !!rewardMask && !!officialMask &&
+    rewardMask.classList.contains('hidden') && officialMask.classList.contains('hidden'));
+  check('赞赏弹窗含收款二维码与提示文字',
+    /wechat-pay-qrcode\.png/.test(rewardMask.innerHTML) &&
+    /所有赞赏金额将用于网页维护和开发，感谢支持！/.test(rewardMask.textContent));
+  check('公众号弹窗含二维码与引导文字',
+    /wechat-official-qrcode\.jpg/.test(officialMask.innerHTML) &&
+    /i心灵空间/.test(officialMask.textContent));
+  doc.getElementById('btn-reward').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   await new Promise(r => setTimeout(r, 120));
-  doc.getElementById('fb-cancel').dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  check('点「赞赏」弹窗出现', !rewardMask.classList.contains('hidden'));
+  doc.getElementById('reward-close').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 100));
+  check('关闭按钮生效', rewardMask.classList.contains('hidden'));
+  doc.getElementById('btn-official').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   await new Promise(r => setTimeout(r, 120));
-  check('取消后弹窗关闭且未打开新窗口',
-    fbMask.classList.contains('hidden') && opened.length === 1);
+  check('点公众号文字出现引导弹窗', !officialMask.classList.contains('hidden'));
+  doc.getElementById('official-close').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 100));
+  check('关闭后隐藏', officialMask.classList.contains('hidden'));
+  check('没有再打开外部新窗口', opened.length === 0, opened.length + ' 次');
+  check('品牌改为 Mmake图形化编程',
+    /Mmake图形化编程/.test(doc.querySelector('.brand-text strong').textContent));
+  check('左上角 logo 换成 Mmake.png',
+    /assets\/Mmake\.png/.test(doc.querySelector('.brand img').getAttribute('src') || ''));
 
   ZKB.WireLib.close();
 

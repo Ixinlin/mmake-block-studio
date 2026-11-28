@@ -106,7 +106,8 @@
          事件   #ffd23f  明黄（帽子 / 当点击运行按钮时）
          控制   #f5ad21  金黄（如果 / 否则 / 等待 / 打印 / 停止）
          循环   #e08a12  琥珀（重复 / 计数循环，稍深以示层级） */
-    event: '#ffd23f', control: '#f5ad21', logic: '#3f88e8', math: '#3fae5a',
+    /* 第八十三轮：事件 / 控制 / 循环统一为同一种金黄（与参考图一致） */
+    event: '#f5ad21', control: '#f5ad21', logic: '#3f88e8', math: '#3fae5a',
     text: '#4a5fc1', variable: '#e06a2b', procedure: '#ff6680',
     oled: '#0f9d8e', rgb: '#d63384', key: '#7c5cd6', onboard: '#1e88e5',
     sound: '#57606a', pin: '#c2632c', dht: '#12a8b8', ultra: '#3955b5',
@@ -132,7 +133,7 @@
     /* 第六十轮：画笔（对齐 Scratch 画笔扩展的绿松石色） */
     pen: '#0fbd8c',
     /* 第七十五轮：循环积木 = 深一档的琥珀黄（与金黄的控制块同色系） */
-    control_loop: '#e08a12',
+    control_loop: '#f5ad21',
     /* 第四十七轮：数学类自定义积木（zk_constrain / zk_str2num）的颜色。
        Blockly 内置的数学积木（math_number / math_arithmetic /
        math_random_int / math_constrain …）用的是主题默认的
@@ -734,12 +735,12 @@
   def('zk_is_btn', {
     message0: '按键 %1 被按下？',
     args0: [{ type: 'field_dropdown', name: 'BTN', options: ZKB.BTN_OPTIONS }],
-    output: 'Boolean', colour: C.key, tooltip: '按住时为“真”'
+    output: 'Boolean', colour: C.event, tooltip: '按住时为“真”'
   });
   def('zk_is_touch', {
     message0: '触摸 %1 被触摸？',
     args0: [{ type: 'field_dropdown', name: 'PAD', options: ZKB.TOUCH_OPTIONS }],
-    output: 'Boolean', colour: C.key
+    output: 'Boolean', colour: C.event
   });
 
   /* ============================================================

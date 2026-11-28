@@ -127,8 +127,8 @@ function section(t) { console.log('\n【' + t + '】'); }
   /* ================= D. 控制黄色系 ================= */
   section('D. 控制分类黄色系');
   check('★ 控制 / 事件 / 循环配色为黄色梯度',
-    Z.COLORS.control === '#f5ad21' && Z.COLORS.event === '#ffd23f' &&
-    Z.COLORS.control_loop === '#e08a12',
+    Z.COLORS.control === '#f5ad21' && Z.COLORS.event === '#f5ad21' &&
+    Z.COLORS.control_loop === '#f5ad21',
     [Z.COLORS.control, Z.COLORS.event, Z.COLORS.control_loop].join(' '));
   const ws = new B.Workspace();
   const colorOf = (t) => {
@@ -141,11 +141,11 @@ function section(t) { console.log('\n【' + t + '】'); }
     yellows.every(t => colorOf(t) === '#f5ad21'),
     yellows.map(t => t + '=' + colorOf(t)).join(' '));
   check('★ 内置循环改为琥珀黄',
-    amber.every(t => colorOf(t) === '#e08a12'),
+    amber.every(t => colorOf(t) === '#f5ad21'),
     amber.map(t => t + '=' + colorOf(t)).join(' '));
   check('★ 自建控制积木同为黄色系',
-    colorOf('zk_wait_sec') === '#f5ad21' && colorOf('zk_when_run') === '#ffd23f' &&
-    colorOf('controls_forever') === '#e08a12',
+    colorOf('zk_wait_sec') === '#f5ad21' && colorOf('zk_when_run') === '#f5ad21' &&
+    colorOf('controls_forever') === '#f5ad21',
     ['zk_wait_sec', 'zk_when_run', 'controls_forever'].map(t => t + '=' + colorOf(t)).join(' '));
   check('★ 控制分类标签颜色取自 C.control',
     /cat\('控制', C\.control,/.test(fs.readFileSync(path.join(ROOT, 'js', 'toolbox.js'), 'utf8')));

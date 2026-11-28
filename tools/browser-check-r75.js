@@ -168,15 +168,15 @@ function check(name, ok, detail) {
     return { theme: window.ZKB.COLORS, blocks: out };
   });
   check('★ 主题色为明黄 / 金黄 / 琥珀',
-    colors.theme.control === '#f5ad21' && colors.theme.event === '#ffd23f' &&
-    colors.theme.control_loop === '#e08a12', JSON.stringify(colors.theme));
+    colors.theme.control === '#f5ad21' && colors.theme.event === '#f5ad21' &&
+    colors.theme.control_loop === '#f5ad21', JSON.stringify(colors.theme));
   check('★ 内置「如果 / 否则 / 跳出循环」是金黄',
     ['controls_if', 'controls_ifelse', 'controls_flow_statements']
       .every(t => colors.blocks[t] === '#f5ad21'), JSON.stringify(colors.blocks));
   check('★ 循环与自建控制积木都是黄色系',
-    colors.blocks.controls_repeat_ext === '#e08a12' &&
-    colors.blocks.controls_forever === '#e08a12' &&
-    colors.blocks.zk_when_run === '#ffd23f' &&
+    colors.blocks.controls_repeat_ext === '#f5ad21' &&
+    colors.blocks.controls_forever === '#f5ad21' &&
+    colors.blocks.zk_when_run === '#f5ad21' &&
     colors.blocks.zk_wait_sec === '#f5ad21', JSON.stringify(colors.blocks));
   const row = await page.evaluate(() => {
     const r = Array.from(document.querySelectorAll('.blocklyTreeRow'))

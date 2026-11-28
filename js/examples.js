@@ -263,13 +263,9 @@
       desc: '同频道两块掌控板互相发消息，A/B 键发送、收到广播自动亮灯（拓展：无线广播）',
       devices: ['radio'], scene: 'smarthome', xml: exRadio
     },
+    /* 第八十三轮：按需求移除示例⑦「MQTT 物联灯」，收发拆成菜单里的两个独立示例 */
     {
-      name: '⑦ MQTT 物联灯',
-      desc: '连接 WiFi 与 MQTT 服务器，服务器下发消息远程开关灯；配合「掌控IOT」悬浮窗与虚拟仿真 MQTT 卡片观察订阅主题和消息收发（拓展：WiFi+MQTT）',
-      devices: ['wifi', 'mqtt'], scene: 'smarthome', xml: exMqtt
-    },
-    {
-      name: '⑧ 天气播报站',
+      name: '⑦ 天气播报站',
       desc: '查询城市天气（联网真实 / 离线按月模拟），屏幕显示并用变量监视器展示最高温（拓展：WiFi+天气）',
       devices: ['wifi', 'weather'], scene: 'campus', xml: exWeather
     }
@@ -287,12 +283,14 @@
   var IOT_TOPIC = 'DFRobot/Seifer';
 
   var exIotReceive = '<xml ' + NS + '>' +
-    '<block type="zk_iot_setup" x="40" y="40">' + IOT_CRED +
+    /* 第八十三轮：启动帽子 → 掌控IOT 平台初始化 → 连接 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_iot_setup">' + IOT_CRED +
     '<next><block type="zk_iot_connect"><next>' +
     '<block type="zk_iot_publish">' +
     '<value name="MSG"><shadow type="text"><field name="TEXT">hello</field></shadow></value>' +
     '<value name="TOPIC"><shadow type="text"><field name="TEXT">' + IOT_TOPIC +
-    '</field></shadow></value></block></next></block></next></block>' +
+    '</field></shadow></value></block></next></block></next></block></next></block>' +
     '<block type="zk_iot_received" x="40" y="330">' +
     '<field name="TOPIC">' + IOT_TOPIC + '</field>' +
     '<statement name="DO"><block type="zk_iot_print"><value name="MSG">' +
@@ -300,8 +298,10 @@
     '</xml>';
 
   var exIotSend = '<xml ' + NS + '>' +
-    '<block type="zk_iot_setup" x="40" y="40">' + IOT_CRED +
-    '<next><block type="zk_iot_connect"/></next></block>' +
+    /* 第八十三轮：启动帽子 → 掌控IOT 平台初始化 → 连接 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_iot_setup">' + IOT_CRED +
+    '<next><block type="zk_iot_connect"/></next></block></next></block>' +
     '<block type="zk_when_btn" x="40" y="320"><field name="BTN">A</field><next>' +
     '<block type="zk_iot_publish">' +
     '<value name="MSG"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
@@ -320,8 +320,10 @@
   var MQTT_TOPIC = 'classroom/light';
 
   var exMqttSend = '<xml ' + NS + '>' +
-    '<block type="zk_siot_init" x="40" y="40">' + MQTT_INIT +
-    '<next><block type="zk_mqtt_do_connect"/></next></block>' +
+    /* 第八十三轮：启动帽子 → MQTT 初始化参数 → 发起连接 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_siot_init">' + MQTT_INIT +
+    '<next><block type="zk_mqtt_do_connect"/></next></block></next></block>' +
     '<block type="zk_when_btn" x="40" y="280"><field name="BTN">A</field><next>' +
     '<block type="zk_mqtt_pub">' +
     '<value name="MSG"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
@@ -330,11 +332,13 @@
     '</xml>';
 
   var exMqttReceive = '<xml ' + NS + '>' +
-    '<block type="zk_siot_init" x="40" y="40">' + MQTT_INIT +
+    /* 第八十三轮：启动帽子 → MQTT 初始化参数 → 连接 → 订阅 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_siot_init">' + MQTT_INIT +
     '<next><block type="zk_mqtt_do_connect"><next>' +
     '<block type="zk_mqtt_sub"><mutation items="1"/>' +
     '<value name="ADD0"><shadow type="text"><field name="TEXT">' + MQTT_TOPIC +
-    '</field></shadow></value></block></next></block></next></block>' +
+    '</field></shadow></value></block></next></block></next></block></next></block>' +
     '<block type="zk_when_mqtt_topic" x="40" y="350">' +
     '<field name="TOPIC">' + MQTT_TOPIC + '</field><next>' +
     '<block type="zk_rgb_one"><field name="N">ALL</field><field name="COLOR">#3ddc84</field>' +

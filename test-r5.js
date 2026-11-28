@@ -75,7 +75,7 @@ server.listen(0, async () => {
     check('含「版权©心灵同学」', t.indexOf('版权©心灵同学') >= 0, t);
     check('含「微信公众号:i心灵空间」', t.indexOf('微信公众号:i心灵空间') >= 0, t);
     check('含「邮箱：2477938069@qq.com」', t.indexOf('邮箱：2477938069@qq.com') >= 0, t);
-    check('含「Make+」', t.indexOf('Make+') >= 0, t);
+    check('含「赞赏」', t.indexOf('赞赏') >= 0, t);
     check('已移除 Blockly 10 字样', t.indexOf('Blockly') < 0, t);
   }
   const htmlRaw = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

@@ -150,7 +150,7 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 设备矢量图与人体红外接线仍在',
     !!(Z.devMeta3D && Z.devMeta3D.knob) && Z.WireLib.ifaceOf('pir') === 'io');
   check('★ 控制黄色系仍在',
-    Z.COLORS.control === '#f5ad21' && Z.COLORS.control_loop === '#e08a12');
+    Z.COLORS.control === '#f5ad21' && Z.COLORS.control_loop === '#f5ad21');
 
   console.log('\n════════════════════════════════════════');
   console.log('  通过 ' + pass + ' 项，失败 ' + fail + ' 项');

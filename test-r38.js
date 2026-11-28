@@ -76,13 +76,14 @@ server.listen(0, async () => {
   /* ========== 1. 示例 ⑨⑩⑪⑫ 已删除 ========== */
   console.log('\n=== 1. 示例列表（⑨⑩⑪⑫ 已删除） ===');
   const names = ZKB.EXAMPLES.map(e => e.name);
-  check('示例总数为 8', ZKB.EXAMPLES.length === 8, ZKB.EXAMPLES.length + ' 个');
+  /* R83：去掉示例⑦ MQTT 物联灯，入门示例剩 7 个 */
+  check('示例总数为 7', ZKB.EXAMPLES.length === 7, ZKB.EXAMPLES.length + ' 个');
   check('没有示例 ⑨', !names.some(n => n.indexOf('⑨') >= 0), names.join(' / '));
   check('没有示例 ⑩', !names.some(n => n.indexOf('⑩') >= 0));
   check('没有示例 ⑪', !names.some(n => n.indexOf('⑪') >= 0));
   check('没有示例 ⑫', !names.some(n => n.indexOf('⑫') >= 0));
-  check('示例 ①~⑧ 齐全',
-    ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'].every(k =>
+  check('示例 ①~⑦ 齐全',
+    ['①', '②', '③', '④', '⑤', '⑥', '⑦'].every(k =>
       names.some(n => n.indexOf(k) >= 0)), names.join(' / '));
   /* 源码里对应的 XML 变量也应一并删除 */
   check('源码里已无 exLayer / exVision / exLed / exK210',

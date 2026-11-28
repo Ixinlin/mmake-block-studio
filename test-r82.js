@@ -125,8 +125,8 @@ function section(t) { console.log('\n【' + t + '】'); }
       /S\.mqttSetup/.test(sim) && /S\.mqttSub/.test(sim) && /S\.onMqtt\(/.test(sim));
   }
   const exMenu = doc.getElementById('examples-menu');
-  check('★ 菜单 12 项、3 分组，教材 35 个仍隐藏但数据保留',
-    qa('#examples-menu .menu-item[data-i]').length === 12 &&
+  check('★ 菜单 11 项、3 分组，教材 35 个仍隐藏但数据保留',
+    qa('#examples-menu .menu-item[data-i]').length === 11 &&
     qa('#examples-menu .menu-head').length === 3 &&
     Z.GRADE8_EXAMPLES.length === 35 &&
     exMenu.innerHTML.indexOf('八年级') < 0);

@@ -2318,9 +2318,14 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 .b3-scene.side-back .b3-rgb-lamp{opacity:.35;}
 
 /* ============ 意见反馈弹窗（点击右下角版权触发） ============ */
-#status-right{cursor:pointer;}
-#status-right:hover{color:#8fe3d6; text-decoration:underline; text-underline-offset:2px;}
-#status-right:active{opacity:.75;}
+/* 第八十三轮：底部只保留「赞赏 / 公众号」两个可点入口 */
+#status-right{cursor:default; display:flex; align-items:center; gap:2px; flex-wrap:wrap;}
+.status-link{
+  border:0; background:transparent; color:inherit; font:inherit; cursor:pointer;
+  padding:0 2px; text-decoration:underline; text-underline-offset:2px;
+}
+.status-link:hover{color:#8fe3d6;}
+.status-link:active{opacity:.75;}
 
 #fb-mask{
   position:fixed; inset:0; z-index:1200;
@@ -3175,6 +3180,37 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 #card-iot .mqtt-log{max-height:108px;}
 
 /* ============================================================
+ * 第八十三轮：Mmake 品牌 logo / 右下角赞赏与公众号弹窗
+ * ============================================================ */
+.brand-logo{width:34px; height:34px; object-fit:contain; flex:none;}
+#reward-mask, #official-mask{
+  position:fixed; right:18px; bottom:34px; z-index:2147483500;
+}
+.corner-pop{
+  position:relative; width:252px; background:#fff; border-radius:12px;
+  padding:18px 16px 16px; box-shadow:0 12px 40px rgba(0,0,0,.32);
+  border:1px solid #e6e9ef; text-align:center; color:#2b3644;
+}
+.corner-pop-x{
+  position:absolute; right:8px; top:6px; border:0; background:transparent;
+  color:#98a1ac; font-size:18px; line-height:1; cursor:pointer; font-family:inherit;
+}
+.corner-pop-x:hover{color:#e8281e;}
+.corner-pop-title{font-size:15px; font-weight:700; color:#e8281e; margin:0 0 12px;}
+.corner-pop-qr{
+  display:block; width:210px; height:210px; object-fit:contain;
+  margin:0 auto; border-radius:8px; border:1px solid #eef1f5;
+}
+.corner-pop-qr.small{width:180px; height:180px;}
+.corner-pop-tip{font-size:12px; color:#5b6676; line-height:1.7; margin:12px 0 0;}
+@media (max-width:900px){
+  .brand-logo{width:28px; height:28px;}
+  .corner-pop{width:210px;}
+  .corner-pop-qr{width:170px; height:170px;}
+  .corner-pop-qr.small{width:150px; height:150px;}
+}
+
+/* ============================================================
  * 第八十一轮：掌控IOT 顶部导航条 / 悬浮窗调整大小
  * ============================================================ */
 .iot-navbar{
@@ -3238,6 +3274,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
   box-shadow:0 20px 60px rgba(0,0,0,.32);
 }
 /* 第八十二轮：MQTT 卡片主题手动删除按钮 */
+.mqtt-btn-tip{font-size:10px; color:#9aa3af; line-height:1.55; margin-top:5px; padding:0 2px;}
 .mqtt-topic-del{
   flex:none; cursor:pointer; color:#e8281e; font-size:15px;
   line-height:1; padding:0 3px;

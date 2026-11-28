@@ -45,7 +45,7 @@ function section(t) { console.log('\n【' + t + '】'); }
   section('A. 八年级官方示例数据');
   check('★ 35 个官方 mxml 示例已内嵌', g8.length === 35, g8.length);
   check('★ 入口脚本已加载', /js\/examples-grade8\.js/.test(html));
-  check('★ 入门示例仍是原来的 8 个', Z.EXAMPLES.length === 8, Z.EXAMPLES.length);
+  check('★ 入门示例为 7 个（R83 去掉 MQTT 物联灯）', Z.EXAMPLES.length === 7, Z.EXAMPLES.length);
   const groups = Array.from(new Set(g8.map(x => x.group)));
   check('★ 官方示例分为 3 个主题组',
     groups.length === 3 &&
@@ -124,8 +124,9 @@ function section(t) { console.log('\n【' + t + '】'); }
     /\.menu-search\{/.test(css));
   /* R81：教材 35 个示例按需求隐藏；新增掌控IOT 接收 / 发送两个示例 */
   /* R82：再加 MQTT 物联灯发送 / 接收两个示例 */
-  check('★ 菜单共 12 项（8 入门 + 2 掌控IOT + 2 MQTT 物联灯）',
-    exMenu.querySelectorAll('.menu-item[data-i]').length === 12,
+  /* R83：去掉入门示例⑦，菜单剩 11 项 */
+  check('★ 菜单共 11 项（7 入门 + 2 掌控IOT + 2 MQTT 物联灯）',
+    exMenu.querySelectorAll('.menu-item[data-i]').length === 11,
     exMenu.querySelectorAll('.menu-item[data-i]').length);
   check('★ 菜单有 3 个分组标题', exMenu.querySelectorAll('.menu-head').length === 3,
     exMenu.querySelectorAll('.menu-head').length);
@@ -133,7 +134,7 @@ function section(t) { console.log('\n【' + t + '】'); }
     Z.GRADE8_EXAMPLES.length === 35 && exMenu.innerHTML.indexOf('八年级') < 0);
   check('★ 示例分组已暴露（便于测试）',
     Z.EXAMPLE_GROUPS && Z.EXAMPLE_GROUPS.length === 3 &&
-    Z.EXAMPLE_GROUPS.reduce((n, g) => n + g.items.length, 0) === 12);
+    Z.EXAMPLE_GROUPS.reduce((n, g) => n + g.items.length, 0) === 11);
 
   const box = doc.getElementById('example-search');
   box.value = '掌控IOT ①';

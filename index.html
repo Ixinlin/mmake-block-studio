@@ -4,21 +4,17 @@
   <meta charset="UTF-8">
   <!-- 第六十九轮：允许双指捏合缩放（不锁死 user-scalable），刘海屏安全区自适配 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=4.0, user-scalable=yes, viewport-fit=cover">
-  <title>掌控图形化编程 · 个人学习版</title>
-  <link rel="stylesheet" href="css/style.css?v=20261128k">
+  <title>Mmake图形化编程 · 个人学习版</title>
+  <link rel="stylesheet" href="css/style.css?v=20261128l">
 </head>
 <body>
   <div id="app">
     <!-- ============ 顶部工具栏 ============ -->
     <header id="topbar">
       <div class="brand">
-        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-          <rect x="2" y="5" width="28" height="22" rx="5" fill="#2b2f36"/>
-          <rect x="7" y="10" width="18" height="10" rx="1.5" fill="#0c1014"/>
-          <circle cx="10" cy="24" r="2" fill="#ff5d5d"/><circle cx="16" cy="24" r="2" fill="#3ddc84"/><circle cx="22" cy="24" r="2" fill="#4d9dff"/>
-        </svg>
+        <img src="assets/Mmake.png" alt="Mmake" class="brand-logo">
         <div class="brand-text">
-          <strong>掌控图形化编程</strong>
+          <strong>Mmake图形化编程</strong>
           <span>个人学习版 · 掌控板 / 虚拟仿真</span>
         </div>
       </div>
@@ -198,7 +194,12 @@
     <!-- ============ 底部状态栏 ============ -->
     <footer id="statusbar">
       <span id="status-left">就绪</span>
-      <span id="status-right" title="点击打开意见反馈网站">版权©心灵同学　微信公众号:i心灵空间　邮箱：2477938069@qq.com　Make+</span>
+      <span id="status-right">
+        <span>版权©心灵同学</span>　
+        <button type="button" class="status-link" id="btn-official">微信公众号:i心灵空间</button>　
+        <span>邮箱：2477938069@qq.com</span>　
+        <button type="button" class="status-link" id="btn-reward">赞赏</button>
+      </span>
     </footer>
   </div>
 
@@ -692,24 +693,21 @@
     </div>
   </div>
 
-  <!-- 意见反馈弹窗：点击右下角版权文字触发 -->
-  <div id="fb-mask" class="hidden">
-    <div class="fb-box" role="dialog" aria-modal="true" aria-labelledby="fb-title">
-      <div class="fb-ico">💬</div>
-      <h3 id="fb-title">意见反馈</h3>
-      <p class="fb-text">
-        您的意见和建议对我们非常重要。<br>
-        点击下方「去反馈」，将用<b>新窗口</b>打开问卷网站，收集您的使用体验与改进建议。
-      </p>
-      <div class="fb-url">
-        <span class="fb-url-l">问卷地址</span>
-        <span class="fb-url-v">txc.qq.com/products/802163</span>
-      </div>
-      <div class="fb-actions">
-        <button class="fb-btn ghost" id="fb-cancel">取消</button>
-        <button class="fb-btn primary" id="fb-ok">去反馈</button>
-      </div>
-      <button class="fb-x" id="fb-close" title="关闭">✕</button>
+  <!-- 第八十三轮：右下角「赞赏 / 公众号」弹窗（取代原问卷入口） -->
+  <div id="reward-mask" class="hidden">
+    <div class="corner-pop" role="dialog" aria-label="赞赏支持">
+      <button type="button" class="corner-pop-x" id="reward-close" title="关闭">×</button>
+      <div class="corner-pop-title">赞赏支持</div>
+      <img src="assets/wechat-pay-qrcode.png" alt="微信收款二维码" class="corner-pop-qr">
+      <p class="corner-pop-tip">所有赞赏金额将用于网页维护和开发，感谢支持！</p>
+    </div>
+  </div>
+  <div id="official-mask" class="hidden">
+    <div class="corner-pop" role="dialog" aria-label="关注公众号">
+      <button type="button" class="corner-pop-x" id="official-close" title="关闭">×</button>
+      <div class="corner-pop-title">关注公众号 · i心灵空间</div>
+      <img src="assets/wechat-official-qrcode.jpg" alt="公众号二维码" class="corner-pop-qr small">
+      <p class="corner-pop-tip">微信扫码关注「i心灵空间」，获取更多信息科技教学资源与工具更新。</p>
     </div>
   </div>
 
@@ -831,44 +829,44 @@
   <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hans.js"></script>
   <!-- 应用脚本（版本号用于刷新浏览器缓存） -->
-  <script src="js/blocks-defs.js?v=20261128k"></script>
-  <script src="js/device-blocks.js?v=20261128k"></script>
-  <script src="js/store.js?v=20261128k"></script>
-  <script src="js/siot-config.js?v=20261128k"></script>
-  <script src="js/project.js?v=20261128k"></script>
+  <script src="js/blocks-defs.js?v=20261128l"></script>
+  <script src="js/device-blocks.js?v=20261128l"></script>
+  <script src="js/store.js?v=20261128l"></script>
+  <script src="js/siot-config.js?v=20261128l"></script>
+  <script src="js/project.js?v=20261128l"></script>
   <!-- 第四十五轮：py 源码 → 积木 的逆向转换器（打开六年级 .py 示例能还原成真积木） -->
-  <script src="js/py2blocks.js?v=20261128k"></script>
-  <script src="js/xfyun.js?v=20261128k"></script>
-  <script src="js/ai-config.js?v=20261128k"></script>
-  <script src="js/toolbox.js?v=20261128k"></script>
-  <script src="js/gen-python.js?v=20261128k"></script>
-  <script src="js/gen-sim.js?v=20261128k"></script>
-  <script src="js/devices.js?v=20261128k"></script>
+  <script src="js/py2blocks.js?v=20261128l"></script>
+  <script src="js/xfyun.js?v=20261128l"></script>
+  <script src="js/ai-config.js?v=20261128l"></script>
+  <script src="js/toolbox.js?v=20261128l"></script>
+  <script src="js/gen-python.js?v=20261128l"></script>
+  <script src="js/gen-sim.js?v=20261128l"></script>
+  <script src="js/devices.js?v=20261128l"></script>
   <!-- 第五十轮：拓展库的详细文字介绍 + 分镜动画「视频介绍」
        要放在 devices.js 之后（依赖 ZKB.deviceMeta / ZKB.deviceIcon） -->
-  <script src="js/device-intro.js?v=20261128k"></script>
-  <script src="js/sim-board.js?v=20261128k"></script>
-  <script src="js/mqtt-bus.js?v=20261128k"></script>
-  <script src="js/sim-engine.js?v=20261128k"></script>
-  <script src="js/vision.js?v=20261128k"></script>
-  <script src="js/vision-ai.js?v=20261128k"></script>
-  <script src="js/ml5.js?v=20261128k"></script>
-  <script src="js/speech.js?v=20261128k"></script>
-  <script src="js/oled-image.js?v=20261128k"></script>
-  <script src="js/stage-scene.js?v=20261128k"></script>
-  <script src="js/stage.js?v=20261128k"></script>
-  <script src="js/qrcode.js?v=20261128k"></script>
-  <script src="js/matlib.js?v=20261128k"></script>
-  <script src="js/music-lib.js?v=20261128k"></script>
-  <script src="js/board3d.js?v=20261128k"></script>
-  <script src="js/wirelib.js?v=20261128k"></script>
-  <script src="js/serial-link.js?v=20261128k"></script>
-  <script src="js/examples.js?v=20261128k"></script>
+  <script src="js/device-intro.js?v=20261128l"></script>
+  <script src="js/sim-board.js?v=20261128l"></script>
+  <script src="js/mqtt-bus.js?v=20261128l"></script>
+  <script src="js/sim-engine.js?v=20261128l"></script>
+  <script src="js/vision.js?v=20261128l"></script>
+  <script src="js/vision-ai.js?v=20261128l"></script>
+  <script src="js/ml5.js?v=20261128l"></script>
+  <script src="js/speech.js?v=20261128l"></script>
+  <script src="js/oled-image.js?v=20261128l"></script>
+  <script src="js/stage-scene.js?v=20261128l"></script>
+  <script src="js/stage.js?v=20261128l"></script>
+  <script src="js/qrcode.js?v=20261128l"></script>
+  <script src="js/matlib.js?v=20261128l"></script>
+  <script src="js/music-lib.js?v=20261128l"></script>
+  <script src="js/board3d.js?v=20261128l"></script>
+  <script src="js/wirelib.js?v=20261128l"></script>
+  <script src="js/serial-link.js?v=20261128l"></script>
+  <script src="js/examples.js?v=20261128l"></script>
   <!-- 第七十七轮：八年级官方 mxml 示例（左上角「示例」菜单，按主题分组） -->
-  <script src="js/examples-grade8.js?v=20261128k"></script>
+  <script src="js/examples-grade8.js?v=20261128l"></script>
   <!-- 第四十九轮：信息科技教材（湘科版）示例程序 -->
-  <script src="js/textbook-examples.js?v=20261128k"></script>
-  <script src="js/app.js?v=20261128k"></script>
+  <script src="js/textbook-examples.js?v=20261128l"></script>
+  <script src="js/app.js?v=20261128l"></script>
 
   <!-- ============ AI 设置弹窗（科大讯飞凭据） ============ -->
   <div id="ai-cfg-mask" class="cfg-mask hidden">

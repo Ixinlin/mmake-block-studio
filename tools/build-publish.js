@@ -46,6 +46,8 @@ fs.mkdirSync(OUT, { recursive: true });
 /* ---------- 1. 入口与静态资源 ---------- */
 copyFile('index.html');
 copyDir('css');
+/* 第八十三轮：Mmake logo 与赞赏 / 公众号二维码 */
+copyDir('assets');
 copyDir('js', f => f.endsWith('.js'));
 
 /* ---------- 2. Blockly 运行时（只拷用到的 5 个脚本 + 消息 + 媒体） ---------- */

@@ -1793,37 +1793,32 @@
   }
 
   /* ============================================================
-   * 意见反馈：点击右下角版权文字 → 确认弹窗 → 新窗口打开问卷网站
+   * 第八十三轮：右下角「赞赏 / 微信公众号」弹窗
+   * 点击「赞赏」显示微信收款码；点击「微信公众号:i心灵空间」显示关注二维码。
    * ============================================================ */
-  var FEEDBACK_URL = 'https://txc.qq.com/products/802163';
-
-  function bindFeedback() {
-    var trigger = $('status-right');
-    var mask = $('fb-mask');
-    if (!trigger || !mask) return;
-
-    function open() { mask.classList.remove('hidden'); }
-    function close() { mask.classList.add('hidden'); }
-
-    trigger.addEventListener('click', open);
-    $('fb-cancel').addEventListener('click', close);
-    $('fb-close').addEventListener('click', close);
-    /* 点击遮罩空白处关闭 */
-    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
-    /* ESC 关闭 */
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !mask.classList.contains('hidden')) close();
-    });
-
-    $('fb-ok').addEventListener('click', function () {
-      /* 新窗口打开，不阻塞当前页面；noopener 提升安全性 */
-      var w = window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer');
-      if (!w) {
-        /* 弹窗被拦截时给出可手动复制的提示 */
-        ZKB.toast('浏览器拦截了新窗口，请手动打开：' + FEEDBACK_URL);
+  function bindRewardOfficial() {
+    function bind(triggerId, maskId, closeId) {
+      var trigger = $(triggerId), mask = $(maskId), closeBtn = $(closeId);
+      if (!trigger || !mask) return;
+      function open() {
+        var otherId = maskId === 'reward-mask' ? 'official-mask' : 'reward-mask';
+        var other = $(otherId);
+        if (other) other.classList.add('hidden');
+        mask.classList.remove('hidden');
       }
-      close();
-    });
+      function close() { mask.classList.add('hidden'); }
+      trigger.addEventListener('click', function (e) {
+        if (e.stopPropagation) e.stopPropagation();
+        open();
+      });
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !mask.classList.contains('hidden')) close();
+      });
+    }
+    bind('btn-reward', 'reward-mask', 'reward-close');
+    bind('btn-official', 'official-mask', 'official-close');
   }
 
   /* ============================================================
@@ -2025,7 +2020,7 @@
 
     /* 第六十九轮：手机端自适应、界面缩放与面板显隐 */
     initMobileLayout();
-    bindFeedback();
+    bindRewardOfficial();
     bindStageUI();
     if (ZKB.MatLib) ZKB.MatLib.init();
     bindAutosave();
