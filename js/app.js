@@ -1253,7 +1253,11 @@
     zk_k210_face_x: 'camera', zk_k210_face_y: 'camera',
     zk_k210_kpu_load: 'camera',
     zk_k210_obj_count: 'camera', zk_k210_obj_detect: 'camera',
-    zk_k210_obj_label: 'camera', zk_k210_obj_value: 'camera'
+    zk_k210_obj_label: 'camera', zk_k210_obj_value: 'camera',
+    /* 第八十一轮：掌控IOT 平台积木 → 虚拟仿真「掌控IOT」大卡 */
+    zk_iot_setup: 'iot', zk_iot_connect: 'iot', zk_iot_connected: 'iot',
+    zk_iot_publish: 'iot', zk_iot_received: 'iot', zk_iot_message: 'iot',
+    zk_iot_print: 'iot', zk_iot_disconnect: 'iot', zk_iot_last_will: 'iot'
   };
 
   /* 扫描工作区，推断需要补哪些拓展设备 */
@@ -2139,14 +2143,16 @@
       name: '入门示例',
       items: ZKB.EXAMPLES.map(function (ex, i) { return { ex: ex, idx: i }; })
     }];
+    /* 第八十一轮：新增掌控板 IOT 的接收 / 发送两个示例；
+       教材 35 个官方示例按需求隐藏（数据仍保留，导入工程照常可用）。 */
+    var iotEx = ZKB.IOT_EXAMPLES || [];
+    if (iotEx.length) {
+      exGroups.push({
+        name: '掌控IOT 示例',
+        items: iotEx.map(function (ex, i) { return { ex: ex, idx: 2000 + i }; })
+      });
+    }
     var g8 = ZKB.GRADE8_EXAMPLES || [];
-    var byGroup = {};
-    g8.forEach(function (ex, i) {
-      var gname = ex.group || '八年级教材示例';
-      if (!byGroup[gname]) byGroup[gname] = { name: gname, items: [] };
-      byGroup[gname].items.push({ ex: ex, idx: 1000 + i });
-    });
-    Object.keys(byGroup).forEach(function (k) { exGroups.push(byGroup[k]); });
     ZKB.EXAMPLE_GROUPS = exGroups;
     var escHtml = function (x) {
       return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -2161,7 +2167,8 @@
               '" title="' + escHtml(it.ex.desc || '') + '">' + escHtml(it.ex.name) + '</button>';
           }).join('');
       }).join('') + '<div class="menu-sep"></div>' +
-      '<div class="menu-item" style="color:#6b7280;cursor:default">官方示例会自动补设备、接线与舞台情景</div>';
+      '<div class="menu-item" style="color:#6b7280;cursor:default">' +
+      '掌控IOT 示例可分别载入两个标签页，实测一发一收</div>';
     $('btn-examples').addEventListener('click', function (e) {
       e.stopPropagation();
       var open = exMenu.classList.contains('open');
@@ -2180,7 +2187,8 @@
       var idx = item ? parseInt(item.getAttribute('data-i'), 10) : NaN;
       closeAllMenus();
       if (isNaN(idx)) return; // 底部提示项
-      var ex = idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx];
+      var ex = idx >= 2000 ? iotEx[idx - 2000] :
+        (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]);
       if (ex) loadExample(ex);
     });
     exMenu.addEventListener('input', function (e) {
@@ -2188,7 +2196,8 @@
       var q = (e.target.value || '').trim().toLowerCase();
       exMenu.querySelectorAll('.menu-item[data-i]').forEach(function (btn) {
         var idx = parseInt(btn.getAttribute('data-i'), 10);
-        var ex = idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx];
+        var ex = idx >= 2000 ? iotEx[idx - 2000] :
+          (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]);
         var txt = ((ex && ex.name) + ' ' + ((ex && ex.desc) || '') + ' ' +
           ((ex && ex.file) || '')).toLowerCase();
         btn.classList.toggle('filter-out', !!q && txt.indexOf(q) < 0);

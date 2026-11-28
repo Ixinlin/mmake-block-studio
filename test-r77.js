@@ -122,26 +122,29 @@ function section(t) { console.log('\n【' + t + '】'); }
   const exMenu = doc.getElementById('examples-menu');
   check('★ 菜单有搜索框', !!doc.getElementById('example-search') &&
     /\.menu-search\{/.test(css));
-  check('★ 菜单共 43 项（8 入门 + 35 官方）',
-    exMenu.querySelectorAll('.menu-item[data-i]').length === 43,
+  /* R81：教材 35 个示例按需求隐藏；新增掌控IOT 接收 / 发送两个示例 */
+  check('★ 菜单共 10 项（8 入门 + 2 掌控IOT）',
+    exMenu.querySelectorAll('.menu-item[data-i]').length === 10,
     exMenu.querySelectorAll('.menu-item[data-i]').length);
-  check('★ 菜单有 4 个分组标题', exMenu.querySelectorAll('.menu-head').length === 4,
+  check('★ 菜单有 2 个分组标题', exMenu.querySelectorAll('.menu-head').length === 2,
     exMenu.querySelectorAll('.menu-head').length);
+  check('★ 教材 35 个示例已隐藏但数据保留',
+    Z.GRADE8_EXAMPLES.length === 35 && exMenu.innerHTML.indexOf('八年级') < 0);
   check('★ 示例分组已暴露（便于测试）',
-    Z.EXAMPLE_GROUPS && Z.EXAMPLE_GROUPS.length === 4 &&
-    Z.EXAMPLE_GROUPS.reduce((n, g) => n + g.items.length, 0) === 43);
+    Z.EXAMPLE_GROUPS && Z.EXAMPLE_GROUPS.length === 2 &&
+    Z.EXAMPLE_GROUPS.reduce((n, g) => n + g.items.length, 0) === 10);
 
   const box = doc.getElementById('example-search');
-  box.value = '滑坡';
+  box.value = '掌控IOT ①';
   box.dispatchEvent(new win.Event('input', { bubbles: true }));
   const vis = Array.from(exMenu.querySelectorAll('.menu-item[data-i]'))
     .filter(x => !x.classList.contains('filter-out')).map(x => x.textContent);
-  check('★ 搜索「滑坡」只剩两个官方示例',
-    vis.length === 2 && vis.every(n => /山体滑坡/.test(n)), JSON.stringify(vis));
+  check('★ 搜索「掌控IOT ①」只剩接收示例',
+    vis.length === 1 && /掌控IOT/.test(vis[0]), JSON.stringify(vis));
   const headsVis = Array.from(exMenu.querySelectorAll('.menu-head'))
     .filter(x => !x.classList.contains('filter-out')).map(x => x.textContent);
   check('★ 搜索时只显示有结果的分组', headsVis.length === 1 &&
-    /物联网与远程通信/.test(headsVis[0]), JSON.stringify(headsVis));
+    /掌控IOT/.test(headsVis[0]), JSON.stringify(headsVis));
   box.value = '';
   box.dispatchEvent(new win.Event('input', { bubbles: true }));
   check('★ 清空搜索后全部恢复',
@@ -157,19 +160,16 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 点 data-i=0 仍载入入门示例①',
     B.getMainWorkspace().getAllBlocks(false).length > 0,
     B.getMainWorkspace().getAllBlocks(false).length);
-  /* 点击官方示例 */
-  clickItem(1001);
+  /* 点击掌控IOT 接收示例 */
+  clickItem(2000);
   await new Promise(r => setTimeout(r, 400));
   const wsNow = B.getMainWorkspace();
   const types = wsNow.getAllBlocks(false).map(b => b.type);
-  check('★ 点官方示例载入 38 块积木', types.length === 38, types.length);
-  check('★ 官方示例积木已映射成本项目类型',
-    types.indexOf('zk_when_start') >= 0 && types.indexOf('zk_wifi_connect') >= 0 &&
-    types.filter(t => t.indexOf('hunan_') === 0).length === 0);
-  /* jsdom 没有真实 canvas，舞台同步会中断 setDevices；这里只验证
-     「按积木能推断出需要哪些设备」，真浏览器的设备补齐在 browser-check 里验 */
-  check('★ 官方示例能推断出所需拓展设备',
-    ['mqtt', 'wifi', 'magnetic'].every(d => Z.inferDevices().indexOf(d) >= 0),
+  check('★ 点掌控IOT 示例载入接收程序',
+    types.indexOf('zk_iot_setup') >= 0 && types.indexOf('zk_iot_connect') >= 0 &&
+    types.indexOf('zk_iot_received') >= 0 && types.indexOf('zk_iot_message') >= 0,
+    JSON.stringify(types));
+  check('★ 示例能推断出所需拓展设备 iot', Z.inferDevices().indexOf('iot') >= 0,
     JSON.stringify(Z.inferDevices()));
 
   /* ================= E. 回归 ================= */

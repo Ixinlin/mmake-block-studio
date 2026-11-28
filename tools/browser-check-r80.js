@@ -111,6 +111,13 @@ function check(name, ok, detail) {
   await page.click('#iot-view-projects .iot-proj-card[data-proj="智慧教室"] [data-act="topics"]');
   await page.waitForTimeout(160);
   await page.click('#iot-view-topics [data-act="add-topic"]');
+  await page.waitForTimeout(120);
+  check('★ 添加主题弹窗提示填写主题备注', await page.evaluate(() =>
+    !document.getElementById('siot-note-mask').classList.contains('hidden') &&
+    document.getElementById('siot-note-title').textContent.trim() === '添加主题' &&
+    /请填写主题备注/.test(document.getElementById('siot-note-input').placeholder)));
+  await page.fill('#siot-note-input', '灯光');
+  await page.click('#siot-note-ok');
   await page.waitForTimeout(160);
   const topicInfo = await page.evaluate(() => {
     const p = window.ZKB.SIoTConfig.get().projects.filter(x => x.id === '智慧教室')[0];

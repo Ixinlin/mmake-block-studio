@@ -18,6 +18,7 @@
   var ZKB = global.ZKB || (global.ZKB = {});
   var KEY = 'zkb_siot_v1';
   var POS_KEY = 'zkb_iot_pos_v1';
+  var SIZE_KEY = 'zkb_iot_size_v1';
 
   /* 参考掌控IOT 网页：主题 / client_id / 账号都是 10 位混合串 */
   var ID_CHARS = '0123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -60,6 +61,10 @@
           clientId: String((d && d.clientId) || randId(10)),
           user: String((d && d.user) || randId(10)),
           password: String((d && d.password) || randId(10)),
+          /* 第八十一轮：设备编辑里的特定消息 / 预定义消息 / 下发主题 */
+          specificMsg: String((d && d.specificMsg) || ''),
+          presetMsg: String((d && d.presetMsg) || ''),
+          topics: (Array.isArray(d && d.topics) ? d.topics : []).slice(0, 20).map(String),
           msgs: (Array.isArray(d && d.msgs) ? d.msgs : []).slice(-200)
         });
       });
@@ -69,6 +74,8 @@
         if (!tid) return;
         tps.push({
           id: tid, note: String((t && t.note) || ''),
+          /* 第八十一轮：数值才画图表；文本只显示数据表 */
+          dataType: (t && t.dataType) === 'text' ? 'text' : 'number',
           msgs: (Array.isArray(t && t.msgs) ? t.msgs : []).slice(-500)
         });
       });
@@ -926,6 +933,11 @@
     if (cr) cr.textContent = CRUMB[iot.view] || '项目管理';
     var pin = el('iot-pin');
     if (pin) pin.classList.toggle('on', iot.pinned);
+    /* 第八十一轮：顶部导航条跟随当前视图高亮 */
+    $$('.iot-nav-item').forEach(function (b) {
+      var n = b.getAttribute('data-iot-nav');
+      b.classList.toggle('active', n === iot.view || (n === 'topics' && iot.view === 'detail'));
+    });
   }
 
   function showView(name, proj, topic) {
@@ -1075,12 +1087,37 @@
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + grid + bars + '</svg>';
   }
 
+  /* 第八十一轮：数值/文本两种数据类型；文本只显示数据表 */
+  function chartBlock(kind, label, svg, id) {
+    return '<div class="iot-chart ' + kind + '" id="' + id + '" data-chart="' + kind + '">' +
+      '<span class="iot-chart-label">' + label + '</span>' +
+      '<div class="iot-chart-menu-wrap" data-act="chart-menu"><span class="iot-chart-menu">☰</span>' +
+      '<div class="iot-chart-dropdown hidden">' +
+      '<button type="button" data-act="chart-full">全屏</button>' +
+      '<button type="button" data-act="chart-print">打印图表</button>' +
+      '<button type="button" data-act="chart-png">下载 PNG 图片</button>' +
+      '<button type="button" data-act="chart-jpeg">下载 JPEG 图片</button>' +
+      '<button type="button" data-act="chart-pdf">下载 PDF 文档</button>' +
+      '<button type="button" data-act="chart-svg">下载 SVG 矢量图</button>' +
+      '</div></div>' + svg + '</div>';
+  }
   function renderIotDetail() {
     var box = el('iot-view-detail');
     if (!box) return;
     var cfg = get(), p = findProj(cfg, iot.proj), t = findTopic(p, iot.topic);
     if (!p || !t) { showView('topics', iot.proj); return; }
-    var msgs = (t.msgs || []).slice(-40);
+    var isText = t.dataType === 'text';
+    var all = (t.msgs || []).slice();
+    var devs = [];
+    all.forEach(function (m) {
+      var d = m.dev || '本地仿真';
+      if (devs.indexOf(d) < 0) devs.push(d);
+    });
+    var df = iot.devFilter || 'all';
+    if (df !== 'all' && devs.indexOf(df) < 0) df = iot.devFilter = 'all';
+    var msgs = (df === 'all' ? all : all.filter(function (m) {
+      return (m.dev || '本地仿真') === df;
+    })).slice(-40);
     var rows = msgs.slice().reverse().map(function (m) {
       return '<tr><td>' + esc(m.dev || '本地仿真') + '</td><td>' + fmtTime(m.t) +
         '</td><td>' + esc(m.m) + '</td></tr>';
@@ -1099,19 +1136,86 @@
       '<label class="iot-auto">自动更新：<span class="iot-switch ' + (iot.auto ? 'on' : '') +
       '" data-act="auto"></span></label>' +
       '<span class="iot-hsp"></span>' +
-      '<button type="button" class="iot-link primary" data-act="query">查询</button>' +
+      '<label class="iot-auto">数据类型 <select id="iot-data-type">' +
+      '<option value="number"' + (isText ? '' : ' selected') + '>数值</option>' +
+      '<option value="text"' + (isText ? ' selected' : '') + '>文本</option></select></label>' +
+      '<label class="iot-auto">选择设备 <select id="iot-dev-filter">' +
+      '<option value="all"' + (df === 'all' ? ' selected' : '') + '>全部</option>' +
+      devs.map(function (d) {
+        return '<option value="' + esc(d) + '"' + (df === d ? ' selected' : '') + '>' + esc(d) + '</option>';
+      }).join('') + '</select></label>' +
+      '<button type="button" class="iot-send-btn" data-act="refresh">刷 新</button>' +
       '<button type="button" class="iot-link" data-act="download">下载数据</button>' +
       '<button type="button" class="iot-link" data-act="back-topics">‹ 返回主题管理</button></div>' +
-      '<div class="iot-charts">' +
-      '<div class="iot-chart line" id="iot-line-chart"><span class="iot-chart-label">折线图</span>' +
-      '<span class="iot-chart-menu">☰</span>' + lineChartSVG(msgs) + '</div>' +
-      '<div class="iot-chart bar" id="iot-bar-chart"><span class="iot-chart-label">柱状图</span>' +
-      '<span class="iot-chart-menu">☰</span>' + barChartSVG(msgs) + '</div></div>' +
+      (isText ? '' : '<div class="iot-charts">' +
+        chartBlock('line', '折线图', lineChartSVG(msgs), 'iot-line-chart') +
+        chartBlock('bar', '柱状图', barChartSVG(msgs), 'iot-bar-chart') + '</div>') +
       '<div class="iot-data-title">消息数据</div>' +
       '<div class="iot-data-table"><table><thead><tr><th>设备ID</th><th>日期</th><th>数据</th>' +
       '</tr></thead><tbody>' +
       (rows || '<tr><td colspan="3" class="iot-empty">暂无数据，发一条消息试试</td></tr>') +
       '</tbody></table></div>';
+  }
+
+  /* 图表右上角菜单：全屏 / 打印 / 下载 PNG·JPEG·PDF·SVG */
+  function triggerDownload(href, name) {
+    try {
+      var a = document.createElement('a');
+      a.href = href; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { }
+  }
+  function downloadText(text, name, mime) {
+    try {
+      var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+      triggerDownload(URL.createObjectURL(blob), name);
+    } catch (e) { iotToast('当前浏览器不支持下载'); }
+  }
+  function chartAction(act, node) {
+    var box = node.closest ? node.closest('.iot-chart') : null;
+    if (!box) return;
+    var svg = box.querySelector('svg');
+    if (act === 'chart-full') {
+      box.classList.toggle('iot-fullscreen');
+      iotToast(box.classList.contains('iot-fullscreen') ? '已全屏显示，再次点击可退出' : '已退出全屏');
+      return;
+    }
+    var dd = box.querySelector('.iot-chart-dropdown');
+    if (dd) dd.classList.add('hidden');
+    if (act === 'chart-print' || act === 'chart-pdf') {
+      if (act === 'chart-pdf') iotToast('在打印对话框里选择「另存为 PDF」即可');
+      try { if (global.print) global.print(); } catch (e) { }
+      return;
+    }
+    if (!svg) return;
+    var svgText = '';
+    try { svgText = new global.XMLSerializer().serializeToString(svg); } catch (e) {
+      iotToast('当前环境不支持图表导出'); return;
+    }
+    if (act === 'chart-svg') {
+      downloadText(svgText, iot.topic + '_' + (box.getAttribute('data-chart') || 'chart') + '.svg',
+        'image/svg+xml;charset=utf-8');
+      iotToast('SVG 矢量图已保存');
+      return;
+    }
+    if (act === 'chart-png' || act === 'chart-jpeg') {
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = 960; canvas.height = 580;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) { iotToast('当前环境不支持图片导出，请用 SVG 矢量图'); return; }
+        var img = new global.Image();
+        img.onload = function () {
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          triggerDownload(canvas.toDataURL(act === 'chart-png' ? 'image/png' : 'image/jpeg', 0.92),
+            iot.topic + '_' + (box.getAttribute('data-chart') || 'chart') +
+            (act === 'chart-png' ? '.png' : '.jpg'));
+          iotToast('图片已保存');
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+      } catch (e) { iotToast('当前环境不支持图片导出，请用 SVG 矢量图'); }
+    }
   }
 
   /* ---------------- ④ 设备管理 ---------------- */
@@ -1131,7 +1235,9 @@
         'password: <code>' + esc(d.password) + '</code>' +
         '<button type="button" class="iot-copy" data-act="copy" data-val="' + esc(d.password) + '">⧉</button></td>' +
         '<td><span class="iot-online' + (d.online ? ' on' : '') + '"></span></td>' +
-        '<td class="iot-rule">特定消息：未设置<br>预定义消息：未设置<br>下发主题数：0个</td>' +
+        '<td class="iot-rule">特定消息：' + (esc(d.specificMsg) || '未设置') + '<br>' +
+        '预定义消息：' + (esc(d.presetMsg) || '未设置') + '<br>' +
+        '下发主题数：' + ((d.topics || []).length) + '个</td>' +
         '<td><button type="button" class="iot-link" data-act="edit-dev" title="编辑设备">✎</button> ' +
         '<button type="button" class="iot-link danger" data-act="del-dev">删 除</button></td></tr>';
     }).join('');
@@ -1157,14 +1263,20 @@
     renderIotProjects();
     iotToast('已添加项目「' + name + '」');
   }
-  function addIotTopic(proj) {
+  function addIotTopic(proj, note) {
     var id = newTopicId();
     saveCfg(function (c) {
+      /* 同一项目下新增主题，项目名称始终不变 */
       var p = findProj(c, proj);
-      if (p) { p.topics = p.topics || []; p.topics.push({ id: id, note: '', msgs: [] }); }
+      if (p) {
+        p.topics = p.topics || [];
+        p.topics.push({ id: id, note: String(note || '').trim(), dataType: 'number', msgs: [] });
+      }
     });
+    iot.proj = proj;
     renderIotTopics();
     iotToast('已自动生成主题「' + id + '」');
+    return id;
   }
   function addIotDevice(proj, name) {
     name = String(name || '').trim();
@@ -1211,6 +1323,54 @@
     });
     renderIotDevices();
     iotToast('已删除设备「' + name + '」');
+  }
+  /* 第八十一轮：设备管理「编辑」弹窗 —— 特定消息 / 预定义消息 / 下发主题 */
+  var devEditCtx = null;
+  function openDevEdit(proj, name) {
+    var p = findProj(get(), proj), d = findDev(p, name);
+    if (!d) return;
+    devEditCtx = { proj: proj, name: name };
+    var tip = el('iot-dev-edit-tip');
+    if (tip) tip.textContent = '项目：' + proj + '　设备：' + name;
+    var s = el('iot-dev-specific'), pre = el('iot-dev-preset');
+    if (s) s.value = d.specificMsg || '';
+    if (pre) pre.value = d.presetMsg || '';
+    var box = el('iot-dev-topics');
+    if (box) {
+      box.innerHTML = (p.topics || []).map(function (t) {
+        var on = (d.topics || []).indexOf(t.id) >= 0;
+        var label = t.note || t.id;   /* 备注即课堂上给主题起的名字，如「灯光」 */
+        return '<button type="button" class="iot-topic-pick-btn' + (on ? ' on' : '') +
+          '" data-topic="' + esc(t.id) + '" title="' + esc(t.id) + '">' + esc(label) + '</button>';
+      }).join('') || '<span class="iot-empty">该项目还没有主题，请先添加主题</span>';
+    }
+    var mask = el('iot-dev-edit-mask');
+    if (mask) mask.classList.remove('hidden');
+  }
+  function closeDevEdit() {
+    var m = el('iot-dev-edit-mask');
+    if (m) m.classList.add('hidden');
+    devEditCtx = null;
+  }
+  function saveDevEdit() {
+    if (!devEditCtx) return;
+    var ctx = devEditCtx;
+    var s = (el('iot-dev-specific') || {}).value || '';
+    var pre = (el('iot-dev-preset') || {}).value || '';
+    var picks = $$('#iot-dev-topics .iot-topic-pick-btn.on').map(function (b) {
+      return b.getAttribute('data-topic');
+    });
+    saveCfg(function (c) {
+      var d = findDev(findProj(c, ctx.proj), ctx.name);
+      if (d) {
+        d.specificMsg = String(s).trim();
+        d.presetMsg = String(pre).trim();
+        d.topics = picks;
+      }
+    });
+    closeDevEdit();
+    renderIotDevices();
+    iotToast('设备设置已保存');
   }
   function renameIotDevice(proj, name, newName) {
     newName = String(newName || '').trim();
@@ -1326,6 +1486,54 @@
       mask.style.right = 'auto';
       mask.style.bottom = 'auto';
     }
+    /* 第八十一轮：窗口大小也可记忆 */
+    var size = iot.size || loadSize();
+    if (size && size.w > 300 && size.h > 200) {
+      dlg.style.width = Math.min(size.w, global.innerWidth - 24) + 'px';
+      dlg.style.height = Math.min(size.h, global.innerHeight - 24) + 'px';
+    }
+  }
+  function loadSize() {
+    try { return JSON.parse(global.localStorage.getItem(SIZE_KEY) || 'null'); } catch (e) { return null; }
+  }
+  /* 第八十一轮：拖拽右下角调整悬浮窗大小 */
+  function initResize() {
+    var dlg = el('siot-dialog'), handle = el('iot-resize');
+    if (!dlg || !handle) return;
+    var st = null;
+    function begin(cx, cy) {
+      var r = dlg.getBoundingClientRect ? dlg.getBoundingClientRect() : { width: 920, height: 660 };
+      st = { sx: cx, sy: cy, w: r.width || 920, h: r.height || 660 };
+    }
+    function move(cx, cy) {
+      if (!st) return;
+      var w = Math.max(520, Math.min(global.innerWidth - 24, st.w + cx - st.sx));
+      var h = Math.max(360, Math.min(global.innerHeight - 24, st.h + cy - st.sy));
+      dlg.style.width = Math.round(w) + 'px';
+      dlg.style.height = Math.round(h) + 'px';
+      iot.size = { w: w, h: h };
+    }
+    function end() {
+      if (!st) return;
+      st = null;
+      try { global.localStorage.setItem(SIZE_KEY, JSON.stringify(iot.size)); } catch (e) { }
+    }
+    handle.addEventListener('mousedown', function (e) {
+      begin(e.clientX || 0, e.clientY || 0);
+      if (e.stopPropagation) e.stopPropagation();
+      if (e.preventDefault) e.preventDefault();
+    });
+    document.addEventListener('mousemove', function (e) { move(e.clientX || 0, e.clientY || 0); });
+    document.addEventListener('mouseup', end);
+    handle.addEventListener('touchstart', function (e) {
+      var t0 = e.touches && e.touches[0];
+      if (t0) begin(t0.clientX, t0.clientY);
+    }, { passive: true });
+    handle.addEventListener('touchmove', function (e) {
+      var t0 = e.touches && e.touches[0];
+      if (t0) move(t0.clientX, t0.clientY);
+    }, { passive: true });
+    handle.addEventListener('touchend', end);
   }
   function initDrag() {
     var head = el('iot-head'), mask = el('siot-mask');
@@ -1375,6 +1583,18 @@
     var node = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!node) return;
     var act = node.getAttribute('data-act');
+    /* 图表菜单的六个操作独立处理 */
+    if (act && act.indexOf('chart-') === 0) {
+      if (act === 'chart-menu') {
+        var dd0 = node.querySelector('.iot-chart-dropdown');
+        var opening = dd0 && dd0.classList.contains('hidden');
+        $$('.iot-chart-dropdown').forEach(function (d) { d.classList.add('hidden'); });
+        if (dd0 && opening) dd0.classList.remove('hidden');
+        return;
+      }
+      chartAction(act, node);
+      return;
+    }
     var card = node.closest ? node.closest('[data-proj]') : null;
     var row = node.closest ? node.closest('tr[data-topic], tr[data-dev]') : null;
     var proj = card ? card.getAttribute('data-proj') : iot.proj;
@@ -1415,7 +1635,13 @@
       askConfirm('删除主题', '确定删除主题(<span style="color:#e8281e">' + esc(tid) +
         '</span>)吗？<br>操作后不可恢复！', function () { deleteIotTopic(proj, tid); });
     } else if (act === 'add-topic') {
-      addIotTopic(proj);
+      /* 第八十一轮：点「＋添加主题」先弹窗填写主题备注 */
+      openIotModal({
+        mode: 'input', title: '添加主题',
+        tip: '给主题写一句备注，方便区分不同课堂 / 场景（可留空）。',
+        placeholder: '请填写主题备注！',
+        onOk: function (v) { addIotTopic(proj, v); }
+      });
     } else if (act === 'send-topic') {
       var inp = el('iot-detail-msg');
       if (inp && sendIotTopic(iot.topic, inp.value)) inp.value = '';
@@ -1423,7 +1649,7 @@
       iot.auto = !iot.auto;
       node.classList.toggle('on', iot.auto);
       if (iot.auto) startIotAuto(); else stopIotAuto();
-    } else if (act === 'query') {
+    } else if (act === 'query' || act === 'refresh') {
       renderIotDetail(); iotToast('已刷新数据');
     } else if (act === 'download') {
       downloadTopicData();
@@ -1438,14 +1664,25 @@
         '</span>)吗？<br>操作后不可恢复！', function () { deleteIotDeviceByName(iot.proj, devName); });
     } else if (act === 'edit-dev') {
       if (!devName) return;
-      openIotModal({ mode: 'input', title: '编辑设备', tip: '修改设备名称，凭据保持不变。',
-        placeholder: '请输入设备名称！', value: devName,
-        onOk: function (v) { renameIotDevice(iot.proj, devName, v); } });
+      openDevEdit(iot.proj, devName);
     }
   }
 
   function initIotUI() {
     initDrag();
+    initResize();
+    /* 第八十一轮：顶部导航条一键跳转 */
+    var nav = el('iot-navbar');
+    if (nav) nav.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-iot-nav]') : null;
+      if (!b) return;
+      var v = b.getAttribute('data-iot-nav');
+      if ((v === 'topics' || v === 'devices') && !iot.proj) {
+        var first = get().projects[0];
+        if (first) iot.proj = first.id;
+      }
+      showView(v, iot.proj || undefined);
+    });
     var pin = el('iot-pin');
     if (pin) pin.addEventListener('click', function () {
       iot.pinned = !iot.pinned;
@@ -1460,9 +1697,33 @@
     });
     var x = el('iot-close');
     if (x) x.addEventListener('click', close);
+    /* 第八十一轮：设备编辑弹窗 */
+    var devMask = el('iot-dev-edit-mask');
+    if (devMask) devMask.addEventListener('click', function (e) {
+      if (e.target === devMask) { closeDevEdit(); return; }
+      var b = e.target && e.target.closest ? e.target.closest('.iot-topic-pick-btn') : null;
+      if (b) b.classList.toggle('on');
+    });
+    var deOk = el('iot-dev-edit-ok'); if (deOk) deOk.addEventListener('click', saveDevEdit);
+    var deCancel = el('iot-dev-edit-cancel');
+    if (deCancel) deCancel.addEventListener('click', closeDevEdit);
     var main = el('iot-main');
     if (main) {
       main.addEventListener('click', iotClick);
+      /* 第八十一轮：数据类型 / 设备筛选 */
+      main.addEventListener('change', function (e) {
+        var id = e.target && e.target.id;
+        if (id === 'iot-data-type') {
+          saveCfg(function (c) {
+            var t = findTopic(findProj(c, iot.proj), iot.topic);
+            if (t) t.dataType = e.target.value === 'text' ? 'text' : 'number';
+          });
+          renderIotDetail();
+        } else if (id === 'iot-dev-filter') {
+          iot.devFilter = e.target.value;
+          renderIotDetail();
+        }
+      });
       main.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && e.target && e.target.id === 'iot-detail-msg') {
           e.preventDefault();

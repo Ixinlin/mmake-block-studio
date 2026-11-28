@@ -5,7 +5,7 @@
   <!-- 第六十九轮：允许双指捏合缩放（不锁死 user-scalable），刘海屏安全区自适配 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=4.0, user-scalable=yes, viewport-fit=cover">
   <title>掌控图形化编程 · 个人学习版</title>
-  <link rel="stylesheet" href="css/style.css?v=20261127i">
+  <link rel="stylesheet" href="css/style.css?v=20261128j">
 </head>
 <body>
   <div id="app">
@@ -298,6 +298,15 @@
         <button type="button" class="iot-head-btn iot-x" id="iot-close" title="关闭">×</button>
       </div>
 
+      <!-- 第八十一轮：顶部导航条，点一下直接跳到对应界面 -->
+      <div class="iot-navbar" id="iot-navbar" role="tablist">
+        <button type="button" class="iot-nav-item active" data-iot-nav="projects">项目管理</button>
+        <button type="button" class="iot-nav-item" data-iot-nav="topics">主题管理</button>
+        <button type="button" class="iot-nav-item" data-iot-nav="devices">设备管理</button>
+        <span class="iot-nav-hsp"></span>
+        <span class="iot-nav-tip">悬浮窗可拖动标题栏、拖拽右下角调整大小</span>
+      </div>
+
       <div class="iot-main" id="iot-main">
         <!-- ① 登陆：只要帐号 + 密码，不再出现服务器 IP / 客户端 ID -->
         <section class="iot-view active" data-iot-view="login" id="iot-view-login">
@@ -340,6 +349,9 @@
         <a href="https://iot.mpython.cn/help?type=2" target="_blank" rel="noopener noreferrer">使用帮助 ↗</a>
         <span class="iot-foot-tip">项目 / 主题 / 设备数据保存在本机浏览器</span>
       </div>
+
+      <!-- 第八十一轮：拖动右下角调整悬浮窗大小 -->
+      <div class="iot-resize" id="iot-resize" title="拖动调整窗口大小"></div>
 
       <!-- ===== 兼容层：旧四页签（隐藏，交互与旧接口仍可用） ===== -->
       <div class="siot-top siot-legacy">
@@ -489,6 +501,36 @@
       <div class="iot-modal-actions">
         <button type="button" class="siot-btn iot-btn-ok" id="siot-note-ok">确 定</button>
         <button type="button" class="siot-btn iot-btn-cancel" id="siot-note-cancel">取 消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第八十一轮：设备管理 → 编辑（特定消息 / 预定义消息 / 下发主题） -->
+  <div id="iot-dev-edit-mask" class="hidden">
+    <div id="iot-dev-edit-dialog" class="iot-modal">
+      <div class="iot-modal-title">编辑</div>
+      <p class="iot-modal-tip" id="iot-dev-edit-tip">设备：—</p>
+      <div class="iot-modal-field">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#9aa3ad" stroke-width="1.7"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="#9aa3ad" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="iot-dev-specific" maxlength="80" placeholder="特定消息内容">
+      </div>
+      <div class="iot-modal-field">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#9aa3ad" stroke-width="1.7"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="#9aa3ad" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="iot-dev-preset" maxlength="80" placeholder="预定义消息内容">
+      </div>
+      <div class="iot-topic-pick">
+        <span class="iot-topic-pick-label">下发主题</span>
+        <div class="iot-topic-pick-list" id="iot-dev-topics"></div>
+      </div>
+      <div class="iot-modal-actions">
+        <button type="button" class="siot-btn iot-btn-ok" id="iot-dev-edit-ok">确 定</button>
+        <button type="button" class="siot-btn iot-btn-cancel" id="iot-dev-edit-cancel">取 消</button>
       </div>
     </div>
   </div>
@@ -789,44 +831,44 @@
   <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hans.js"></script>
   <!-- 应用脚本（版本号用于刷新浏览器缓存） -->
-  <script src="js/blocks-defs.js?v=20261127i"></script>
-  <script src="js/device-blocks.js?v=20261127i"></script>
-  <script src="js/store.js?v=20261127i"></script>
-  <script src="js/siot-config.js?v=20261127i"></script>
-  <script src="js/project.js?v=20261127i"></script>
+  <script src="js/blocks-defs.js?v=20261128j"></script>
+  <script src="js/device-blocks.js?v=20261128j"></script>
+  <script src="js/store.js?v=20261128j"></script>
+  <script src="js/siot-config.js?v=20261128j"></script>
+  <script src="js/project.js?v=20261128j"></script>
   <!-- 第四十五轮：py 源码 → 积木 的逆向转换器（打开六年级 .py 示例能还原成真积木） -->
-  <script src="js/py2blocks.js?v=20261127i"></script>
-  <script src="js/xfyun.js?v=20261127i"></script>
-  <script src="js/ai-config.js?v=20261127i"></script>
-  <script src="js/toolbox.js?v=20261127i"></script>
-  <script src="js/gen-python.js?v=20261127i"></script>
-  <script src="js/gen-sim.js?v=20261127i"></script>
-  <script src="js/devices.js?v=20261127i"></script>
+  <script src="js/py2blocks.js?v=20261128j"></script>
+  <script src="js/xfyun.js?v=20261128j"></script>
+  <script src="js/ai-config.js?v=20261128j"></script>
+  <script src="js/toolbox.js?v=20261128j"></script>
+  <script src="js/gen-python.js?v=20261128j"></script>
+  <script src="js/gen-sim.js?v=20261128j"></script>
+  <script src="js/devices.js?v=20261128j"></script>
   <!-- 第五十轮：拓展库的详细文字介绍 + 分镜动画「视频介绍」
        要放在 devices.js 之后（依赖 ZKB.deviceMeta / ZKB.deviceIcon） -->
-  <script src="js/device-intro.js?v=20261127i"></script>
-  <script src="js/sim-board.js?v=20261127i"></script>
-  <script src="js/mqtt-bus.js?v=20261127i"></script>
-  <script src="js/sim-engine.js?v=20261127i"></script>
-  <script src="js/vision.js?v=20261127i"></script>
-  <script src="js/vision-ai.js?v=20261127i"></script>
-  <script src="js/ml5.js?v=20261127i"></script>
-  <script src="js/speech.js?v=20261127i"></script>
-  <script src="js/oled-image.js?v=20261127i"></script>
-  <script src="js/stage-scene.js?v=20261127i"></script>
-  <script src="js/stage.js?v=20261127i"></script>
-  <script src="js/qrcode.js?v=20261127i"></script>
-  <script src="js/matlib.js?v=20261127i"></script>
-  <script src="js/music-lib.js?v=20261127i"></script>
-  <script src="js/board3d.js?v=20261127i"></script>
-  <script src="js/wirelib.js?v=20261127i"></script>
-  <script src="js/serial-link.js?v=20261127i"></script>
-  <script src="js/examples.js?v=20261127i"></script>
+  <script src="js/device-intro.js?v=20261128j"></script>
+  <script src="js/sim-board.js?v=20261128j"></script>
+  <script src="js/mqtt-bus.js?v=20261128j"></script>
+  <script src="js/sim-engine.js?v=20261128j"></script>
+  <script src="js/vision.js?v=20261128j"></script>
+  <script src="js/vision-ai.js?v=20261128j"></script>
+  <script src="js/ml5.js?v=20261128j"></script>
+  <script src="js/speech.js?v=20261128j"></script>
+  <script src="js/oled-image.js?v=20261128j"></script>
+  <script src="js/stage-scene.js?v=20261128j"></script>
+  <script src="js/stage.js?v=20261128j"></script>
+  <script src="js/qrcode.js?v=20261128j"></script>
+  <script src="js/matlib.js?v=20261128j"></script>
+  <script src="js/music-lib.js?v=20261128j"></script>
+  <script src="js/board3d.js?v=20261128j"></script>
+  <script src="js/wirelib.js?v=20261128j"></script>
+  <script src="js/serial-link.js?v=20261128j"></script>
+  <script src="js/examples.js?v=20261128j"></script>
   <!-- 第七十七轮：八年级官方 mxml 示例（左上角「示例」菜单，按主题分组） -->
-  <script src="js/examples-grade8.js?v=20261127i"></script>
+  <script src="js/examples-grade8.js?v=20261128j"></script>
   <!-- 第四十九轮：信息科技教材（湘科版）示例程序 -->
-  <script src="js/textbook-examples.js?v=20261127i"></script>
-  <script src="js/app.js?v=20261127i"></script>
+  <script src="js/textbook-examples.js?v=20261128j"></script>
+  <script src="js/app.js?v=20261128j"></script>
 
   <!-- ============ AI 设置弹窗（科大讯飞凭据） ============ -->
   <div id="ai-cfg-mask" class="cfg-mask hidden">

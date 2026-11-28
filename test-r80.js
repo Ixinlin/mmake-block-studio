@@ -126,10 +126,18 @@ function section(t) { console.log('\n【' + t + '】'); }
     !!q('#iot-view-topics [data-act="edit-note"]'));
   const t0 = Z.SIoTConfig.get().projects[0].topics.length;
   q('#iot-view-topics [data-act="add-topic"]').click();
+  /* R81：先弹窗填写主题备注，确定后才在同一项目下新建主题 */
+  check('★ 「添加主题」弹窗提示填写主题备注',
+    modal() && q('#siot-note-title').textContent === '添加主题' &&
+    /请填写主题备注/.test(q('#siot-note-input').placeholder));
+  q('#siot-note-input').value = '灯光';
+  click('siot-note-ok');
   const topicsNow = Z.SIoTConfig.get().projects[0].topics;
-  check('★ 添加主题自动生成 10 位主题名',
+  check('★ 添加主题自动生成 10 位主题名并保存备注',
     topicsNow.length === t0 + 1 && topicsNow[topicsNow.length - 1].id.length === 10 &&
-    /^[0-9a-zA-Z]{10}$/.test(topicsNow[topicsNow.length - 1].id),
+    /^[0-9a-zA-Z]{10}$/.test(topicsNow[topicsNow.length - 1].id) &&
+    topicsNow[topicsNow.length - 1].note === '灯光' &&
+    Z.SIoTConfig.state().proj === Z.SIoTConfig.get().projects[0].id,
     JSON.stringify(topicsNow.map(t => t.id)));
   q('#iot-view-topics [data-act="edit-note"]').click();
   check('★ 备注弹窗标题为「编辑备注」', modal() && q('#siot-note-title').textContent === '编辑备注');
@@ -146,7 +154,7 @@ function section(t) { console.log('\n【' + t + '】'); }
     ['设备ID', '日期', '数据'].every(t => q('#iot-view-detail .iot-data-table').textContent.indexOf(t) >= 0));
   check('★ 详情可发送消息、自动更新、查询、下载',
     !!q('#iot-detail-msg') && !!q('#iot-view-detail [data-act="send-topic"]') &&
-    !!q('#iot-view-detail [data-act="auto"]') && !!q('#iot-view-detail [data-act="query"]') &&
+    !!q('#iot-view-detail [data-act="auto"]') && !!q('#iot-view-detail [data-act="refresh"]') &&
     !!q('#iot-view-detail [data-act="download"]'));
   const tid = Z.SIoTConfig.state().topic;
   const before = Z.SIoTConfig.get().projects[0].topics.filter(t => t.id === tid)[0].msgs.length;
@@ -265,7 +273,7 @@ function section(t) { console.log('\n【' + t + '】'); }
     /#card-iot \.mqtt-grid/.test(css));
   check('★ 大卡支持同一局域网多设备',
     /case 'iot'/.test(boardSrc) && /v-iot-peers/.test(boardSrc) &&
-    /iot-sim-send/.test(boardSrc) && /同一 WiFi 下打开多个窗口/.test(boardSrc));
+    /iot-sim-send/.test(boardSrc) && /主题自动同步为「项目名称\/设备名称」/.test(boardSrc));
   check('★ MqttBus 提供设备发现接口',
     /peers:\s*peerList/.test(busSrc) && /onPeers:/.test(busSrc) &&
     /setPeerName:/.test(busSrc) && typeof Z.MqttBus.peers === 'function' &&

@@ -18,6 +18,8 @@
     var m = st.net.mqtt;
     if (!Array.isArray(m.subs)) m.subs = [];
     if (m.subs.indexOf(String(topic)) < 0) m.subs.push(String(topic));
+    /* 第八十一轮：积木订阅了哪个主题，仿真卡片下拉就自动同步到它 */
+    m.topic = String(topic);
   }
   function recordMqtt(dir, topic, msg) {
     if (!st || !st.net || !st.net.mqtt) return;
@@ -800,6 +802,7 @@
         st.net.mqtt = {
           connected: false, host: '', lastTopic: '', lastMsg: '',
           clientId: '', user: '', pwd: '', wsUrl: st.net.mqtt && st.net.mqtt.wsUrl || '',
+          topic: (st.net.mqtt && st.net.mqtt.topic) || 'classroom/light',
           /* 第七十六轮：订阅主题与收发记录，供 MQTT 仿真卡片显示 */
           subs: [], history: []
         };

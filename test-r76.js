@@ -109,8 +109,9 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 提供连接 / 断开 / 清空 / 下发按钮',
     ['mqtt-connect', 'mqtt-disconnect', 'mqtt-clear', 'mqtt-inject']
       .every(id => !!card.querySelector('#' + id)));
-  const opts = Array.from(card.querySelectorAll('#mqtt-topic-list option')).map(o => o.value);
-  check('★ 主题输入联想 SIoT 里已有的项目/设备', opts.indexOf('DFRobot/Seifer') >= 0,
+  /* R81：主题改为下拉选择，自动联想 SIoT 项目/设备 + 积木订阅过的主题 */
+  const opts = Array.from(card.querySelectorAll('#mqtt-topic option')).map(o => o.value);
+  check('★ 主题下拉联想 SIoT 里已有的项目/设备', opts.indexOf('DFRobot/Seifer') >= 0,
     JSON.stringify(opts));
   check('★ 卡片渲染用到了 SIoT 主题列表',
     /ZKB\.SIoTConfig && ZKB\.SIoTConfig\.topics/.test(boardSrc));

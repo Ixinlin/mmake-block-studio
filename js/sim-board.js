@@ -32,11 +32,13 @@
       mqtt: {
         connected: false, host: '', lastTopic: '', lastMsg: '',
         clientId: '', user: '', pwd: '', wsUrl: '',
+        /* 第八十一轮：卡片下拉当前主题（自动同步积木订阅） */
+        topic: 'classroom/light',
         /* 第七十六轮：订阅清单与收发记录 */
         subs: [], history: []
       },
       /* 第八十轮：掌控IOT 大卡（同一局域网多设备互传数据） */
-      iot: { name: '掌控板A', topic: 'classroom/light', history: [], peers: [] },
+      iot: { name: '掌控板A', topic: '', history: [], peers: [] },
       /* 第六十轮：蓝牙（BLE HID，无线） */
       ble: { on: false, name: '', connected: false, keys: [] },
       asr: { text: '开灯' },
@@ -288,7 +290,9 @@
     ledModule: 1, relay: 1, pir: 1, fan: 1, motor: 1,
     servo: 1, angle: 1, tracker: 1,
     ml5: 1,    /* 第七十二轮：ML5 卡片自带取景框 */
-    iot: 1     /* 第八十轮：掌控IOT 大卡自带标题 + 设备列表，不再并排大图标 */
+    iot: 1,    /* 第八十轮：掌控IOT 大卡自带标题 + 设备列表，不再并排大图标 */
+    /* 第八十一轮：MQTT 卡片改为「左上角小图标 + 下方功能」，类似数字继电器 */
+    mqtt: 1
     /* powerMeter / gravity 没有图形化画面（只有读数、滑杆和色块），
        隐藏图标反而让卡片失去主视觉，所以它们保留静态图标。 */
   };
@@ -591,44 +595,76 @@
         ['DFRobot/Seifer', 'classroom/light', 'my_topic'].forEach(function (t) {
           if (mqttTopics.indexOf(t) < 0) mqttTopics.push(t);
         });
+        /* 第八十一轮：主题下拉自动包含积木「MQTT 订阅」订阅过的主题 */
+        try {
+          if (ZKB.MqttBus && ZKB.MqttBus.subscriptions) {
+            ZKB.MqttBus.subscriptions().forEach(function (t) {
+              if (mqttTopics.indexOf(t) < 0) mqttTopics.push(t);
+            });
+          }
+        } catch (e) { }
+        var curTopic = state.net.mqtt.topic || 'classroom/light';
+        if (mqttTopics.indexOf(curTopic) < 0) mqttTopics.unshift(curTopic);
         var mqttOpts = mqttTopics.map(function (t) {
           var v = String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-          return '<option value="' + v + '"></option>';
+          return '<option value="' + v + '"' + (t === curTopic ? ' selected' : '') + '>' + v + '</option>';
         }).join('');
-        return '<div class="mqtt-grid">' +
+        /* 第八十一轮：布局改为「图标在左上角（card-head 小图标），功能全在下方」 */
+        return '<div class="mqtt-top">' +
           '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
           '<div class="val" id="v-mqtt-cid">客户端：—</div>' +
-          '</div>' +
           '<div class="val mqtt-subs">订阅主题：<b id="v-mqtt-subs">—</b></div>' +
-          '<div class="mqtt-log" id="v-mqtt-log"></div>' +
+          '<div class="mqtt-log" id="v-mqtt-log"></div></div>' +
           '<div class="mqtt-grid">' +
-          '<label class="mqtt-field">主题<input type="text" id="mqtt-topic" ' +
-          'list="mqtt-topic-list" value="classroom/light"></label>' +
+          '<label class="mqtt-field">客户端ID<input type="text" id="mqtt-client" ' +
+          'value="' + String(state.net.mqtt.clientId || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">服务器IP<input type="text" id="mqtt-server" ' +
+          'placeholder="ws://… 或 127.0.0.1" value="' +
+          String(state.net.mqtt.host || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">用户名<input type="text" id="mqtt-user" value="' +
+          String(state.net.mqtt.user || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">密码<input type="text" id="mqtt-pwd" value="' +
+          String(state.net.mqtt.pwd || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">主题<select id="mqtt-topic">' + mqttOpts + '</select></label>' +
           '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
           '</div>' +
-          '<datalist id="mqtt-topic-list">' + mqttOpts + '</datalist>' +
-          /* 第八十轮：按需求去掉「真实服务器 / 虚拟通道」按钮与下方地址框，
-             卡片只保留虚拟仿真需要的模拟下发 / 连接 / 断开 / 清空。 */
           '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发</span>' +
+          '<span class="chip-btn" id="mqtt-save">保存参数</span>' +
           '<span class="chip-btn" id="mqtt-connect">连接</span>' +
           '<span class="chip-btn" id="mqtt-disconnect">断开</span>' +
           '<span class="chip-btn" id="mqtt-clear">清空记录</span></div>';
       }
       /* 第八十轮：掌控IOT 大卡 —— 同一局域网多个设备互传数据 */
       case 'iot': {
+        /* 第八十一轮：主题名自动同步为「项目名称/设备名称」（如 DFRobot/Seifer） */
+        var iotTopics = [];
+        try {
+          if (ZKB.SIoTConfig && ZKB.SIoTConfig.topicsOf) {
+            iotTopics = ZKB.SIoTConfig.topicsOf().filter(function (t) { return t.indexOf('/') >= 0; });
+          }
+        } catch (e) { }
+        if (state.net.iot && state.net.iot.topic && iotTopics.indexOf(state.net.iot.topic) < 0) {
+          iotTopics.unshift(state.net.iot.topic);
+        }
+        if (!iotTopics.length) iotTopics = ['classroom/light'];
+        var defTopic = iotTopics[0];
+        var iotOpts = iotTopics.map(function (t) {
+          var v = String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+          return '<option value="' + v + '">' + v + '</option>';
+        }).join('');
         return '<div class="iot-sim-head"><b>掌控IOT · 局域网数据互通</b>' +
           '<span id="v-iot-count">设备 1 台</span></div>' +
           '<div class="iot-sim-peers" id="v-iot-peers"></div>' +
           '<div class="mqtt-grid">' +
           '<label class="mqtt-field">设备名<input type="text" id="iot-sim-name" value="掌控板A"></label>' +
-          '<label class="mqtt-field">主题<input type="text" id="iot-sim-topic" value="classroom/light"></label>' +
+          '<label class="mqtt-field">主题<select id="iot-sim-topic">' + iotOpts + '</select></label>' +
           '<label class="mqtt-field">消息<input type="text" id="iot-sim-msg" value="on"></label>' +
           '</div>' +
           '<div class="chip-row"><span class="chip-btn" id="iot-sim-send">发送给局域网设备</span>' +
           '<span class="chip-btn" id="iot-sim-clear">清空记录</span></div>' +
           '<div class="mqtt-log" id="v-iot-log"></div>' +
           '<div class="val" style="font-size:10px;color:#9aa3af">' +
-          '同一 WiFi 下打开多个窗口（或多台电脑访问同一在线版）即可互相传输数据</div>';
+          '主题自动同步为「项目名称/设备名称」；同一 WiFi 下多个窗口 / 设备可互相收发</div>';
       }
       /* 第六十一轮：画笔卡片 —— 实时显示「颜色 / 粗细 / 落笔状态」 */
       case 'pen':
@@ -1769,7 +1805,11 @@
         if (ZKB.MqttBus && ZKB.MqttBus.setPeerName) ZKB.MqttBus.setPeerName(s.name);
       });
     }
-    if (topicIn) topicIn.value = s.topic || 'classroom/light';
+    if (topicIn) {
+      var has = Array.prototype.some.call(topicIn.options, function (o) { return o.value === s.topic; });
+      if (!has) s.topic = (topicIn.options[0] && topicIn.options[0].value) || 'classroom/light';
+      topicIn.value = s.topic;
+    }
     var send = card.querySelector('#iot-sim-send');
     if (send) send.addEventListener('click', function () {
       var topic = (topicIn && topicIn.value || '').trim() || 'classroom/light';
@@ -2661,8 +2701,33 @@
         if (rt && rt.mqttClearHistory) rt.mqttClearHistory();
         else { state.net.mqtt.history = []; refreshNetUI(); }
       });
-      /* 第八十轮：卡片上不再提供真实服务器 / 虚拟通道开关与地址输入；
-         真实 MQTT 通道仍可由积木程序通过 MqttBus.open() 使用。 */
+      /* 第八十一轮：客户端ID / 服务器IP / 用户名 / 密码可直接设置并保存 */
+      var saveBtn = card.querySelector('#mqtt-save');
+      if (saveBtn) saveBtn.addEventListener('click', function () {
+        var g = function (id) { var e = card.querySelector('#' + id); return e ? e.value : ''; };
+        state.net.mqtt.clientId = (g('mqtt-client') || '').trim();
+        state.net.mqtt.host = (g('mqtt-server') || '').trim();
+        state.net.mqtt.user = (g('mqtt-user') || '').trim();
+        state.net.mqtt.pwd = g('mqtt-pwd') || '';
+        state.net.mqtt.topic = g('mqtt-topic') || 'classroom/light';
+        refreshNetUI();
+        if (ZKB.toast) ZKB.toast('MQTT 连接参数已保存');
+      });
+      var topicSel = card.querySelector('#mqtt-topic');
+      if (topicSel) topicSel.addEventListener('change', function () {
+        state.net.mqtt.topic = topicSel.value;
+      });
+      /* 填了 ws:// 地址时，连接按钮走真实 MQTT 通道 */
+      if (connBtn) connBtn.addEventListener('click', function () {
+        var host = state.net.mqtt.host || '';
+        if (/^wss?:\/\//i.test(host) && ZKB.MqttBus && ZKB.MqttBus.open) {
+          ZKB.MqttBus.open({
+            wsUrl: host, clientId: state.net.mqtt.clientId,
+            user: state.net.mqtt.user, pwd: state.net.mqtt.pwd
+          });
+          if (ZKB.toast) ZKB.toast('正在连接 ' + host);
+        }
+      });
     }
     /* 第八十轮：掌控IOT 大卡 —— 局域网设备发现 + 收发 */
     if (base === 'iot') {

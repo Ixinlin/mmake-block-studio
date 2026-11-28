@@ -289,7 +289,7 @@ server.listen(0, async () => {
       const ic = c.querySelector('.card-icon'), sv = ic && ic.querySelector('svg');
       if (!ic) {
         /* 第八十轮：掌控IOT 大卡自带标题栏 + 局域网设备列表 */
-        if (!c.querySelector('.ctrl-row, .led-sim, .relay-box, .pir-radar, .fan-wrap, .rotor-wrap, .servo-wrap, .ang-dial, .trk-row, .ml5-card-view, .iot-sim-head')) {
+        if (!c.querySelector('.ctrl-row, .led-sim, .relay-box, .pir-radar, .fan-wrap, .rotor-wrap, .servo-wrap, .ang-dial, .trk-row, .ml5-card-view, .iot-sim-head, .mqtt-grid, .mqtt-top')) {
           sceneProblems.push(k + ' 缺画面 ' + c.dataset.dev);
         }
         return;

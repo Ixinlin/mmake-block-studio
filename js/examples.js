@@ -265,13 +265,60 @@
     },
     {
       name: '⑦ MQTT 物联灯',
-      desc: '连接 WiFi 与 MQTT 服务器，服务器下发消息远程开关灯（拓展：WiFi+MQTT）',
+      desc: '连接 WiFi 与 MQTT 服务器，服务器下发消息远程开关灯；配合「掌控IOT」悬浮窗与虚拟仿真 MQTT 卡片观察订阅主题和消息收发（拓展：WiFi+MQTT）',
       devices: ['wifi', 'mqtt'], scene: 'smarthome', xml: exMqtt
     },
     {
       name: '⑧ 天气播报站',
       desc: '查询城市天气（联网真实 / 离线按月模拟），屏幕显示并用变量监视器展示最高温（拓展：WiFi+天气）',
       devices: ['wifi', 'weather'], scene: 'campus', xml: exWeather
+    }
+  ];
+
+  /* ============================================================
+   * 第八十一轮：掌控板 IOT 示例（接收 / 发送各一）
+   * 两个程序用同一份 client_id / user / password、订阅同一主题，
+   * 在多个浏览器标签页里分别载入，就能一发一收、数据互通。
+   * ============================================================ */
+  var IOT_CRED =
+    '<value name="CLIENT_ID"><shadow type="text"><field name="TEXT">42ff751258</field></shadow></value>' +
+    '<value name="USER"><shadow type="text"><field name="TEXT">42ff7kskMg</field></shadow></value>' +
+    '<value name="PASSWORD"><shadow type="text"><field name="TEXT">42ff7cyfLR</field></shadow></value>';
+  var IOT_TOPIC = 'DFRobot/Seifer';
+
+  var exIotReceive = '<xml ' + NS + '>' +
+    '<block type="zk_iot_setup" x="40" y="40">' + IOT_CRED +
+    '<next><block type="zk_iot_connect"><next>' +
+    '<block type="zk_iot_publish">' +
+    '<value name="MSG"><shadow type="text"><field name="TEXT">hello</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">' + IOT_TOPIC +
+    '</field></shadow></value></block></next></block></next></block>' +
+    '<block type="zk_iot_received" x="40" y="330">' +
+    '<field name="TOPIC">' + IOT_TOPIC + '</field>' +
+    '<statement name="DO"><block type="zk_iot_print"><value name="MSG">' +
+    '<block type="zk_iot_message"></block></value></block></statement></block>' +
+    '</xml>';
+
+  var exIotSend = '<xml ' + NS + '>' +
+    '<block type="zk_iot_setup" x="40" y="40">' + IOT_CRED +
+    '<next><block type="zk_iot_connect"/></next></block>' +
+    '<block type="zk_when_btn" x="40" y="320"><field name="BTN">A</field><next>' +
+    '<block type="zk_iot_publish">' +
+    '<value name="MSG"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">' + IOT_TOPIC +
+    '</field></shadow></value></block></next></block>' +
+    '</xml>';
+
+  ZKB.IOT_EXAMPLES = [
+    {
+      name: '掌控IOT ① 接收消息',
+      desc: 'MQTT 掌控IOT平台 + 连接 + 当从主题接收到消息时 + 打印：订阅 DFRobot/Seifer，收到后显示在控制台',
+      devices: ['iot'], scene: 'smarthome', xml: exIotReceive
+    },
+    {
+      name: '掌控IOT ② 发送消息',
+      desc: '同一套 client_id / user / password，按 A 键向 DFRobot/Seifer 发布 on；与「接收消息」分别载入两个标签页即可互通',
+      devices: ['iot'], scene: 'smarthome', xml: exIotSend
     }
   ];
 

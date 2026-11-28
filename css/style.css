@@ -3169,3 +3169,90 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 #card-iot .mqtt-field > input{flex:1 1 auto; min-width:0;}
 #card-iot .chip-row{padding-right:130px;}
 #card-iot .mqtt-log{max-height:108px;}
+
+/* ============================================================
+ * 第八十一轮：掌控IOT 顶部导航条 / 悬浮窗调整大小
+ * ============================================================ */
+.iot-navbar{
+  display:flex; align-items:center; gap:4px; flex:none;
+  padding:6px 12px; background:#fff; border-bottom:1px solid #e8ecf1;
+}
+.iot-nav-item{
+  border:0; background:transparent; color:#5b6676; cursor:pointer;
+  padding:6px 14px; border-radius:6px; font-family:inherit; font-size:12.5px;
+}
+.iot-nav-item:hover{background:#f5f7fa; color:#222b36;}
+.iot-nav-item.active{background:#fff0ee; color:#e8281e; font-weight:700;}
+.iot-nav-hsp{flex:1;}
+.iot-nav-tip{font-size:10.5px; color:#b0b8c2; white-space:nowrap;}
+.iot-resize{
+  position:absolute; right:0; bottom:0; width:20px; height:20px; z-index:4;
+  cursor:nwse-resize; touch-action:none;
+  background:linear-gradient(135deg, transparent 0 52%, #cdd4de 52% 62%,
+    transparent 62% 70%, #cdd4de 70% 80%, transparent 80% 100%);
+}
+.iot-resize:hover{background:linear-gradient(135deg, transparent 0 52%, #e8281e 52% 62%,
+  transparent 62% 70%, #e8281e 70% 80%, transparent 80% 100%);}
+#siot-dialog.iot-minimized .iot-resize{display:none;}
+@media (max-width:900px){ .iot-nav-tip{display:none;} }
+
+/* 第八十一轮：主题详情的数据类型 / 设备筛选 / 图表菜单 */
+.iot-sendrow select{
+  height:30px; border:1px solid #dfe5ee; border-radius:6px; padding:0 8px;
+  font-size:12px; font-family:inherit; color:#4a5360; background:#fff; outline:none;
+}
+.iot-chart-menu-wrap{position:absolute; right:8px; top:6px; z-index:3;}
+.iot-chart-menu{
+  display:block; font-size:14px; color:#6b7686; cursor:pointer; opacity:.72;
+  padding:2px 6px; border-radius:4px;
+}
+.iot-chart-menu:hover{background:rgba(255,255,255,.55); opacity:1;}
+.iot-chart-dropdown{
+  position:absolute; right:0; top:24px; min-width:132px; background:#fff;
+  border:1px solid #e3e8ef; border-radius:6px; padding:4px;
+  box-shadow:0 8px 24px rgba(20,30,45,.18);
+}
+.iot-chart-dropdown button{
+  display:block; width:100%; border:0; background:transparent; text-align:left;
+  padding:6px 9px; font-size:12px; font-family:inherit; color:#3a4553;
+  border-radius:4px; cursor:pointer; white-space:nowrap;
+}
+.iot-chart-dropdown button:hover{background:#f2f6fa; color:#e8281e;}
+#iot-line-chart.iot-fullscreen, #iot-bar-chart.iot-fullscreen{
+  position:fixed; inset:0; z-index:2147483500; width:100vw; height:100vh;
+  margin:0; border-radius:0; padding:24px; box-sizing:border-box;
+}
+#iot-line-chart.iot-fullscreen svg, #iot-bar-chart.iot-fullscreen svg{height:calc(100vh - 48px);}
+/* 第八十一轮：设备编辑弹窗（特定消息 / 预定义消息 / 下发主题） */
+#iot-dev-edit-mask{
+  position:fixed; inset:0; z-index:2147483150; background:rgba(12,18,28,.45);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+#iot-dev-edit-dialog.iot-modal{width:min(560px,94vw); padding:24px 28px 22px;}
+/* 第八十一轮：MQTT 卡片（左上角小图标 + 下方功能区，参数两列） */
+.mqtt-top{display:flex; flex-direction:column; gap:4px; margin-bottom:6px;}
+#card-mqtt .mqtt-grid{grid-template-columns:1fr 1fr;}
+#card-mqtt .mqtt-field select{
+  flex:1 1 auto; min-width:0; height:26px; border:1px solid var(--c-border);
+  border-radius:6px; background:#fff; font-size:11px; padding:0 6px; outline:none;
+}
+#card-iot .mqtt-field select{
+  flex:1 1 auto; min-width:0; height:26px; border:1px solid var(--c-border);
+  border-radius:6px; background:#fff; font-size:11px; padding:0 6px; outline:none;
+}
+#iot-dev-edit-dialog .iot-modal-field{margin-bottom:14px; height:50px;}
+.iot-topic-pick{text-align:left; margin:2px 0 22px;}
+.iot-topic-pick-label{display:block; font-size:13px; color:#4a5360; font-weight:700; margin-bottom:10px;}
+.iot-topic-pick-list{display:flex; flex-wrap:wrap; gap:8px;}
+.iot-topic-pick-btn{
+  border:1px solid #dfe5ee; background:#fff; color:#5b6676; border-radius:999px;
+  padding:8px 14px; font-size:12.5px; cursor:pointer; font-family:inherit;
+}
+.iot-topic-pick-btn:hover{border-color:#f3b7b4;}
+.iot-topic-pick-btn.on{background:#ec1c17; border-color:#ec1c17; color:#fff;}
+@media print{
+  body *{visibility:hidden !important;}
+  .iot-chart, .iot-chart *{visibility:visible !important;}
+  .iot-chart{position:absolute; left:0; top:0; width:100%; height:80vh;}
+  .iot-chart-dropdown{display:none !important;}
+}

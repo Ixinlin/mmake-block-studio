@@ -48,26 +48,29 @@ function check(name, ok, detail) {
     data: window.ZKB.GRADE8_EXAMPLES.length,
     origin: window.ZKB.EXAMPLES.length
   }));
-  check('★ 43 个示例项（8 入门 + 35 官方）', menu.items === 43, JSON.stringify(menu));
-  check('★ 四个分组标题', menu.groups.length === 4 &&
+  /* R81：教材 35 个示例隐藏，新增掌控IOT 接收 / 发送 */
+  check('★ 10 个示例项（8 入门 + 2 掌控IOT）', menu.items === 10, JSON.stringify(menu));
+  check('★ 两个分组标题', menu.groups.length === 2 &&
     menu.groups.some(g => /入门示例/.test(g)) &&
-    menu.groups.some(g => /物联网与远程通信/.test(g)), JSON.stringify(menu.groups));
+    menu.groups.some(g => /掌控IOT/.test(g)), JSON.stringify(menu.groups));
+  check('★ 教材 35 个示例数据保留但菜单隐藏', menu.data === 35 &&
+    !menu.groups.some(g => /八年级|物联网与远程通信/.test(g)), JSON.stringify(menu));
   check('★ 有搜索框', menu.search);
   await page.screenshot({ path: SHOT_MENU });
 
-  await page.fill('#example-search', '滑坡');
+  await page.fill('#example-search', '掌控IOT ①');
   await page.waitForTimeout(200);
   const found = await page.evaluate(() =>
     Array.from(document.querySelectorAll('#examples-menu .menu-item[data-i]'))
       .filter(x => !x.classList.contains('filter-out')).map(x => x.textContent));
-  check('★ 搜索「滑坡」得到两个官方示例', found.length === 2 &&
-    found.every(n => /山体滑坡/.test(n)), JSON.stringify(found));
+  check('★ 搜索「掌控IOT ①」得到接收示例', found.length === 1 &&
+    /掌控IOT/.test(found[0]), JSON.stringify(found));
   await page.fill('#example-search', '');
   await page.waitForTimeout(150);
 
-  /* ================= 2. 官方示例 ================= */
-  console.log('\n【2. 载入八年级官方示例】');
-  await page.click('#examples-menu .menu-item[data-i="1001"]');
+  /* ================= 2. 掌控IOT 示例 ================= */
+  console.log('\n【2. 载入掌控IOT 接收示例】');
+  await page.click('#examples-menu .menu-item[data-i="2000"]');
   await page.waitForTimeout(900);
   const loaded = await page.evaluate(() => {
     const ws = window.Blockly.getMainWorkspace();
@@ -81,13 +84,12 @@ function check(name, ok, detail) {
         document.getElementById('stg-scene').value
     };
   });
-  check('★ 官方示例载入 38 块积木', loaded.n === 38, loaded.n);
-  check('★ 积木类型已映射为 zk_*', loaded.types.indexOf('zk_when_start') >= 0 &&
-    loaded.types.indexOf('zk_wifi_connect') >= 0 &&
-    loaded.types.filter(t => t.indexOf('hunan_') === 0).length === 0,
+  check('★ 掌控IOT 接收示例含平台积木', loaded.types.indexOf('zk_iot_setup') >= 0 &&
+    loaded.types.indexOf('zk_iot_received') >= 0 &&
+    loaded.types.indexOf('zk_iot_message') >= 0,
     JSON.stringify(loaded.types.slice(0, 8)));
-  check('★ 自动补齐拓展设备', ['mqtt', 'wifi', 'magnetic']
-    .every(d => loaded.devices.indexOf(d) >= 0), JSON.stringify(loaded.devices));
+  check('★ 自动补齐掌控IOT 拓展设备', loaded.devices.indexOf('iot') >= 0,
+    JSON.stringify(loaded.devices));
   check('★ 自动切到舞台情景', loaded.mode === 'stage', JSON.stringify({ mode: loaded.mode, scene: loaded.scene }));
   await page.screenshot({ path: SHOT_LOADED });
 
