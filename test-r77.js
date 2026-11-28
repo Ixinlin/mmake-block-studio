@@ -123,16 +123,17 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 菜单有搜索框', !!doc.getElementById('example-search') &&
     /\.menu-search\{/.test(css));
   /* R81：教材 35 个示例按需求隐藏；新增掌控IOT 接收 / 发送两个示例 */
-  check('★ 菜单共 10 项（8 入门 + 2 掌控IOT）',
-    exMenu.querySelectorAll('.menu-item[data-i]').length === 10,
+  /* R82：再加 MQTT 物联灯发送 / 接收两个示例 */
+  check('★ 菜单共 12 项（8 入门 + 2 掌控IOT + 2 MQTT 物联灯）',
+    exMenu.querySelectorAll('.menu-item[data-i]').length === 12,
     exMenu.querySelectorAll('.menu-item[data-i]').length);
-  check('★ 菜单有 2 个分组标题', exMenu.querySelectorAll('.menu-head').length === 2,
+  check('★ 菜单有 3 个分组标题', exMenu.querySelectorAll('.menu-head').length === 3,
     exMenu.querySelectorAll('.menu-head').length);
   check('★ 教材 35 个示例已隐藏但数据保留',
     Z.GRADE8_EXAMPLES.length === 35 && exMenu.innerHTML.indexOf('八年级') < 0);
   check('★ 示例分组已暴露（便于测试）',
-    Z.EXAMPLE_GROUPS && Z.EXAMPLE_GROUPS.length === 2 &&
-    Z.EXAMPLE_GROUPS.reduce((n, g) => n + g.items.length, 0) === 10);
+    Z.EXAMPLE_GROUPS && Z.EXAMPLE_GROUPS.length === 3 &&
+    Z.EXAMPLE_GROUPS.reduce((n, g) => n + g.items.length, 0) === 12);
 
   const box = doc.getElementById('example-search');
   box.value = '掌控IOT ①';

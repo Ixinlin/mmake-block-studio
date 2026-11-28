@@ -20,6 +20,12 @@
     if (m.subs.indexOf(String(topic)) < 0) m.subs.push(String(topic));
     /* 第八十一轮：积木订阅了哪个主题，仿真卡片下拉就自动同步到它 */
     m.topic = String(topic);
+    /* 第八十二轮：订阅过的主题自动加入卡片下拉，用户可在卡片上手动删除 */
+    if (!Array.isArray(m.topicOptions)) m.topicOptions = ['DFRobot/Seifer', 'classroom/light'];
+    if (m.topicOptions.indexOf(String(topic)) < 0) m.topicOptions.push(String(topic));
+    setTimeout(function () {
+      if (ZKB.SimBoard && ZKB.SimBoard.rerenderCards) ZKB.SimBoard.rerenderCards();
+    }, 0);
   }
   function recordMqtt(dir, topic, msg) {
     if (!st || !st.net || !st.net.mqtt) return;
@@ -803,6 +809,8 @@
           connected: false, host: '', lastTopic: '', lastMsg: '',
           clientId: '', user: '', pwd: '', wsUrl: st.net.mqtt && st.net.mqtt.wsUrl || '',
           topic: (st.net.mqtt && st.net.mqtt.topic) || 'classroom/light',
+          topicOptions: (st.net.mqtt && st.net.mqtt.topicOptions) ||
+            ['DFRobot/Seifer', 'classroom/light'],
           /* 第七十六轮：订阅主题与收发记录，供 MQTT 仿真卡片显示 */
           subs: [], history: []
         };
@@ -2445,6 +2453,10 @@
         st.net.mqtt.pwd = pick(pwd, cfg && cfg.pwd);
         log('SIoT 客户端已创建：' + (st.net.mqtt.clientId || '(无ID)') +
           ' @ ' + (st.net.mqtt.host || '(未填服务器)'), 'log-sim');
+        /* 第八十二轮：积木「MQTT 初始化参数」一运行，仿真卡片立即显示新参数 */
+        setTimeout(function () {
+          if (ZKB.SimBoard && ZKB.SimBoard.rerenderCards) ZKB.SimBoard.rerenderCards();
+        }, 0);
         return '';
       },
       mqttDoConnect: function () {

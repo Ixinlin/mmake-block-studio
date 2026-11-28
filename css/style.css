@@ -3116,7 +3116,10 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 .iot-rule{font-size:11px; color:#8a93a0; line-height:1.6;}
 
 /* 通用红色弹窗（添加项目 / 编辑备注 / 添加设备 / 清空 / 删除确认） */
-#siot-note-dialog.iot-modal{width:min(500px,92vw); padding:26px 30px 24px; text-align:center;}
+#siot-note-dialog.iot-modal{
+  width:min(500px,92vw); padding:26px 30px 24px; text-align:center;
+  background:#fff;   /* R82：弹窗背景纯白不透明，后面的表格不再透出来 */
+}
 .iot-modal-warn{
   width:62px; height:62px; border-radius:50%; background:#f01818;
   margin:0 auto 14px; display:flex; align-items:center; justify-content:center;
@@ -3130,6 +3133,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 .iot-modal-field{
   display:flex; align-items:center; gap:10px; border:1px solid #dfe5ee;
   border-radius:9px; padding:0 14px; height:54px; margin-bottom:24px; text-align:left;
+  background:#fff;   /* R82：输入框白底，避免后面的内容透出 */
 }
 .iot-modal-field svg{flex:none;}
 .iot-modal-field input{
@@ -3228,7 +3232,17 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
   position:fixed; inset:0; z-index:2147483150; background:rgba(12,18,28,.45);
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
-#iot-dev-edit-dialog.iot-modal{width:min(560px,94vw); padding:24px 28px 22px;}
+#iot-dev-edit-dialog.iot-modal{
+  width:min(560px,94vw); padding:24px 28px 22px;
+  background:#fff;   /* R82：设备管理编辑弹窗纯白底 */
+  box-shadow:0 20px 60px rgba(0,0,0,.32);
+}
+/* 第八十二轮：MQTT 卡片主题手动删除按钮 */
+.mqtt-topic-del{
+  flex:none; cursor:pointer; color:#e8281e; font-size:15px;
+  line-height:1; padding:0 3px;
+}
+.mqtt-topic-del:hover{color:#b3120c; font-weight:700;}
 /* 第八十一轮：MQTT 卡片（左上角小图标 + 下方功能区，参数两列） */
 .mqtt-top{display:flex; flex-direction:column; gap:4px; margin-bottom:6px;}
 #card-mqtt .mqtt-grid{grid-template-columns:1fr 1fr;}
@@ -3240,7 +3254,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
   flex:1 1 auto; min-width:0; height:26px; border:1px solid var(--c-border);
   border-radius:6px; background:#fff; font-size:11px; padding:0 6px; outline:none;
 }
-#iot-dev-edit-dialog .iot-modal-field{margin-bottom:14px; height:50px;}
+#iot-dev-edit-dialog .iot-modal-field{margin-bottom:14px; height:50px; background:#fff;}
 .iot-topic-pick{text-align:left; margin:2px 0 22px;}
 .iot-topic-pick-label{display:block; font-size:13px; color:#4a5360; font-weight:700; margin-bottom:10px;}
 .iot-topic-pick-list{display:flex; flex-wrap:wrap; gap:8px;}

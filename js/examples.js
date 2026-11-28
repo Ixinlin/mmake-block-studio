@@ -309,6 +309,51 @@
     '</field></shadow></value></block></next></block>' +
     '</xml>';
 
+  /* ---------------- 第八十二轮：MQTT 物联灯（发送 / 接收） ----------------
+     两个程序必须都放「MQTT 初始化参数」积木，并且四参数完全一致；
+     订阅同一主题 classroom/light 即可一发一收、多标签页互通。 */
+  var MQTT_INIT =
+    '<value name="CLIENT_ID"><shadow type="text"><field name="TEXT">zkb_class_01</field></shadow></value>' +
+    '<value name="SERVER"><shadow type="text"><field name="TEXT">127.0.0.1</field></shadow></value>' +
+    '<value name="IOT_USER"><shadow type="text"><field name="TEXT">siot</field></shadow></value>' +
+    '<value name="IOT_PWD"><shadow type="text"><field name="TEXT">dfrobot</field></shadow></value>';
+  var MQTT_TOPIC = 'classroom/light';
+
+  var exMqttSend = '<xml ' + NS + '>' +
+    '<block type="zk_siot_init" x="40" y="40">' + MQTT_INIT +
+    '<next><block type="zk_mqtt_do_connect"/></next></block>' +
+    '<block type="zk_when_btn" x="40" y="280"><field name="BTN">A</field><next>' +
+    '<block type="zk_mqtt_pub">' +
+    '<value name="MSG"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">' + MQTT_TOPIC +
+    '</field></shadow></value></block></next></block>' +
+    '</xml>';
+
+  var exMqttReceive = '<xml ' + NS + '>' +
+    '<block type="zk_siot_init" x="40" y="40">' + MQTT_INIT +
+    '<next><block type="zk_mqtt_do_connect"><next>' +
+    '<block type="zk_mqtt_sub"><mutation items="1"/>' +
+    '<value name="ADD0"><shadow type="text"><field name="TEXT">' + MQTT_TOPIC +
+    '</field></shadow></value></block></next></block></next></block>' +
+    '<block type="zk_when_mqtt_topic" x="40" y="350">' +
+    '<field name="TOPIC">' + MQTT_TOPIC + '</field><next>' +
+    '<block type="zk_rgb_one"><field name="N">ALL</field><field name="COLOR">#3ddc84</field>' +
+    '</block></next></block>' +
+    '</xml>';
+
+  ZKB.MQTT_EXAMPLES = [
+    {
+      name: 'MQTT 物联灯 ① 发送消息',
+      desc: '先放「MQTT 初始化参数」（客户端ID / 服务器IP / 用户 / 密码），连接后按 A 键向 classroom/light 发布 on',
+      devices: ['mqtt'], scene: 'smarthome', xml: exMqttSend
+    },
+    {
+      name: 'MQTT 物联灯 ② 接收消息',
+      desc: '同样的初始化参数 + 订阅 classroom/light；收到 on 就点亮彩灯。与发送示例分别载入两个标签页即可实测互通',
+      devices: ['mqtt'], scene: 'smarthome', xml: exMqttReceive
+    }
+  ];
+
   ZKB.IOT_EXAMPLES = [
     {
       name: '掌控IOT ① 接收消息',

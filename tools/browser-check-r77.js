@@ -49,10 +49,11 @@ function check(name, ok, detail) {
     origin: window.ZKB.EXAMPLES.length
   }));
   /* R81：教材 35 个示例隐藏，新增掌控IOT 接收 / 发送 */
-  check('★ 10 个示例项（8 入门 + 2 掌控IOT）', menu.items === 10, JSON.stringify(menu));
-  check('★ 两个分组标题', menu.groups.length === 2 &&
+  check('★ 12 个示例项（8 入门 + 2 掌控IOT + 2 MQTT 物联灯）', menu.items === 12, JSON.stringify(menu));
+  check('★ 三个分组标题', menu.groups.length === 3 &&
     menu.groups.some(g => /入门示例/.test(g)) &&
-    menu.groups.some(g => /掌控IOT/.test(g)), JSON.stringify(menu.groups));
+    menu.groups.some(g => /掌控IOT/.test(g)) &&
+    menu.groups.some(g => /MQTT 物联灯/.test(g)), JSON.stringify(menu.groups));
   check('★ 教材 35 个示例数据保留但菜单隐藏', menu.data === 35 &&
     !menu.groups.some(g => /八年级|物联网与远程通信/.test(g)), JSON.stringify(menu));
   check('★ 有搜索框', menu.search);

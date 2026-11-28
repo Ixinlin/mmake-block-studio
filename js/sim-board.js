@@ -34,6 +34,8 @@
         clientId: '', user: '', pwd: '', wsUrl: '',
         /* 第八十一轮：卡片下拉当前主题（自动同步积木订阅） */
         topic: 'classroom/light',
+        /* 第八十二轮：卡片下拉里保留的主题（可手动删除 / 由积木订阅自动添加） */
+        topicOptions: ['DFRobot/Seifer', 'classroom/light'],
         /* 第七十六轮：订阅清单与收发记录 */
         subs: [], history: []
       },
@@ -586,23 +588,10 @@
           '<div class="val" id="v-ntp-time" style="font-size:13px">— —</div>' +
           '<div class="chip-row"><span class="chip-btn" id="ntp-test">模拟对时成功</span></div>';
       case 'mqtt': {
-        /* 第七十六轮：显示订阅主题、最近收发、连接 / 断开 / 清空，
-           主题输入联想 SIoT 里已有的「项目ID/设备名」。 */
-        var mqttTopics = [];
-        try {
-          if (ZKB.SIoTConfig && ZKB.SIoTConfig.topics) mqttTopics = ZKB.SIoTConfig.topics().slice();
-        } catch (e) { }
-        ['DFRobot/Seifer', 'classroom/light', 'my_topic'].forEach(function (t) {
-          if (mqttTopics.indexOf(t) < 0) mqttTopics.push(t);
-        });
-        /* 第八十一轮：主题下拉自动包含积木「MQTT 订阅」订阅过的主题 */
-        try {
-          if (ZKB.MqttBus && ZKB.MqttBus.subscriptions) {
-            ZKB.MqttBus.subscriptions().forEach(function (t) {
-              if (mqttTopics.indexOf(t) < 0) mqttTopics.push(t);
-            });
-          }
-        } catch (e) { }
+        /* 第八十二轮：下拉只保留常用主题，可手动删除，积木订阅时自动追加，
+           不再把 SIoT 全部主题一股脑塞进来。 */
+        var mqttTopics = (state.net.mqtt.topicOptions ||
+          ['DFRobot/Seifer', 'classroom/light']).slice();
         var curTopic = state.net.mqtt.topic || 'classroom/light';
         if (mqttTopics.indexOf(curTopic) < 0) mqttTopics.unshift(curTopic);
         var mqttOpts = mqttTopics.map(function (t) {
@@ -612,8 +601,10 @@
         /* 第八十一轮：布局改为「图标在左上角（card-head 小图标），功能全在下方」 */
         return '<div class="mqtt-top">' +
           '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
+          /* R82：客户端 / 订阅主题与下方参数重复，视觉上去掉；DOM 保留供旧脚本读取 */
+          '<div class="mqtt-top-extra hidden">' +
           '<div class="val" id="v-mqtt-cid">客户端：—</div>' +
-          '<div class="val mqtt-subs">订阅主题：<b id="v-mqtt-subs">—</b></div>' +
+          '<div class="val mqtt-subs">订阅主题：<b id="v-mqtt-subs">—</b></div></div>' +
           '<div class="mqtt-log" id="v-mqtt-log"></div></div>' +
           '<div class="mqtt-grid">' +
           '<label class="mqtt-field">客户端ID<input type="text" id="mqtt-client" ' +
@@ -625,10 +616,12 @@
           String(state.net.mqtt.user || '').replace(/"/g, '&quot;') + '"></label>' +
           '<label class="mqtt-field">密码<input type="text" id="mqtt-pwd" value="' +
           String(state.net.mqtt.pwd || '').replace(/"/g, '&quot;') + '"></label>' +
-          '<label class="mqtt-field">主题<select id="mqtt-topic">' + mqttOpts + '</select></label>' +
+          '<label class="mqtt-field">主题<select id="mqtt-topic">' + mqttOpts + '</select>' +
+          '<span class="mqtt-topic-del" id="mqtt-topic-del" title="删除当前主题">×</span></label>' +
           '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
           '</div>' +
-          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发</span>' +
+          '<div class="chip-row"><span class="chip-btn" id="mqtt-publish">发送消息</span>' +
+          '<span class="chip-btn" id="mqtt-inject">模拟服务器下发</span>' +
           '<span class="chip-btn" id="mqtt-save">保存参数</span>' +
           '<span class="chip-btn" id="mqtt-connect">连接</span>' +
           '<span class="chip-btn" id="mqtt-disconnect">断开</span>' +
@@ -2727,6 +2720,32 @@
           });
           if (ZKB.toast) ZKB.toast('正在连接 ' + host);
         }
+      });
+      /* 第八十二轮：手动删除当前主题（至少保留一个） */
+      var delTopic = card.querySelector('#mqtt-topic-del');
+      if (delTopic) delTopic.addEventListener('click', function () {
+        var sel = card.querySelector('#mqtt-topic');
+        var cur = sel ? sel.value : '';
+        var arr = (state.net.mqtt.topicOptions || []).filter(function (t) { return t !== cur; });
+        if (!arr.length) arr = ['classroom/light'];
+        state.net.mqtt.topicOptions = arr;
+        state.net.mqtt.topic = arr[0];
+        if (ZKB.SimBoard && ZKB.SimBoard.rerenderCards) ZKB.SimBoard.rerenderCards();
+        if (ZKB.toast) ZKB.toast('已删除主题「' + cur + '」');
+      });
+      /* 第八十二轮：模拟「发送消息」（与「模拟服务器下发」的接收方向相反） */
+      var pubBtn = card.querySelector('#mqtt-publish');
+      if (pubBtn) pubBtn.addEventListener('click', function () {
+        var sel = card.querySelector('#mqtt-topic');
+        var topic = sel ? sel.value : '';
+        var msgEl = card.querySelector('#mqtt-msg');
+        var msg = msgEl ? msgEl.value : '';
+        if (!topic) { if (ZKB.toast) ZKB.toast('请先选择主题'); return; }
+        state.net.mqtt.connected = true;
+        var rt = mqttRuntime();
+        if (rt && rt.mqttPub) rt.mqttPub(topic, msg);
+        else if (ZKB.MqttBus) ZKB.MqttBus.publish(topic, msg);
+        refreshNetUI();
       });
     }
     /* 第八十轮：掌控IOT 大卡 —— 局域网设备发现 + 收发 */

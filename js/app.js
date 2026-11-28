@@ -2152,6 +2152,14 @@
         items: iotEx.map(function (ex, i) { return { ex: ex, idx: 2000 + i }; })
       });
     }
+    /* 第八十二轮：MQTT 物联灯的发送 / 接收两个示例（都带初始化参数积木） */
+    var mqttEx = ZKB.MQTT_EXAMPLES || [];
+    if (mqttEx.length) {
+      exGroups.push({
+        name: 'MQTT 物联灯示例',
+        items: mqttEx.map(function (ex, i) { return { ex: ex, idx: 3000 + i }; })
+      });
+    }
     var g8 = ZKB.GRADE8_EXAMPLES || [];
     ZKB.EXAMPLE_GROUPS = exGroups;
     var escHtml = function (x) {
@@ -2187,8 +2195,9 @@
       var idx = item ? parseInt(item.getAttribute('data-i'), 10) : NaN;
       closeAllMenus();
       if (isNaN(idx)) return; // 底部提示项
-      var ex = idx >= 2000 ? iotEx[idx - 2000] :
-        (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]);
+      var ex = idx >= 3000 ? mqttEx[idx - 3000] :
+        (idx >= 2000 ? iotEx[idx - 2000] :
+          (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]));
       if (ex) loadExample(ex);
     });
     exMenu.addEventListener('input', function (e) {
@@ -2196,8 +2205,9 @@
       var q = (e.target.value || '').trim().toLowerCase();
       exMenu.querySelectorAll('.menu-item[data-i]').forEach(function (btn) {
         var idx = parseInt(btn.getAttribute('data-i'), 10);
-        var ex = idx >= 2000 ? iotEx[idx - 2000] :
-          (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]);
+        var ex = idx >= 3000 ? mqttEx[idx - 3000] :
+          (idx >= 2000 ? iotEx[idx - 2000] :
+            (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]));
         var txt = ((ex && ex.name) + ' ' + ((ex && ex.desc) || '') + ' ' +
           ((ex && ex.file) || '')).toLowerCase();
         btn.classList.toggle('filter-out', !!q && txt.indexOf(q) < 0);

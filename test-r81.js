@@ -193,9 +193,9 @@ function section(t) { console.log('\n【' + t + '】'); }
     /zk_iot_message/.test(Z.IOT_EXAMPLES[0].xml));
   check('★ 发送示例含发布积木', /zk_iot_publish/.test(Z.IOT_EXAMPLES[1].xml));
   const exMenu = doc.getElementById('examples-menu');
-  check('★ 菜单只显示 10 项、2 个分组；教材 35 个已隐藏但数据保留',
-    qa('#examples-menu .menu-item[data-i]').length === 10 &&
-    qa('#examples-menu .menu-head').length === 2 &&
+  check('★ 菜单只显示 12 项、3 个分组；教材 35 个已隐藏但数据保留',
+    qa('#examples-menu .menu-item[data-i]').length === 12 &&
+    qa('#examples-menu .menu-head').length === 3 &&
     Z.GRADE8_EXAMPLES.length === 35 &&
     exMenu.innerHTML.indexOf('八年级') < 0);
   check('★ IOT 积木会被示例自动补上 iot 设备',
