@@ -1327,10 +1327,23 @@
         }
       },
       /* RFID 刷卡：仿真里由虚拟面板上的「刷卡」按钮触发 */
+      /* 第八十六轮：educore.rfid 官方积木的仿真实现
+         SDA/SCL 只记入卡片显示；刷卡按钮通过 bus 写入 last。
+         阻塞/非阻塞在仿真里都不真的等待，非阻塞没卡时返回空串。 */
       rfid: {
-        last: '',
-        scan: function () {
-          /* 没刷卡时返回空串，刷卡后返回卡号并保持 */
+        last: '', sda: '1', scl: '0',
+        setup: function (sda, scl) {
+          this.sda = String(sda == null ? this.sda : sda);
+          this.scl = String(scl == null ? this.scl : scl);
+          log('RFID 已初始化：SDA=P' + this.sda + ' SCL=P' + this.scl, 'log-sim');
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('rfid');
+        },
+        scan: function (type) {
+          if (type === 'noblock' && !this.last) return '';
+          return this.last;
+        },
+        scanWait: function (sec) {
+          log('RFID 读卡：最多等待 ' + (sec || 1) + ' 秒', 'log-sim');
           return this.last;
         }
       },
@@ -1683,6 +1696,14 @@
       },
 
       /* ---- 舵机 ---- */
+      /* 第八十六轮：官方 servo(pin) 初始化，引脚记入仿真卡片 */
+      servoInit: function (pin, pinLabel) {
+        var d = devOf('servo', 1);
+        d.pin = String(pin == null ? '1' : pin);
+        d.pinLabel = String(pinLabel == null ? d.pin : pinLabel);
+        log('舵机已初始化：P' + d.pinLabel + '（servo(' + d.pin + ')）', 'log-sim');
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('servo');
+      },
       servoGet: function (inst) { return devOf('servo', inst).angle || 90; },
       servoOff: function (inst) { devOf('servo', inst).angle = devOf('servo', inst).angle || 90; },
 

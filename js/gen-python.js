@@ -475,6 +475,17 @@
   /* 第四十五轮：初始化超声波（官方 mxml 用） */
   PY.forBlock['zk_ultra_init'] = function () { return 'ultrasonic = Ultrasonic()\n'; };
   PY.forBlock['zk_servo'] = function (b) { return 'servo_1.write_angle(int(' + v(b, 'A', '90') + '))\n'; };
+  /* 第八十六轮：educore 官方舵机（参考 舵机积木.py / 舵机 学习活动2.py） */
+  PY.forBlock['zk_servo_init'] = function (b) {
+    var nm = (v(b, 'NAME', 'sv') || 'sv').trim();
+    var pin = (v(b, 'DIRECT', '1') || '1').trim();
+    if (!pin || !/^\d+$/.test(pin)) pin = b.getFieldValue('PIN') || '1';
+    return nm + ' = servo(' + pin + ')\n';
+  };
+  PY.forBlock['zk_servo_set'] = function (b) {
+    var nm = (v(b, 'NAME', 'sv') || 'sv').trim();
+    return nm + '.angle(int(' + v(b, 'ANGLE', '60') + '))\n';
+  };
   PY.forBlock['zk_ir'] = function () { return ['(_ir_sensor.read_digital() == 0)', O]; };
 
   PY.forBlock['zk_heat'] = function (b) { return '_heater.write_analog(' + (b.getFieldValue('V') === '1' ? '1023' : '0') + ')\n'; };
@@ -625,6 +636,10 @@
   };
   PY.forBlock['zk_list_hide'] = function (b) {
     return '# [舞台监视器] 隐藏列表「' + fieldVarName(b) + '」\n';
+  };
+  /* 第八十六轮：官方 mpython_return_list 兼容块 */
+  PY.forBlock['zk_list_return'] = function (b) {
+    return v(b, 'LIST_NAME', 'sn_list') + ' = ' + v(b, 'LIST_ITEMS', '[]') + '\n';
   };
   PY.forBlock['zk_list_clear'] = function (b) {
     return v(b, 'LIST', '[]') + '.clear()\n';
@@ -872,9 +887,20 @@
       v(b, 'X', '0') + ', ' + v(b, 'Y', '0') + ')\n';
   };
 
-  /* 刷卡是语句积木（与官方 newrfid_scan 一致），卡号用 zk_rfid_id 取 */
-  PY.forBlock['zk_rfid_scan'] = function () {
-    return '_rfid_scan()\n';
+  /* 第八十六轮：educore.rfid 官方积木
+     init       → scan_rfid = rfid(sda=1, scl=0)
+     scanning   → scan_rfid.scanning() / scanning(wait=False)
+     scanning_time → scan_rfid.scanning(wait=1)
+     serial_number → 取最近一次卡号 */
+  PY.forBlock['zk_rfid_init'] = function (b) {
+    return 'scan_rfid = rfid(sda=' + (b.getFieldValue('SDA') || '1') +
+      ', scl=' + (b.getFieldValue('SCL') || '0') + ')\n';
+  };
+  PY.forBlock['zk_rfid_scan'] = function (b) {
+    return '_rfid_scan(' + (b.getFieldValue('TYPE') === 'noblock' ? 'noblock=True' : '') + ')\n';
+  };
+  PY.forBlock['zk_rfid_scan_wait'] = function (b) {
+    return '_rfid_scan(wait=' + v(b, 'SEC', '1') + ')\n';
   };
   PY.forBlock['zk_rfid_id'] = function () {
     return ['_rfid_last', O];
@@ -996,6 +1022,8 @@
     /* 通用 ADC（MicroPython 官方 ADC.ADC） */
     if (flags.adc) L.push('from machine import ADC');
     if (flags.servo) L.push('from servo import Servo');
+    /* 第八十六轮：educore 官方舵机（servo(1) / sv.angle()） */
+    if (flags.servoEc) L.push('from educore import servo');
     /* 第三十二轮：官方六年级示例（超声波测距.py / 坐姿监控器.py / 红灯自动停车.py）
        统一用 `from bluebit import *`，超声波与颜色传感器都从这来。
        原来按需import hcsr04 / tcs34725，与教材写法不一致、
@@ -1451,18 +1479,26 @@
     if (flags.rfid) {
       L.push('# RFID 射频卡（I2C，官方 educore.rfid）');
       L.push('try:');
+      L.push('    from educore import rfid');
       L.push('    from educore.rfid import rfid as _Rfid');
       L.push('    _rfid = _Rfid(' + DEVICE_PINS.rfid.sda + ', ' + DEVICE_PINS.rfid.scl + ')');
       L.push('except Exception:');
       L.push('    _rfid = None');
       L.push('_rfid_last = ""');
-      L.push('def _rfid_scan():');
+      L.push('def _rfid_scan(wait=None, noblock=False):');
       L.push('    global _rfid_last');
-      L.push('    if _rfid is None:');
+      L.push('    # 用了「初始化 RFID」积木时优先用 scan_rfid，否则用上面的默认实例');
+      L.push('    _dev = globals().get("scan_rfid", None) or _rfid');
+      L.push('    if _dev is None:');
       L.push('        _rfid_last = ""');
       L.push('        return ""');
       L.push('    try:');
-      L.push('        v = _rfid.scanning(wait=False)');
+      L.push('        if wait is not None:');
+      L.push('            v = _dev.scanning(wait=wait)');
+      L.push('        elif noblock:');
+      L.push('            v = _dev.scanning(wait=False)');
+      L.push('        else:');
+      L.push('            v = _dev.scanning()');
       L.push('        if v:');
       L.push('            _rfid_last = str(v[0] if isinstance(v, (list, tuple)) else v)');
       L.push('    except Exception:');
@@ -2429,7 +2465,7 @@
     PY.init(workspace);
     /* 扫描全部积木，确定依赖 */
     var flags = { pins: {}, music: false, shake: false,
-      dht: false, servo: false, ir: false, ultra: false, heater: false,
+      dht: false, servo: false, servoEc: false, ir: false, ultra: false, heater: false,
       pump: false, motor: false, car: false, color: false, camera: false, vision: false,
       mic: false, lightExt: false, soil: false, pm25: false, baro: false,
       extbtn: false, fan: false,
@@ -2522,6 +2558,9 @@
       zk_magnetic_peeling: 'magnetic', zk_magnetic_heading: 'magnetic',
       zk_gps_init: 'gps', zk_gps_parse: 'gps', zk_gps_data: 'gps', zk_gps_ready: 'gps',
       zk_rfid_scan: 'rfid', zk_rfid_id: 'rfid',
+      /* 第八十六轮：educore 官方舵机 / RFID 积木 */
+      zk_servo_init: 'servoEc', zk_servo_set: 'servoEc',
+      zk_rfid_init: 'rfid', zk_rfid_scan_wait: 'rfid',
       zk_speech2_init: 'speech2', zk_speech2_result: 'speech2',
       zk_qrcode: 'qrcode',
       /* 第三十六轮：拓展设备积木补全 */

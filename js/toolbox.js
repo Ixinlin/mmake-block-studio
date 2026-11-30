@@ -196,6 +196,15 @@
       return '<block type="zk_mqtt_print"><value name="MSG">' +
         '<block type="zk_mqtt_msg"></block></value></block>';
     }
+    /* 第八十六轮：舵机初始化 / 设置角度默认接变量 sv，和官方示例一致 */
+    if (type === 'zk_servo_init' || type === 'zk_servo_set') {
+      var nameVal = '<block type="variables_get"><field name="VAR">sv</field></block>';
+      if (type === 'zk_servo_init') {
+        return '<block type="zk_servo_init"><field name="PIN">1</field>' +
+          '<value name="NAME">' + nameVal + '</value></block>';
+      }
+      return '<block type="zk_servo_set"><value name="NAME">' + nameVal + '</value></block>';
+    }
     /* 第八十轮：掌控IOT 平台积木
        · CLIENT_ID / USER / PASSWORD 自动带入「设备管理」生成的凭据
        · 主题默认取掌控IOT 窗口里复制出来的第一个主题 */
@@ -459,7 +468,9 @@
       'zk_ds18_temp', 'zk_ds18_ok'] },
     ultrasonic: { name: '超声波', colour: C.ultra, types: ['zk_ultra', 'zk_ultra_cm',
       'zk_ultra_mm', 'zk_ultra_near'] },
-    servo: { name: '舵机', colour: C.servo, types: ['zk_servo', 'zk_servo_get', 'zk_servo_off'] },
+    /* 第八十六轮：educore 官方舵机三件套（初始化 / 设置角度 / 读角度 / 停止） */
+    servo: { name: '舵机', colour: C.servo, types: ['zk_servo_init', 'zk_servo_set',
+      'zk_servo', 'zk_servo_get', 'zk_servo_off'] },
     ir: { name: '红外', colour: C.ir, types: ['zk_ir', 'zk_when_ir'] },
     /* 第三十六轮：人体红外传感器（PIR） */
     pir: { name: '人体红外', colour: C.ir, types: ['zk_pir', 'zk_pir_count', 'zk_pir_reset'] },
@@ -606,7 +617,9 @@
       types: ['zk_gps_init', 'zk_gps_parse', 'zk_gps_data', 'zk_gps_ready']
     },
     qrcode: { name: '二维码', colour: C.oled, types: ['zk_qrcode'] },
-    rfid: { name: 'RFID 射频卡', colour: C.color, types: ['zk_rfid_scan', 'zk_rfid_id'] },
+    /* 第八十六轮：初始化 / 阻塞·非阻塞读取 / 等待秒数读取 / 取序列号 */
+    rfid: { name: 'RFID 射频卡', colour: C.color, types: ['zk_rfid_init', 'zk_rfid_scan',
+      'zk_rfid_scan_wait', 'zk_rfid_id'] },
     speech2: { name: '离线语音识别', colour: C.mic, types: ['zk_speech2_init', 'zk_speech2_result'] },
     /* 第六十轮：画笔（拓展库「其他」类别里的设备，非硬件）。
        分类名用「画笔」，与 Scratch 一致；积木只作用于舞台。 */

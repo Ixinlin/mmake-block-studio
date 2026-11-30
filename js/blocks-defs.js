@@ -902,6 +902,38 @@
     previousStatement: null, nextStatement: null, colour: C.servo, inputsInline: true
   }, function () { this.getInput('A').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">90</field></shadow>')); });
 
+  /* 第八十六轮：educore 官方舵机积木
+     参考 D:/Downloads/舵机积木.mxml 与 刷卡开锁易实现/舵机 学习活动2：
+       educore_servo_init  → sv = servo(1)
+       educore_servo_angle → sv.angle(180)
+     用 input_value 接变量块，官方 mxml 里的 variables_get 可直接导入。 */
+  def('zk_servo_init', {
+    message0: '舵机初始化 %1 引脚 %2 或直接 %3',
+    args0: [
+      { type: 'input_value', name: 'NAME' },
+      { type: 'field_dropdown', name: 'PIN', options: ZKB.PIN_DIGITAL_OPTIONS },
+      { type: 'input_value', name: 'DIRECT', check: 'Number' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.servo, inputsInline: true,
+    tooltip: 'sv = servo(1)：初始化舵机。引脚选 P0~P10，也可在「直接」里填接口编号（默认 1）'
+  }, function () {
+    this.getInput('DIRECT').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">1</field></shadow>'));
+  });
+
+  def('zk_servo_set', {
+    message0: '设置舵机 %1 角度为 %2',
+    args0: [
+      { type: 'input_value', name: 'NAME' },
+      { type: 'input_value', name: 'ANGLE', check: 'Number' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.servo, inputsInline: true,
+    tooltip: 'sv.angle(60)：设置舵机角度，范围 0~180°'
+  }, function () {
+    this.getInput('ANGLE').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">60</field></shadow>'));
+  });
+
   // 红外传感器
   def('zk_ir', {
     message0: '红外传感器检测到障碍物？',
@@ -1367,6 +1399,18 @@
     args0: [{ type: 'field_variable', name: 'VAR', variable: '列表', variableTypes: ['LIST'], defaultType: 'LIST' }],
     previousStatement: null, nextStatement: null, colour: C.variable, inputsInline: true
   });
+  /* 第八十六轮：教材「刷卡开锁易实现」参考工程里的官方 mpython_return_list
+     兼容块（列表变量赋值）。只在导入官方 mxml 时出现，不进工具箱。 */
+  def('zk_list_return', {
+    message0: '创建列表 %1 内容为 %2',
+    args0: [
+      { type: 'input_value', name: 'LIST_NAME' },
+      { type: 'input_value', name: 'LIST_ITEMS' }
+    ],
+    previousStatement: null, nextStatement: null, colour: '#8e5cd5', inputsInline: true,
+    tooltip: '兼容官方 mpython_return_list：把一组内容赋给列表变量'
+  });
+
   def('zk_list_clear', {
     message0: '删除 %1 的全部项目',
     args0: [{ type: 'input_value', name: 'LIST', check: 'Array' }],
@@ -3126,18 +3170,47 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
      这里拆成两块，与本项目其它传感器保持一致的风格：
        zk_rfid_scan —— 语句积木，读卡（相当于官方积木本体）
        zk_rfid_id   —— 值积木，取最近一次读到的卡号 */
+  /* 第八十六轮：官方 educore.rfid 积木（参考 RFID射频卡积木.mxml / .py）
+       educore_rfid_init           → scan_rfid = rfid(sda=1, scl=0)
+       educore_rfid_scanning       → rfid.scanning()（阻塞 / 非阻塞）
+       educore_rfid_scanning_time  → rfid.scanning(wait=1)
+       educore_rfid_serial_number  → rf.serial_number() */
+  var RFID_PIN_OPTS = [['P1', '1'], ['P0', '0']].concat(
+    ZKB.PIN_DIGITAL_OPTIONS.filter(function (o) { return o[1] !== '0' && o[1] !== '1'; }));
+
+  def('zk_rfid_init', {
+    message0: '初始化 RFID SDA %1 SCL %2',
+    args0: [
+      { type: 'field_dropdown', name: 'SDA', options: RFID_PIN_OPTS },
+      { type: 'field_dropdown', name: 'SCL', options: RFID_PIN_OPTS }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.color, inputsInline: true,
+    tooltip: 'scan_rfid = rfid(sda=1, scl=0)：按 I2C 引脚初始化射频卡模块'
+  });
+
   def('zk_rfid_scan', {
-    message0: '扫描 RFID 卡',
-    args0: [], previousStatement: null, nextStatement: null, colour: C.color,
+    message0: '读取 RFID 卡片信息，以 %1 方式',
+    args0: [{ type: 'field_dropdown', name: 'TYPE', options: [['阻塞', ''], ['非阻塞', 'noblock']] }],
+    previousStatement: null, nextStatement: null, colour: C.color,
     inputsInline: true,
-    tooltip: 'rfid.scanning()：读取射频卡序列号，结果存入卡号。' +
+    tooltip: 'rfid.scanning()：阻塞方式等待读卡，非阻塞方式立即返回。' +
       '仿真中点击卡片面板上的卡A/卡B/卡C即可模拟刷卡'
   });
 
+  def('zk_rfid_scan_wait', {
+    message0: '读取 RFID 卡片信息，等待 %1 秒',
+    args0: [{ type: 'input_value', name: 'SEC', check: 'Number' }],
+    previousStatement: null, nextStatement: null, colour: C.color, inputsInline: true,
+    tooltip: 'rfid.scanning(wait=1)：最多等待指定秒数读取射频卡'
+  }, function () {
+    this.getInput('SEC').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">1</field></shadow>'));
+  });
+
   def('zk_rfid_id', {
-    message0: 'RFID 卡号',
+    message0: '获取 RFID 卡片序列号',
     args0: [], output: 'String', colour: C.color,
-    tooltip: '读取最近一次刷到的射频卡编号'
+    tooltip: 'rf.serial_number()：获取最近一次刷到的射频卡编号'
   });
 
   /* ---------- 离线语音识别模块（UART） ---------- */

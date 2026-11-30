@@ -437,6 +437,7 @@
           '<circle cx="30" cy="20" r="3.2" fill="#c9d4de"/>' +
           '</svg></div>' +
           '<div class="val">角度 <b id="v-servo">90</b>°</div>' +
+          '<div class="val" id="v-servo-pin" style="font-size:10px;color:#9aa3af">引脚：P1（servo(1)）</div>' +
           '<div class="chip-row"><span class="chip-btn" data-servo="0">0°</span><span class="chip-btn" data-servo="90">90°</span>' +
           '<span class="chip-btn" data-servo="180">180°</span></div>';
       case 'ir':
@@ -749,6 +750,7 @@
           '「用电脑定位」需用 http://localhost 打开页面并允许定位权限。</div>';
       case 'rfid':
         return '<div class="val">已读卡号：<b id="v-rfid">—</b></div>' +
+          '<div class="val" id="v-rfid-pins" style="font-size:10px;color:#9aa3af">SDA=P1　SCL=P0</div>' +
           '<div class="chip-row" id="rfid-cards">' +
           [['1380013800', '卡A'], ['1380013801', '卡B'], ['1380013802', '卡C']]
             .map(function (p) { return '<span class="chip-btn" data-rfid="' + p[0] + '">' + p[1] + '</span>'; }).join('') +
@@ -3227,6 +3229,13 @@
       set('v-ntp-time', d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
     }
+    /* 第八十六轮：舵机引脚 / RFID SDA·SCL 随官方积木初始化同步 */
+    var rt86 = (ZKB.SimEngine && ZKB.SimEngine.runtime) ? ZKB.SimEngine.runtime() : null;
+    if (rt86 && rt86.rfid) set('v-rfid-pins', 'SDA=P' + rt86.rfid.sda + '　SCL=P' + rt86.rfid.scl);
+    var sd86 = (ZKB.state && ZKB.state.devices && ZKB.state.devices.servo)
+      ? (ZKB.state.devices.servo[1] || {}) : null;
+    if (sd86) set('v-servo-pin', '引脚：P' + (sd86.pinLabel || sd86.pin || '1') +
+      '（servo(' + (sd86.pin || '1') + ')）');
     set('v-mqtt', n.mqtt.connected
       ? '已连接 ' + (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '真实服务器 ' : '') + (n.mqtt.host || '')
       : '未连接');

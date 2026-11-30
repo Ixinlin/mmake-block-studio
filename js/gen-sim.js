@@ -162,9 +162,16 @@
       v(b, 'X', '0') + ', ' + v(b, 'Y', '0') + ');\n';
   };
 
-  /* 刷卡是语句积木（与官方 newrfid_scan 一致） */
-  F['zk_rfid_scan'] = function () {
-    return 'S.rfid.scan();\n';
+  /* 第八十六轮：educore.rfid 官方积木（初始化 / 阻塞·非阻塞 / 等待秒数 / 卡号） */
+  F['zk_rfid_init'] = function (b) {
+    return 'S.rfid.setup(' + JSON.stringify(b.getFieldValue('SDA') || '1') + ', ' +
+      JSON.stringify(b.getFieldValue('SCL') || '0') + ');\n';
+  };
+  F['zk_rfid_scan'] = function (b) {
+    return 'S.rfid.scan(' + JSON.stringify(b.getFieldValue('TYPE') || '') + ');\n';
+  };
+  F['zk_rfid_scan_wait'] = function (b) {
+    return 'S.rfid.scanWait(' + v(b, 'SEC', '1') + ');\n';
   };
   F['zk_rfid_id'] = function () {
     return ["S.rfid.last", NONE];
@@ -430,6 +437,14 @@
   /* 第四十五轮：初始化超声波（官方 mxml 用） */
   F['zk_ultra_init'] = function (b) { return 'S.ultraInit(' + inst(b) + ');\n'; };
   F['zk_servo'] = function (b) { return 'S.servo(' + inst(b) + ', ' + v(b, 'A', '90') + ');\n'; };
+  /* 第八十六轮：educore 官方舵机 */
+  F['zk_servo_init'] = function (b) {
+    return 'S.servoInit(' + v(b, 'DIRECT', '1') + ', ' +
+      JSON.stringify(b.getFieldValue('PIN') || '1') + ');\n';
+  };
+  F['zk_servo_set'] = function (b) {
+    return 'S.servo(' + inst(b) + ', ' + v(b, 'ANGLE', '60') + ');\n';
+  };
   F['zk_ir'] = function (b) { return ['S.ir(' + inst(b) + ')', ATOM]; };
 
   F['zk_heat'] = function (b) { return 'S.heater(' + inst(b) + ', ' + b.getFieldValue('V') + ');\n'; };
@@ -857,6 +872,9 @@
   F['zk_var_hide'] = function (b) { return 'S.hideVar(' + JSON.stringify(varInfo(b).name) + ');\n'; };
   F['zk_list_show'] = function (b) { return 'S.showList(' + JSON.stringify(varInfo(b).name) + ');\n'; };
   F['zk_list_hide'] = function (b) { return 'S.hideList(' + JSON.stringify(varInfo(b).name) + ');\n'; };
+  F['zk_list_return'] = function (b) {
+    return 'S.log("列表已创建：" + JSON.stringify(' + v(b, 'LIST_ITEMS', '[]') + '));\n';
+  };
   F['zk_list_clear'] = function (b) { return 'S.listClear(' + v(b, 'LIST', '[]') + ');\n'; };
   F['zk_list_contains'] = function (b) {
     return ['S.listContains(' + v(b, 'LIST', '[]') + ', ' + v(b, 'ITEM', '""') + ')', ATOM];

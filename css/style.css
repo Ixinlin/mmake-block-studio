@@ -1984,7 +1984,7 @@ body.zkb-hide-pane #btn-toggle-pane{background:#1e5aa8; color:#fff; border-color
 
 /* ---------- 常驻缩放条（桌面也可用，手机端才多出面板按钮） ---------- */
 #mobile-bar{
-  position:fixed; right:8px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 8px); z-index:1250;
+  position:fixed; right:8px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 4px); z-index:1250;
   display:flex; align-items:center; gap:6px;
 }
 .mb-zoom{
@@ -2052,8 +2052,9 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
   /* 第八十四轮：logo 卡片尺寸统一由末尾 900px 断点控制（圆角矩形） */
   .tb-btn{height:28px; padding:0 7px; font-size:11px;}
   .menu{top:32px;}
-  body.zkb-portrait #bottom-tools{bottom:calc(var(--status-h) * var(--ui-zoom,1) + 44px);}
-  #mobile-bar{right:6px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 6px); gap:4px;}
+  /* 第八十六轮：手机端两组悬浮按钮整体下移，靠近底部但不压状态栏 */
+  body.zkb-portrait #bottom-tools{bottom:calc(var(--status-h) * var(--ui-zoom,1) + 30px);}
+  #mobile-bar{right:6px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 2px); gap:4px;}
   .mb-btn{height:24px; min-width:24px;}
   .mb-btn.mb-val{min-width:40px;}
   .pane-toggle{height:30px; padding:0 8px;}

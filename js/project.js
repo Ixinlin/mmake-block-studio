@@ -397,6 +397,27 @@
     'hunan_ledon_m1m2_Forward_mPython': 'zk_parrot_speed',
     'hunan_ledon_m1m2_off_mPython': 'zk_parrot_stop',
     'hunan_LeDong_servo': 'zk_servo',
+    /* 第八十六轮：educore 官方舵机 / RFID（D:/Downloads 参考程序） */
+    'educore_servo_init': 'zk_servo_init',
+    'educore_servo_angle': 'zk_servo_set',
+    'educore_servo': 'zk_servo_set',
+    'educore_rfid_init': 'zk_rfid_init',
+    'educore_rfid_scanning': 'zk_rfid_scan',
+    'educore_rfid_scanning_time': 'zk_rfid_scan_wait',
+    'educore_rfid_serial_number': 'zk_rfid_id',
+    /* 官方引脚 shadow 值块 → 本项目数字块 */
+    'ledong_v2_all': 'math_number',
+    'mpython_v3_all': 'math_number',
+    /* 教材「刷卡开锁易实现」里的官方列表/字典块（兼容导入，不进工具箱） */
+    'mpython_return_list': 'zk_list_return',
+    'text_list': 'text', 'text_dict': 'text',
+    /* 教材里的列表/字典判断块，映射到本项目已有的「包含？」积木 */
+    'list_item_exist': 'zk_list_contains', 'dict_key_exist': 'zk_list_contains',
+    'dict_create_with': 'zk_list_return',
+    'dict_create_with_items_insert': 'lists_create_with',
+    'dict_key_value': 'lists_getIndex',
+    /* 教材里的「等待 N 秒」官方块 */
+    'mpython_sleep_ms': 'zk_wait_sec',
     /* 无线 */
     'hunan_mpython_radio_send': 'zk_radio_send',
     /* 第四十五轮：官方「收到的广播内容」是**语句型**（带 next），
@@ -683,6 +704,13 @@
     ],
     'LeDong_Active_buzzer_set_false': [
       { v: 'set_digital_P', map: { set_digital: 'PIN' } }
+    ],
+    /* 第八十六轮：educore_rfid_init 的 SDA/SCL 官方写在 value 的 shadow 里，
+       本项目是块级下拉字段；必须提升，否则 alignInputNames 会把值口删掉，
+       引脚退回默认的 P1/P1（正确应为 P1/P0）。 */
+    'educore_rfid_init': [
+      { v: 'sda', map: { NUM: 'SDA', mpython_v3_all: 'SDA', ledong_v2_all: 'SDA' } },
+      { v: 'scl', map: { NUM: 'SCL', mpython_v3_all: 'SCL', ledong_v2_all: 'SCL' } }
     ]
   };
 
@@ -801,8 +829,32 @@
       if (split) to = split(el);
       /* 先用「原始官方类型」查逆向表翻输入名，再改类型。
          顺序不能反：改了类型就找不到对应的名字表了。 */
+      /* 教材 mpython_sleep_ms 的秒数口叫 duration，本项目等待块叫 SEC */
+      if (t === 'mpython_sleep_ms') {
+        var dvs = el.childNodes;
+        for (var di = 0; di < dvs.length; di++) {
+          if (dvs[di].nodeType === 1 && dvs[di].nodeName === 'value' &&
+            dvs[di].getAttribute('name') === 'duration') dvs[di].setAttribute('name', 'SEC');
+        }
+      }
       var r = REV[t] || REV[to];
       if (r) renameChildren(el, r);
+      /* 第八十六轮：官方引脚 shadow（ledong_v2_all / mpython_v3_all）改成
+         math_number 后，内部字段名也要从原类型名改成 NUM，否则读数恒为 0。 */
+      if ((t === 'ledong_v2_all' || t === 'mpython_v3_all') && to === 'math_number') {
+        var pf = el.getElementsByTagName('field')[0];
+        if (pf) pf.setAttribute('name', 'NUM');
+      }
+      /* educore_rfid_scanning 的 type 字段 → 本项目 TYPE（阻塞 / 非阻塞） */
+      if (t === 'educore_rfid_scanning' && to === 'zk_rfid_scan') {
+        var tf = el.getElementsByTagName('field')[0];
+        if (tf) tf.setAttribute('name', 'TYPE');
+      }
+      /* 教材列表 / 字典 shadow → 文本块时同步改字段名 */
+      if ((t === 'text_list' || t === 'text_dict') && to === 'text') {
+        var tf2 = el.getElementsByTagName('field')[0];
+        if (tf2) tf2.setAttribute('name', 'TEXT');
+      }
       /* 第六十轮：官方多口积木的口名结构转换（拼接文本） */
       fixTextJoin(el, t);
       if (to) el.setAttribute('type', to);
@@ -1198,6 +1250,16 @@
     'zk_gps_ready': { type: 'zk_gps_ready' },
     'zk_oled_show': { type: 'mpython_display_Show' },
     'zk_servo': { type: 'hunan_LeDong_servo', v: { A: 'servo_angle' } },
+    /* 第八十六轮：官方 educore 积木的导出映射（与 TYPE_ALIAS 互逆） */
+    'zk_servo_init': { type: 'educore_servo_init', v: { NAME: 'name', DIRECT: 'pin' } },
+    'zk_servo_set': { type: 'educore_servo_angle', v: { NAME: 'name', ANGLE: 'angle' } },
+    'zk_rfid_init': { type: 'educore_rfid_init', v: { SDA: 'sda', SCL: 'scl' } },
+    'zk_rfid_scan_wait': { type: 'educore_rfid_scanning_time', v: { SEC: 'time' } },
+    'zk_list_return': { type: 'mpython_return_list',
+      v: { LIST_NAME: 'list_name', LIST_ITEMS: 'list_items' } },
+    'zk_list_contains': { type: 'list_item_exist',
+      v: { LIST: 'list_name', ITEM: 'list_item' } },
+    /* zk_rfid_id 继续导出为教材里的 hunan_mpython_bluebit_newrfid_getserial */
     'zk_music_stop': { type: 'hunan_microbit_music_stop' },
 
     /* ---------- 无线 ---------- */
