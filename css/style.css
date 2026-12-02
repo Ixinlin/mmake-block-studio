@@ -214,6 +214,8 @@ rect.zk-board-group{
 .stage-color-choice.dark{color:#222;}
 .stage-color-choice:hover{transform:translateY(-1px); box-shadow:0 3px 7px rgba(0,0,0,.22);}
 .stage-color-choice.on{outline:2px solid #e8281e; outline-offset:1px; font-weight:800;}
+/* 第九十轮：直流电机方向按钮要放文字，比颜色小圆块宽一些 */
+.stage-motor-choice{width:auto; min-width:48px; height:22px; padding:0 7px; border-radius:6px; line-height:20px; color:#fff;}
 
 /* 左下角按钮组（拓展库 / 素材） */
 /* 左下角工具条：作为 #app 的直接子元素，与左侧积木区同级并置于最上层。

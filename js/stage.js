@@ -1247,6 +1247,8 @@
     it._sy = Math.max(Math.round(VH * 0.60), Math.min(VH - 40, it._sy));
     it.x = Math.round(it._sx); it.y = Math.round(it._sy - 20);
     it._stopped = stopped;
+    /* 第九十轮：同步给设备状态，虚拟仿真小车的「状态」栏才能显示避障停车 */
+    c._stopped = stopped;
 
     /*—— 车头前方超声波测距（积木「小车前方距离」读的就是这个值）——
        沿车头方向发射射线，命中最近的行人 / 路树 / 红绿灯等元素（2px = 1cm） */
@@ -2372,6 +2374,17 @@
     angleSensor: {
       dev: 'angle', title: '角度 · 直接拖动调节',
       fields: [{ key: 'deg', label: '角度', min: 0, max: 180, step: 1, unit: '°' }]
+    },
+    /* 第九十轮：直流电机点按钮快速切换方向，也能拖滑杆精调转速 */
+    dcMotor: {
+      dev: 'motor', title: '直流电机 · 快速调节',
+      choiceClass: 'stage-motor-choice', speedChoice: true,
+      choices: [
+        { value: '60', label: '正转', swatch: '#2fa96b', vel: 60 },
+        { value: '-60', label: '反转', swatch: '#e08a2b', vel: -60 },
+        { value: '0', label: '停止', swatch: '#8a94a6', vel: 0 }
+      ],
+      fields: [{ key: 'vel', label: '转速', min: -100, max: 100, step: 10, unit: '' }]
     }
   };
   var paramNodes = {};   /* uid → {fo, card, rows} */
@@ -2379,8 +2392,9 @@
   /* 第八十九轮：参数卡高度按内容类型算（滑杆一行 / 颜色按钮两行） */
   function specHeight(spec) {
     if (!spec) return 30;
-    if (spec.choices) return 22 + 38 + 8;
-    return 22 + (spec.fields || []).length * 22 + 8;
+    var h = 22 + (spec.fields || []).length * 22 + 8;
+    if (spec.choices) return h + 38;
+    return h;
   }
 
   function makeParamCard(it, spec) {
@@ -2426,17 +2440,27 @@
       spec.choices.forEach(function (ch) {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'stage-color-choice' + (ch.dark ? ' dark' : '');
+        b.className = (spec.choiceClass || 'stage-color-choice') + (ch.dark ? ' dark' : '');
         b.style.background = ch.swatch;
         b.textContent = ch.label;
-        b.title = ch.label + '色';
-        b.setAttribute('data-color-choice', ch.value);
+        b.title = spec.speedChoice ? (ch.label + '直流电机') : (ch.label + '色');
+        b.setAttribute(spec.speedChoice ? 'data-motor-choice' : 'data-color-choice', ch.value);
         b.addEventListener('click', function () {
           var dv = (ZKB.state && ZKB.state.devices) ? ZKB.state.devices[spec.dev] : null;
-          var pre = ZKB.COLOR_PRESETS && ZKB.COLOR_PRESETS[ch.value];
-          if (!dv || !pre) return;
-          Object.keys(pre).forEach(function (k) { dv[k] = pre[k]; });
-          dv.name = ch.value;
+          if (!dv) return;
+          if (spec.speedChoice) {
+            dv.vel = ch.vel !== undefined ? ch.vel : Number(ch.value);
+            var rv = rows.vel;
+            if (rv) {
+              rv.input.value = dv.vel;
+              rv.out.textContent = dv.vel + '';
+            }
+          } else {
+            var pre = ZKB.COLOR_PRESETS && ZKB.COLOR_PRESETS[ch.value];
+            if (!pre) return;
+            Object.keys(pre).forEach(function (k) { dv[k] = pre[k]; });
+            dv.name = ch.value;
+          }
           Object.keys(btns).forEach(function (k) {
             btns[k].classList.toggle('on', k === ch.value);
           });
@@ -2509,11 +2533,18 @@
       /* 第八十九轮：颜色按钮高亮跟随当前识别色；
          颜色若在仿真卡片 / 程序里被改，舞台元素下一帧自动重绘。 */
       if (spec.choices && rec.rows.__choices) {
+        var activeKey = '';
+        if (spec.speedChoice) {
+          var vv = Number(dv.vel) || 0;
+          activeKey = vv === 0 ? '0' : (vv > 0 ? '60' : '-60');
+        } else {
+          activeKey = dv.name;
+        }
         Object.keys(rec.rows.__choices).forEach(function (k) {
-          rec.rows.__choices[k].classList.toggle('on', k === dv.name);
+          rec.rows.__choices[k].classList.toggle('on', k === activeKey);
         });
-        if (dv.name !== rec.lastColor) {
-          rec.lastColor = dv.name;
+        if (activeKey !== rec.lastChoice) {
+          rec.lastChoice = activeKey;
           renderItem(it);
           updateItemLabel(it);
         }

@@ -1522,16 +1522,8 @@
           ? ZKB.Project.remapTypes(parsed.xml)
           : ZKB.Project.remapTypes(xmlText);
       }
-      var dom = Blockly.utils.xml.textToDom(xmlText);
-      Blockly.Xml.domToWorkspace(dom, ws);
-      ZKB.SimBoard.setDevices(ex.devices || []);
-      /* 第三十四轮：示例自带拓展设备 → 自动接线；
-         第七十七轮：官方示例按积木内容自动补齐设备并接线 */
-      if (ex.official) autoAddDevices();
-      else if (ex.devices && ex.devices.length) autoConnectDevices();
-      rebuildToolbox();
-      refreshCode();
-      /* 示例可指定舞台情景：载入后自动切换（如避障小车 → 交通路口） */
+      /* 示例可指定舞台情景：先切情景，后面才能把 XML 里的元素键换成
+         本情景真正生成的 uid（元素 uid 每次切情景都会变）。 */
       if (ex.scene && ZKB.Stage && ZKB.Stage.applyScene) {
         /* 第三十八轮：先切到舞台模式，否则情景切了但当前是虚拟仿真视图，
            学生看不到效果（右上角标签页也停在「虚拟仿真」）。 */
@@ -1560,21 +1552,42 @@
         'zk_look_colorfx', 'zk_look_cleareffects',
         'zk_look_layerop', 'zk_look_layern',
         'zk_el_walk', 'zk_el_walk_done'];
+      var pool = [];
       if (elKeys.length && ZKB.Stage && ZKB.Stage.getItems) {
-        /* 按积木里写的元素键（如果写的是键名而非 uid）优先匹配 */
-        var pool = elKeys.map(function (k) {
+        pool = elKeys.map(function (k) {
           return ZKB.Stage.getItems().filter(function (i) { return i.k === k; })[0];
         }).filter(Boolean);
+      }
+      var dom = Blockly.utils.xml.textToDom(xmlText);
+      /* 第九十轮：必须在 domToWorkspace **之前**把 XML 里的元素键换成 uid。
+         Blockly 的 FieldDropdown 遇到不在选项里的值（如 pedestrian）会悄悄
+         改成第一个选项（交通情景里的「红绿灯 it2」），之后明明按 elKeys
+         匹配也看不到原键，示例④的行人自然不会动。 */
+      Array.prototype.forEach.call(dom.getElementsByTagName('field'), function (f) {
+        if (f.getAttribute('name') !== 'EL' || !pool.length) return;
+        var key = (f.textContent || '').trim();
+        var hit = pool.filter(function (it) { return it.k === key; })[0];
+        if (hit) f.textContent = hit.uid;
+      });
+      Blockly.Xml.domToWorkspace(dom, ws);
+      ZKB.SimBoard.setDevices(ex.devices || []);
+      /* 第三十四轮：示例自带拓展设备 → 自动接线；
+         第七十七轮：官方示例按积木内容自动补齐设备并接线 */
+      if (ex.official) autoAddDevices();
+      else if (ex.devices && ex.devices.length) autoConnectDevices();
+      rebuildToolbox();
+      refreshCode();
+      /* 兜底：XML 没写元素键的老示例（elKey / 空下拉）仍按 elKeys 顺序填 */
+      if (pool.length) {
+        var uids = pool.map(function (it) { return it.uid; });
         ws.getAllBlocks(false).forEach(function (b) {
           if (EL_BLOCKS.indexOf(b.type) < 0) return;
           var f = b.getField('EL');
           if (!f) return;
           var cur = String(f.getValue() || '');
-          /* 已经是有效 uid 就不动 */
-          if (cur && cur.indexOf('it') === 0) return;
-          /* 优先按积木里写的元素键匹配（示例 XML 里写 car / pedestrian） */
-          var hit = pool.filter(function (it) { return it.k === cur; })[0];
-          if (!hit) hit = pool[0];
+          /* 已经换成某个明确元素（含预替换后的 uid）就不动 */
+          if (uids.indexOf(cur) >= 0) return;
+          var hit = pool.filter(function (it) { return it.k === cur; })[0] || pool[0];
           if (hit) f.setValue(hit.uid);
         });
       }

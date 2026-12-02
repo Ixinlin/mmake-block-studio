@@ -613,7 +613,12 @@
     var c = known || { name: String(city || '北京') };
     var m = Math.max(1, Math.min(12, month || new Date().getMonth() + 1));
     var row = (WEATHER_MONTHS[c.name] || WEATHER_MONTHS['北京'])[m - 1];
-    var jitter = function (v) { return Math.round(v + (Math.random() - 0.5) * 6); };
+    /* 第九十轮：高低温用同一个随机偏移，避免出现「高温 9℃ / 低温 9℃」
+       甚至低温反超高温（独立抖动 ±3℃ 时相邻月份小温差会翻转）。 */
+    var shift = Math.round((Math.random() - 0.5) * 6);
+    var hi = Math.max(-19, Math.min(50, Math.round(row[0] + shift)));
+    var lo = Math.max(-20, Math.min(hi - 1, Math.round(row[1] + shift)));
+    if (hi - lo < 1) hi = lo + 1;
     var kinds = ['晴', '多云', '阴', '阵雨', '雷阵雨'];
     /* 月份越冷，风通常越大；给出稳定的风向与风力（离线也要能查得到） */
     var windDirDeg = [0, 45, 90, 135, 180, 225, 270, 315][
@@ -621,7 +626,7 @@
     var windKmh = Math.round((c.lat || 30) > 35 ? 12 + Math.random() * 14 : 6 + Math.random() * 12);
     return {
       city: c.name, text: row[2],
-      high: jitter(row[0]), low: jitter(row[1]),
+      high: hi, low: lo,
       humidity: Math.max(25, Math.min(95, Math.round(55 + (row[0] - 18) * 1.6 + (Math.random() - 0.5) * 20))),
       wind: windDirText(windDirDeg),
       windDirDeg: windDirDeg,

@@ -447,25 +447,30 @@
         return '<div class="val">功率 <b id="v-heater">0</b>%</div>' + slider('heater', '加热功率', 0, 100, 0);
       case 'car':
         return '<canvas id="car-map" width="150" height="92" style="width:100%;max-width:150px;aspect-ratio:150/92;border:1px solid #dfe4ea;border-radius:6px;background:#f3faf5;cursor:crosshair" title="点击地图放置障碍物，右键障碍物移除"></canvas>' +
-          '<div class="val">左轮 <b id="v-car-l">0</b>　右轮 <b id="v-car-r">0</b></div>' +
+          '<div class="val">状态 <b id="v-car-state">停止</b>　左轮 <b id="v-car-l">0</b>　右轮 <b id="v-car-r">0</b>　方向 <b id="v-car-deg">90</b>°</div>' +
+          '<div class="chip-row">' +
+          [['f', '前进'], ['b', '后退'], ['l', '左转'], ['r', '右转'], ['s', '停止']].map(function (d) {
+            return '<span class="chip-btn' + (d[0] === 's' ? ' on' : '') + '" data-car-dir="' + d[0] + '">' + d[1] + '</span>';
+          }).join('') + '</div>' +
+          slider('car', '车速', 0, 100, 60) +
           '<div class="chip-row"><span class="chip-btn" id="car-clear-obs">清除障碍物</span>' +
           '<span class="chip-btn" id="car-reset-pos">复位小车</span></div>' +
-          '<div class="val" style="font-size:10px;color:#9aa3af">左键放障碍物 / 右键移除 / 前方障碍 <b id="v-car-dist">--</b> cm</div>';
+          '<div class="val" style="font-size:10px;color:#9aa3af">左键放障碍物 / 右键移除 / 障碍 <b id="v-car-obs">0</b> 个 / 前方 <b id="v-car-dist">--</b> cm</div>';
       case 'motor':
         return '<div class="rotor-wrap"><svg viewBox="0 0 66 46" width="66" height="46">' +
           '<rect x="4" y="14" width="30" height="24" rx="5" fill="#5a6672"/>' +
           '<rect x="4" y="14" width="7" height="24" rx="3" fill="#48525c"/>' +
           '<rect x="34" y="23" width="10" height="5" fill="#9aa6b0"/>' +
           '<g transform="translate(50,25)">' +
-          '<g class="spin motor-spin">' +
+          '<g class="motor-spin">' +
           [0, 90, 180, 270].map(function (a) {
             return '<path d="M0,0 Q9,-7 15,-2 Q9,4 0,0Z" fill="#8ecae6" transform="rotate(' + a + ')"/>';
           }).join('') +
           '</g><circle r="3.4" fill="#4a5560"/></g>' +
           '</svg></div>' +
-          '<div class="val">转速 <b id="v-motor">0</b></div>' +
+          '<div class="val">状态 <b id="v-motor-state">停止</b>　转速 <b id="v-motor">0</b></div>' +
           '<div class="chip-row"><span class="chip-btn" data-motor="60">正转</span><span class="chip-btn" data-motor="-60">反转</span>' +
-          '<span class="chip-btn" data-motor="0">停止</span></div>';
+          '<span class="chip-btn on" data-motor="0">停止</span></div>';
       case 'pump':
         return '<div class="val">状态 <b id="v-pump">关闭</b>　功率 <b id="v-pump-p">0</b>%</div>' +
           slider('pump', '水泵功率', 0, 100, 0);
@@ -2016,19 +2021,10 @@
     if (base === 'motor') {
       card.querySelectorAll('[data-motor]').forEach(function (b) {
         b.addEventListener('click', function () {
-          var vv = parseInt(b.getAttribute('data-motor'), 10);
-          DV.vel = vv;
-          card.querySelector('#v-motor').textContent = vv;
-          card.classList.toggle('running', vv !== 0);
-          var blade = card.querySelector('.motor-spin');
-          if (blade) {
-            if (vv === 0) blade.classList.remove('spin');
-            else {
-              blade.classList.add('spin');
-              blade.style.setProperty('--spin-dur', Math.max(0.08, 0.9 - Math.abs(vv) / 100 * 0.8) + 's');
-              blade.style.animationDirection = vv > 0 ? 'normal' : 'reverse';
-            }
-          }
+          DV.vel = parseInt(b.getAttribute('data-motor'), 10);
+          /* 第九十轮：统一走 painter，卡片与舞台元素显示同一套状态 */
+          if (painters[id]) painters[id]();
+          bus.emit('sensor-change', { dev: 'motor' });
         });
       });
     }
@@ -2601,8 +2597,11 @@
         var vv = Number(DV.vel) || 0;
         var v = card.querySelector('#v-motor');
         if (v) v.textContent = vv;
+        var st = card.querySelector('#v-motor-state');
+        if (st) st.textContent = vv === 0 ? '停止' : (vv > 0 ? '正转' : '反转');
         var blade = card.querySelector('.motor-spin');
         if (blade) {
+          /* 第九十轮：默认不挂 .spin，点正转 / 反转或程序驱动后才开始转 */
           if (vv === 0) blade.classList.remove('spin');
           else {
             blade.classList.add('spin');
@@ -2611,6 +2610,10 @@
           }
         }
         card.classList.toggle('running', vv !== 0);
+        card.querySelectorAll('[data-motor]').forEach(function (b) {
+          var bv = parseInt(b.getAttribute('data-motor'), 10);
+          b.classList.toggle('on', bv === 0 ? vv === 0 : (vv !== 0 && (bv > 0) === (vv > 0)));
+        });
       };
       painters[id] = paintMotor;
       paintMotor();
@@ -2657,9 +2660,34 @@
       };
     }
 
-    /* —— 小车：点击地图放置障碍物，右键移除 —— */
+    /* —— 小车：点击地图放置障碍物，右键移除；方向 / 车速 / 状态实时回显 —— */
     if (base === 'car') {
       bindCarMap(card, DV);
+      painters[id] = function () {
+        var deg = card.querySelector('#v-car-deg');
+        if (deg) deg.textContent = Math.round(DV.deg || 0);
+        var obs = card.querySelector('#v-car-obs');
+        if (obs) obs.textContent = (DV.obstacles || []).length;
+        var moving = (DV.l || 0) !== 0 || (DV.r || 0) !== 0;
+        var sv = card.querySelector('#v-car-state');
+        if (sv) {
+          if (!moving) sv.textContent = '停止';
+          else if (DV._stopped) sv.textContent = '避障停车';
+          else if (DV._dist != null && DV._dist < 30) sv.textContent = '前方障碍';
+          else sv.textContent = ['f', 'b', 'l', 'r'].indexOf(DV._dir) >= 0
+            ? ({ f: '前进', b: '后退', l: '左转', r: '右转' }[DV._dir]) : '行驶中';
+        }
+        var dir = DV._dir;
+        if (!dir || (dir !== 's' && !moving)) dir = 's';
+        card.querySelectorAll('[data-car-dir]').forEach(function (b) {
+          b.classList.toggle('on', b.getAttribute('data-car-dir') === dir);
+        });
+        var sl = card.querySelector('#sl-car');
+        if (sl && document.activeElement !== sl && moving) {
+          sl.value = Math.round(Math.abs((DV.l || 0) + (DV.r || 0)) / 2);
+        }
+      };
+      painters[id]();
     }
 
     /* —— 通讯网络卡片 —— */
@@ -3424,11 +3452,38 @@
       var idx = nearObs(pt(e));
       if (idx >= 0) c.obstacles.splice(idx, 1);
     });
+    /* 第九十轮：卡片直接控制小车方向 / 车速，和「小车 前进/后退…」积木等效 */
+    function applyDir(dir) {
+      var sl = card.querySelector('#sl-car');
+      var spd = Math.max(0, Math.min(100, Number(sl && sl.value) || 60));
+      var m = {
+        f: [spd, spd], b: [-spd, -spd], l: [-spd, spd], r: [spd, -spd], s: [0, 0]
+      };
+      var pair = m[dir] || m.s;
+      c.l = pair[0]; c.r = pair[1]; c._dir = dir;
+      card.querySelectorAll('[data-car-dir]').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-car-dir') === dir);
+      });
+      if (ZKB.SimEngine && ZKB.SimEngine.runtime) {
+        /* 让仿真引擎的卡片数字与日志同步（不重复写状态） */
+        try { ZKB.SimEngine.runtime().car('car', dir, spd); } catch (e) { }
+      }
+      bus.emit('sensor-change', { dev: 'car' });
+    }
+    card.querySelectorAll('[data-car-dir]').forEach(function (b) {
+      b.addEventListener('click', function () { applyDir(b.getAttribute('data-car-dir')); });
+    });
+    var carSl = card.querySelector('#sl-car');
+    if (carSl) carSl.addEventListener('input', function () {
+      applyDir(c._dir || 's');
+    });
     card.querySelector('#car-clear-obs').addEventListener('click', function () {
       c.obstacles.length = 0;
+      if (painters[id]) painters[id]();
     });
     card.querySelector('#car-reset-pos').addEventListener('click', function () {
-      c.x = 40; c.y = 50; c.deg = 90;
+      c.x = 40; c.y = 50; c.deg = 90; c._sx = 60; c._sy = 250;
+      applyDir('s');
     });
   }
 

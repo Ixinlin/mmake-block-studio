@@ -2143,6 +2143,9 @@
       var txt = spd < 1 ? '小车·停止' : '小车·' + spd + '%';
       /* 附带车头超声波测距（到行人 / 路树等障碍物） */
       if (c._dist != null && c._dist < 200) txt += '·距' + (c._target || '障碍物') + c._dist + 'cm';
+      /* 第九十轮：示例④红灯 / 障碍让行时给出明确提示 */
+      if (c._stopped) txt += '·让行停车';
+      else if (spd > 0 && c._dist != null && c._dist < 30) txt += '·避障';
       return txt;
     },
     dynamic: true

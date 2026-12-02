@@ -63,7 +63,7 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 点击颜色写入 name/r/g/b/c 并高亮',
     /dv\.name = ch\.value/.test(src.stage) && /classList\.toggle\('on', k === ch\.value\)/.test(src.stage));
   check('★ 颜色变化后舞台元素自动重绘',
-    /if \(dv\.name !== rec\.lastColor\)/.test(src.stage) &&
+    /if \(activeKey !== rec\.lastChoice\)/.test(src.stage) &&
     /renderItem\(it\)/.test(src.stage) && /updateItemLabel\(it\)/.test(src.stage));
   check('★ 仿真卡片新增颜色 painter 同步文本与高亮',
     /if \(base === 'color'\)/.test(src.board) &&
