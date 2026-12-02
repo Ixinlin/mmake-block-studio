@@ -563,7 +563,9 @@
           '<div class="fan-wrap"><svg viewBox="0 0 64 64" width="76" height="76">' +
           '<circle cx="32" cy="32" r="29" fill="none" stroke="#8794a3" stroke-width="2"/>' +
           '<circle cx="32" cy="32" r="20" fill="none" stroke="#a6b2c0" stroke-width="1.4"/>' +
-          '<g transform="translate(32,32)"><g class="spin fan-spin">' +
+          /* 第八十七轮：功率 0 时扇叶必须静止，初始不挂 spin，
+             由 paintFan 按功率决定是否添加动画类 */
+          '<g transform="translate(32,32)"><g class="fan-spin">' +
           [0, 120, 240].map(function (a) {
             return '<path d="M0,0 C0,-15 9,-21 13,-13 C16,-7 6,-2 0,0Z" fill="#5fb3d4" ' +
               'transform="rotate(' + a + ')"/>';

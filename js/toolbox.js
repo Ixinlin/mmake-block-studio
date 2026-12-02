@@ -323,7 +323,8 @@
         b('zk_wait_sec') + b('zk_wait_ms') + b('zk_wait_until') +
         grp('循环') +
         b('controls_repeat_ext') + b('controls_forever') +
-        b('controls_whileUntil') + b('controls_for') +
+        /* 第八十七轮：默认「重复直到条件满足」，仍可在积木里下拉切换 */
+        bf('controls_whileUntil', { MODE: 'UNTIL' }) + b('controls_for') +
         grp('循环控制') +
         /* 原来只放一块默认「跳出循环」，学生不知道下拉里还有「继续下一轮循环」；
            现在两块都预置好，直接拖即可。 */

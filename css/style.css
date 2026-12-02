@@ -2320,6 +2320,15 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 
 /* ============ 意见反馈弹窗（点击右下角版权触发） ============ */
 /* 第八十三轮：底部只保留「赞赏 / 公众号」两个可点入口 */
+/* 第八十七轮：积木分类飞出层右上角的「收起」按钮 */
+.zk-flyout-collapse{
+  position:fixed; z-index:1300; display:none;
+  padding:3px 9px; border:1px solid #f4c7c2; border-radius:6px;
+  background:rgba(255,255,255,.97); color:#e8281e;
+  font-size:15px; font-weight:800; cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.zk-flyout-collapse:hover{background:#fff1ef; border-color:#e8281e;}
 #status-right{cursor:default; display:flex; align-items:center; gap:2px; flex-wrap:wrap;}
 .status-link{
   border:0; background:transparent; color:inherit; font:inherit; cursor:pointer;

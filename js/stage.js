@@ -2333,6 +2333,36 @@
     lightSensor: {
       dev: 'lightExt', title: '光线 · 直接拖动调节',
       fields: [{ key: 'v', label: '亮度', min: 0, max: 4095, step: 10, unit: '' }]
+    },
+    /* 第八十七轮：教材常用的传感器在舞台模式下也能直接拖参数，
+       不必再切到「虚拟仿真」找卡片。键是舞台元素 key，dev 是设备状态名。 */
+    pot: {
+      dev: 'soil', title: '土壤湿度 · 直接拖动调节',
+      fields: [{ key: 'v', label: '湿度', min: 0, max: 4095, step: 10, unit: '' }]
+    },
+    pm25Sensor: {
+      dev: 'pm25', title: 'PM2.5 · 直接拖动调节',
+      fields: [{ key: 'v', label: '浓度', min: 0, max: 500, step: 1, unit: 'μg/m³' }]
+    },
+    micSensor: {
+      dev: 'mic', title: '麦克风 · 直接拖动调节',
+      fields: [{ key: 'v', label: '音量', min: 0, max: 4095, step: 10, unit: '' }]
+    },
+    baroSensor: {
+      dev: 'baro', title: '气压 · 直接拖动调节',
+      fields: [{ key: 'p', label: '气压', min: 950, max: 1050, step: 1, unit: 'hPa' }]
+    },
+    wallSwitch: {
+      dev: 'button', title: '按键 · 直接切换',
+      fields: [{ key: 'on', label: '按下', min: 0, max: 1, step: 1, unit: '' }]
+    },
+    colorSensor: {
+      dev: 'color', title: '颜色 · 直接拖动调节',
+      fields: [{ key: 'c', label: '色相', min: 0, max: 360, step: 1, unit: '°' }]
+    },
+    angleSensor: {
+      dev: 'angle', title: '角度 · 直接拖动调节',
+      fields: [{ key: 'deg', label: '角度', min: 0, max: 180, step: 1, unit: '°' }]
     }
   };
   var paramNodes = {};   /* uid → {fo, card, rows} */
@@ -2399,12 +2429,22 @@
       var p = itemCornerPos(it, it.w / 2, it.h);
       var x = p.x - 91, y = p.y + 30;   /* 标签 20px + 一点间距 */
       var w = 182, h = 22 + spec.fields.length * 22 + 8;
-      for (var k = 0; k < placed.length; k++) {
-        var q = placed[k];
-        if (x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y) {
-          y = q.y + q.h + 6;
+      /* 第八十七轮：一次只躲开一张卡，7 个设备同时添加时仍会叠在一起。
+         改成反复避让：能往右挪就往右，放不下再往下，最后夹在舞台内。 */
+      for (var pass = 0; pass < 14; pass++) {
+        var hit = false;
+        for (var k = 0; k < placed.length; k++) {
+          var q = placed[k];
+          if (x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y) {
+            if (q.x + q.w + w + 8 <= VW) x = q.x + q.w + 8;
+            else y = q.y + q.h + 6;
+            hit = true; break;
+          }
         }
+        if (!hit) break;
       }
+      x = Math.max(4, Math.min(VW - w - 4, x));
+      y = Math.max(4, Math.min(VH - h - 4, y));
       placed.push({ x: x, y: y, w: w, h: h });
       rec.fo.setAttribute('x', x.toFixed(1));
       rec.fo.setAttribute('y', y.toFixed(1));
@@ -2661,10 +2701,11 @@
     saveScene();
   }
 
-  /* 为联动元素安排摆位（沿舞台下方错开） */
+  /* 为联动元素安排摆位（第八十七轮整体上移：原来贴着舞台下沿，
+     容易和状态条/底部按钮挤在一起，现在从 78% 抬到 68%） */
   function findFreeSpot(i) {
     var x = 90 + (i % 6) * 112;
-    var y = Math.round(VH * 0.78) + Math.floor(i / 6) * 92;
+    var y = Math.round(VH * 0.68) + Math.floor(i / 6) * 92;
     return {
       x: Math.min(VW - 60, Math.max(50, x)),
       y: Math.min(VH - 50, Math.max(130, y))

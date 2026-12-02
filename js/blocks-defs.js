@@ -259,6 +259,20 @@
   tintBuiltin(['controls_repeat_ext', 'controls_repeat', 'controls_whileUntil',
     'controls_for', 'controls_forEach'], C.control_loop);
 
+  /* 第八十七轮：控制 → 循环里的 C 形条件循环，默认改成
+     「重复直到条件满足」（Blockly 的 MODE=UNTIL）。
+     老工程从 XML 载入时，XML 里的 MODE 会覆盖这个默认值，照常打开。 */
+  (function () {
+    var until = Blockly.Blocks.controls_whileUntil;
+    if (!until) return;
+    var oldInit = until.init;
+    until.init = function () {
+      oldInit.apply(this, arguments);
+      var f = this.getField('MODE');
+      if (f) f.setValue('UNTIL');
+    };
+  })();
+
   /* ============================================================
    * 第四十轮 + 第四十一轮：变量积木与列表积木的下拉互不混用
    *

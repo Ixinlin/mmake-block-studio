@@ -121,9 +121,14 @@
     document.addEventListener('pointerup', function () {
       if (!userGesture) return;
       userGesture = false;
-      if (!pendingWrap) return;
-      var id = pendingWrap; pendingWrap = null;
-      requestAnimationFrame(function () { wrapStatementBlock(id); });
+      /* 第八十七轮：Blockly 的 BLOCK_MOVE 事件在 pointerup 之后才触发，
+         原来这里立刻读 pendingWrap 永远是 null，导致「一直重复」拖到
+         「屏幕显示」上方时不会自动把下面的积木包进肚子。延后一拍再取。 */
+      setTimeout(function () {
+        if (!pendingWrap) return;
+        var id = pendingWrap; pendingWrap = null;
+        requestAnimationFrame(function () { wrapStatementBlock(id); });
+      }, 90);
     }, true);
 
     // 积木变化 → 实时刷新代码预览与状态栏
@@ -168,6 +173,8 @@
 
     /* 高级分组：点击展开/折叠 */
     bindAdvancedGroup();
+    /* 第八十七轮：飞出层保持展开 + 收起按钮（inject 完成后才绑定） */
+    bindFlyoutKeep();
 
     /* 自制积木：直接在块上改名时同步调用块；删除定义时删除调用块 */
     ws.addChangeListener(function (e) {
@@ -232,6 +239,83 @@
       } catch (e) { console.warn('刷新飞出层失败', e); }
       if (ZKB.syncCategoryColours) ZKB.syncCategoryColours();
     }, 90);
+  }
+
+  /* ============================================================
+   * 第八十七轮：飞出层拖出积木后保持展开 + 右上角「收起」按钮
+   *
+   * 点开分类 → 飞出层展开；拖一块积木到编程区后飞出层不消失，
+   * 可以继续从同一分类拖第二块、第三块；点编程区空白处或「收起」
+   * 才真正收起。只改 UI 行为，不动 Blockly 的积木连接逻辑。
+   * ============================================================ */
+  var flyoutPinned = false;
+  var flyoutCollapseBtn = null;
+  /* Blockly 会在 DOM 里留一个 display:none 的备用 .blocklyFlyout，
+     真正展示分类积木的是后面那个可见节点，必须挑可见的来定位。 */
+  function visibleFlyout() {
+    var list = document.querySelectorAll('.blocklyFlyout');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].getBoundingClientRect().width > 1) return list[i];
+    }
+    return null;
+  }
+  function placeCollapseBtn() {
+    var fly = visibleFlyout();
+    if (!flyoutCollapseBtn) {
+      flyoutCollapseBtn = document.createElement('button');
+      flyoutCollapseBtn.type = 'button';
+      flyoutCollapseBtn.className = 'zk-flyout-collapse';
+      flyoutCollapseBtn.textContent = '收起';
+      flyoutCollapseBtn.title = '收起当前积木分类';
+      flyoutCollapseBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        flyoutPinned = false;
+        if (flyoutCollapseBtn) flyoutCollapseBtn.style.display = 'none';
+        try { var f = ws.getFlyout(); if (f && f.hide) f.hide(); } catch (err) { }
+      });
+      document.body.appendChild(flyoutCollapseBtn);
+    }
+    /* Blockly 显示飞出层有一帧延迟，先建按钮、等下一次再定位 */
+    if (!fly) { flyoutCollapseBtn.style.display = 'none'; return; }
+    var r = fly.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) { flyoutCollapseBtn.style.display = 'none'; return; }
+    flyoutCollapseBtn.style.left = Math.max(0, Math.round(r.right - 54)) + 'px';
+    flyoutCollapseBtn.style.top = Math.max(0, Math.round(r.top + 5)) + 'px';
+    flyoutCollapseBtn.style.display = 'block';
+  }
+  function pinFlyout() {
+    flyoutPinned = true;
+    setTimeout(placeCollapseBtn, 80);
+    setTimeout(placeCollapseBtn, 260);   /* 等 Blockly 把飞出层真正显示出来 */
+  }
+  /* 必须等 Blockly.inject 完成后再绑定（ws 此时才有值） */
+  function bindFlyoutKeep() {
+    var tb = document.querySelector('.blocklyToolboxDiv');
+    if (tb) tb.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.blocklyTreeRow')) pinFlyout();
+    }, true);
+    /* 用户拖完积木后，若 Blockly 把飞出层藏了就重新显示当前分类 */
+    ws.addChangeListener(function (e) {
+      if (e.type !== Blockly.Events.BLOCK_DRAG || e.isStart || !flyoutPinned) return;
+      setTimeout(function () {
+        if (!flyoutPinned) return;
+        var vis = !!visibleFlyout();
+        if (!vis) {
+          try { var t = ws.getToolbox(); if (t && t.refreshSelection) t.refreshSelection(); }
+          catch (err) { }
+        }
+        placeCollapseBtn();
+      }, 90);
+    });
+    /* 点编程区空白：解除保持，Blockly 自己会收起飞出层 */
+    var svg = document.querySelector('#blockly-workspace .blocklySvg');
+    if (svg) svg.addEventListener('pointerdown', function (e) {
+      var cls = (e.target && e.target.getAttribute && e.target.getAttribute('class')) || '';
+      if (e.target === svg || /blocklyMainBackground|blocklyDragSurface/.test(cls)) {
+        flyoutPinned = false;
+        if (flyoutCollapseBtn) flyoutCollapseBtn.style.display = 'none';
+      }
+    }, true);
   }
 
   /* ============================================================
@@ -2103,8 +2187,14 @@
       var el = e.target.closest('[data-add]');
       if (!el) return;
       var id = el.getAttribute('data-add');
+      /* 第八十七轮：拓展设备改为「点击切换」——
+         第一次添加，再点取消（工具箱分类 / 舞台联动元素 / 仿真卡片同步移除），
+         再点又添加，方便课堂上反复试同一设备。 */
       if (ZKB.SimBoard.hasDevice(id)) {
-        ZKB.toast('该设备已添加');
+        ZKB.SimBoard.removeDevice(id);
+        ZKB.toast('已取消添加：' + ZKB.deviceMeta(id).name);
+        el.classList.remove('added');
+        el.querySelector('.add-tag') && (el.querySelector('.add-tag').textContent = '＋ 添加');
       } else {
         ZKB.SimBoard.addDevice(id);
         /* 第三十四轮：加了拓展设备就提示先做硬件连接 */
