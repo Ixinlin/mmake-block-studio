@@ -78,8 +78,8 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 点编程区空白解除保持',
     /blocklyMainBackground/.test(src.app) && /flyoutPinned = false/.test(src.app));
   check('★ 有「收起」按钮 DOM 与样式',
-    /className = 'zk-flyout-collapse'/.test(src.app) && /textContent = '收起'/.test(src.app) &&
-    /\.zk-flyout-collapse\{/.test(src.css));
+    /className = 'zk-flyout-collapse'/.test(src.app) &&
+    /zk-flyout-collapse/.test(src.css));
   click(q('#btn-ext-lib'));
   await new Promise(r => setTimeout(r, 120));
   const extOpen = q('#ext-lib-mask') && !q('#ext-lib-mask').classList.contains('hidden');

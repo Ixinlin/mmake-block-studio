@@ -59,12 +59,12 @@ function check(name, ok, detail) {
     const fly = Array.from(document.querySelectorAll('.blocklyFlyout'))
       .find(e => e.getBoundingClientRect().width > 1);
     return { exists: !!b, shown: !!b && getComputedStyle(b).display !== 'none',
-      text: b && b.textContent.trim(),
+      labelled: !!b && /收起/.test(b.title || b.getAttribute('aria-label') || ''),
       nearFlyout: !!b && !!fly &&
         b.getBoundingClientRect().right > fly.getBoundingClientRect().left };
   });
   check('★ 展开分类后右上角出现「收起」按钮',
-    btnOn.exists && btnOn.shown && btnOn.text === '收起' && btnOn.nearFlyout, JSON.stringify(btnOn));
+    btnOn.exists && btnOn.shown && btnOn.labelled && btnOn.nearFlyout, JSON.stringify(btnOn));
   await page.screenshot({ path: SHOT.toolbox, clip: { x: 0, y: 0, width: 760, height: 600 } });
   await page.click('.zk-flyout-collapse');
   await page.waitForTimeout(250);

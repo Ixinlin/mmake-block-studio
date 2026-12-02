@@ -249,6 +249,7 @@
    * 才真正收起。只改 UI 行为，不动 Blockly 的积木连接逻辑。
    * ============================================================ */
   var flyoutPinned = false;
+  var pinnedItem = null;          /* 拖拽前选中的分类，拖完靠它把飞出层恢复出来 */
   var flyoutCollapseBtn = null;
   /* Blockly 会在 DOM 里留一个 display:none 的备用 .blocklyFlyout，
      真正展示分类积木的是后面那个可见节点，必须挑可见的来定位。 */
@@ -265,11 +266,18 @@
       flyoutCollapseBtn = document.createElement('button');
       flyoutCollapseBtn.type = 'button';
       flyoutCollapseBtn.className = 'zk-flyout-collapse';
-      flyoutCollapseBtn.textContent = '收起';
+      flyoutCollapseBtn.setAttribute('aria-label', '收起当前积木分类');
       flyoutCollapseBtn.title = '收起当前积木分类';
+      /* 第八十八轮：改用折叠图标 + 悬停气泡提示，比文字更省飞出层空间 */
+      flyoutCollapseBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">' +
+        '<path d="M7 10l5-5 5 5M7 14l5 5 5-5" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '<span class="zk-flyout-tip">收起积木分类</span>';
       flyoutCollapseBtn.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
         flyoutPinned = false;
+        pinnedItem = null;
         if (flyoutCollapseBtn) flyoutCollapseBtn.style.display = 'none';
         try { var f = ws.getFlyout(); if (f && f.hide) f.hide(); } catch (err) { }
       });
@@ -281,11 +289,16 @@
     if (r.width <= 1 || r.height <= 1) { flyoutCollapseBtn.style.display = 'none'; return; }
     flyoutCollapseBtn.style.left = Math.max(0, Math.round(r.right - 54)) + 'px';
     flyoutCollapseBtn.style.top = Math.max(0, Math.round(r.top + 5)) + 'px';
-    flyoutCollapseBtn.style.display = 'block';
+    flyoutCollapseBtn.style.display = 'flex';
   }
   function pinFlyout() {
     flyoutPinned = true;
-    setTimeout(placeCollapseBtn, 80);
+    /* 等 Blockly 处理完分类点击，再记住当前选中的分类对象 */
+    setTimeout(function () {
+      try { var t = ws.getToolbox(); if (t) pinnedItem = t.getSelectedItem(); }
+      catch (e) { pinnedItem = null; }
+      placeCollapseBtn();
+    }, 80);
     setTimeout(placeCollapseBtn, 260);   /* 等 Blockly 把飞出层真正显示出来 */
   }
   /* 必须等 Blockly.inject 完成后再绑定（ws 此时才有值） */
@@ -299,13 +312,16 @@
       if (e.type !== Blockly.Events.BLOCK_DRAG || e.isStart || !flyoutPinned) return;
       setTimeout(function () {
         if (!flyoutPinned) return;
-        var vis = !!visibleFlyout();
-        if (!vis) {
-          try { var t = ws.getToolbox(); if (t && t.refreshSelection) t.refreshSelection(); }
-          catch (err) { }
+        /* refreshSelection() 对「已隐藏」的 flyout 无效；
+           Blockly 拖完会把选中项置空，必须重新 setSelectedItem(原分类) 才展开。 */
+        if (!visibleFlyout() && pinnedItem) {
+          try {
+            var t = ws.getToolbox();
+            if (t && t.getSelectedItem() !== pinnedItem) t.setSelectedItem(pinnedItem);
+          } catch (err) { }
         }
         placeCollapseBtn();
-      }, 90);
+      }, 120);
     });
     /* 点编程区空白：解除保持，Blockly 自己会收起飞出层 */
     var svg = document.querySelector('#blockly-workspace .blocklySvg');
@@ -313,6 +329,7 @@
       var cls = (e.target && e.target.getAttribute && e.target.getAttribute('class')) || '';
       if (e.target === svg || /blocklyMainBackground|blocklyDragSurface/.test(cls)) {
         flyoutPinned = false;
+        pinnedItem = null;
         if (flyoutCollapseBtn) flyoutCollapseBtn.style.display = 'none';
       }
     }, true);
