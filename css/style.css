@@ -204,6 +204,16 @@ rect.zk-board-group{
 .stage-param-row > span.sp-label{width:32px; color:#64748b; flex:0 0 32px;}
 .stage-param-row input[type=range]{flex:1 1 auto; min-width:0; height:12px; margin:0; cursor:ew-resize;}
 .stage-param-row b{width:46px; flex:0 0 46px; text-align:right; font-family:ui-monospace,Consolas,monospace; color:#0f5c9c;}
+/* 第八十九轮：颜色传感器的七色选择按钮 */
+.stage-param-choices{display:flex; flex-wrap:wrap; gap:3px; padding:3px 2px 5px; justify-content:center;}
+.stage-color-choice{
+  width:21px; height:21px; padding:0; border:1px solid rgba(0,0,0,.18);
+  border-radius:5px; color:#fff; font-size:11px; font-weight:700; line-height:19px;
+  text-align:center; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.14);
+}
+.stage-color-choice.dark{color:#222;}
+.stage-color-choice:hover{transform:translateY(-1px); box-shadow:0 3px 7px rgba(0,0,0,.22);}
+.stage-color-choice.on{outline:2px solid #e8281e; outline-offset:1px; font-weight:800;}
 
 /* 左下角按钮组（拓展库 / 素材） */
 /* 左下角工具条：作为 #app 的直接子元素，与左侧积木区同级并置于最上层。

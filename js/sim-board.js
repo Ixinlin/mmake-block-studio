@@ -940,6 +940,9 @@
     white: { r: 250, g: 250, b: 250, c: 760, label: '白色' },
     black: { r: 15, g: 15, b: 18, c: 25, label: '黑色' }
   };
+  /* 第八十九轮：颜色预设供舞台模式的颜色传感器参数卡复用，
+     保证虚拟仿真与舞台点选的是同一套红/绿/蓝/黄/紫/白/黑。 */
+  ZKB.COLOR_PRESETS = COLOR_PRESETS;
   var CAM_TARGETS = [['face', '人脸'], ['person', '行人'], ['object', '物体'], ['color', '颜色'], ['qrcode', '二维码']];
 
   /* ---------- AI 摄像头辅助 ---------- */
@@ -2577,6 +2580,20 @@
         card.classList.toggle('running', p > 0);
       };
       painters[id] = paintFan;
+    }
+
+    /* 第八十九轮：舞台模式切换颜色后，仿真卡片的识别结果与按钮高亮同步 */
+    if (base === 'color') {
+      var paintColor = function () {
+        var nm = DV.name || 'red';
+        var pre = COLOR_PRESETS[nm];
+        var v = card.querySelector('#v-color');
+        if (v && pre) v.textContent = pre.label;
+        card.querySelectorAll('[data-color]').forEach(function (b) {
+          b.classList.toggle('on', b.getAttribute('data-color') === nm);
+        });
+      };
+      painters[id] = paintColor;
     }
 
     if (base === 'motor') {

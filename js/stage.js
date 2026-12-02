@@ -2356,9 +2356,18 @@
       dev: 'button', title: '按键 · 直接切换',
       fields: [{ key: 'on', label: '按下', min: 0, max: 1, step: 1, unit: '' }]
     },
+    /* 第八十九轮：颜色传感器改为七个预设按钮，和虚拟仿真卡片同一套配色 */
     colorSensor: {
-      dev: 'color', title: '颜色 · 直接拖动调节',
-      fields: [{ key: 'c', label: '色相', min: 0, max: 360, step: 1, unit: '°' }]
+      dev: 'color', title: '颜色 · 点击切换识别颜色',
+      choices: [
+        { value: 'red', label: '红', swatch: '#e8281e' },
+        { value: 'green', label: '绿', swatch: '#1ee653' },
+        { value: 'blue', label: '蓝', swatch: '#2846ff' },
+        { value: 'yellow', label: '黄', swatch: '#fadc28' },
+        { value: 'purple', label: '紫', swatch: '#be28dc' },
+        { value: 'white', label: '白', swatch: '#fafafa', dark: true },
+        { value: 'black', label: '黑', swatch: '#151518' }
+      ]
     },
     angleSensor: {
       dev: 'angle', title: '角度 · 直接拖动调节',
@@ -2367,11 +2376,18 @@
   };
   var paramNodes = {};   /* uid → {fo, card, rows} */
 
+  /* 第八十九轮：参数卡高度按内容类型算（滑杆一行 / 颜色按钮两行） */
+  function specHeight(spec) {
+    if (!spec) return 30;
+    if (spec.choices) return 22 + 38 + 8;
+    return 22 + (spec.fields || []).length * 22 + 8;
+  }
+
   function makeParamCard(it, spec) {
     var fo = document.createElementNS(SVGNS, 'foreignObject');
     fo.setAttribute('class', 'stage-param-fo');
     fo.setAttribute('width', 182);
-    fo.setAttribute('height', 22 + spec.fields.length * 22 + 8);
+    fo.setAttribute('height', specHeight(spec));
     var card = document.createElement('div');
     card.className = 'stage-param-card';
     var title = document.createElement('div');
@@ -2379,7 +2395,7 @@
     title.textContent = spec.title;
     card.appendChild(title);
     var rows = {};
-    spec.fields.forEach(function (f) {
+    (spec.fields || []).forEach(function (f) {
       var row = document.createElement('div');
       row.className = 'stage-param-row';
       var lab = document.createElement('span');
@@ -2402,9 +2418,42 @@
         if (ZKB.bus && ZKB.bus.emit) ZKB.bus.emit('sensor-change');
       });
     });
-    /* 卡片上的指针事件不能冒泡到舞台，否则会被当成「拖元素」 */
+    /* 第八十九轮：颜色传感器给七个预设按钮，和仿真卡片同一套 ZKB.COLOR_PRESETS */
+    if (spec.choices) {
+      var box = document.createElement('div');
+      box.className = 'stage-param-choices';
+      var btns = {};
+      spec.choices.forEach(function (ch) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'stage-color-choice' + (ch.dark ? ' dark' : '');
+        b.style.background = ch.swatch;
+        b.textContent = ch.label;
+        b.title = ch.label + '色';
+        b.setAttribute('data-color-choice', ch.value);
+        b.addEventListener('click', function () {
+          var dv = (ZKB.state && ZKB.state.devices) ? ZKB.state.devices[spec.dev] : null;
+          var pre = ZKB.COLOR_PRESETS && ZKB.COLOR_PRESETS[ch.value];
+          if (!dv || !pre) return;
+          Object.keys(pre).forEach(function (k) { dv[k] = pre[k]; });
+          dv.name = ch.value;
+          Object.keys(btns).forEach(function (k) {
+            btns[k].classList.toggle('on', k === ch.value);
+          });
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards(spec.dev);
+          if (ZKB.bus && ZKB.bus.emit) ZKB.bus.emit('sensor-change', { dev: spec.dev });
+        });
+        btns[ch.value] = b;
+        box.appendChild(b);
+      });
+      rows.__choices = btns;
+      card.appendChild(box);
+    }
+    /* 卡片上的指针事件不能冒泡到舞台，否则会被当成「拖元素」。
+       第八十九轮：必须在**冒泡阶段**拦截；原来用 capture=true 会在事件
+       到达内部颜色按钮前就 stopPropagation，导致七色按钮点不动。 */
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(function (ev) {
-      card.addEventListener(ev, function (e) { e.stopPropagation(); }, true);
+      card.addEventListener(ev, function (e) { e.stopPropagation(); }, false);
     });
     fo.appendChild(card);
     gParam.appendChild(fo);
@@ -2428,7 +2477,7 @@
       paramNodes[it.uid] = rec;
       var p = itemCornerPos(it, it.w / 2, it.h);
       var x = p.x - 91, y = p.y + 30;   /* 标签 20px + 一点间距 */
-      var w = 182, h = 22 + spec.fields.length * 22 + 8;
+      var w = 182, h = specHeight(spec);
       /* 第八十七轮：一次只躲开一张卡，7 个设备同时添加时仍会叠在一起。
          改成反复避让：能往右挪就往右，放不下再往下，最后夹在舞台内。 */
       for (var pass = 0; pass < 14; pass++) {
@@ -2448,7 +2497,7 @@
       placed.push({ x: x, y: y, w: w, h: h });
       rec.fo.setAttribute('x', x.toFixed(1));
       rec.fo.setAttribute('y', y.toFixed(1));
-      spec.fields.forEach(function (f) {
+      (spec.fields || []).forEach(function (f) {
         var v = Number(dv[f.key]);
         if (isNaN(v)) return;
         var r = rec.rows[f.key];
@@ -2457,6 +2506,18 @@
         if (document.activeElement !== r.input && Number(r.input.value) !== v) r.input.value = v;
         r.out.textContent = v + (f.unit || '');
       });
+      /* 第八十九轮：颜色按钮高亮跟随当前识别色；
+         颜色若在仿真卡片 / 程序里被改，舞台元素下一帧自动重绘。 */
+      if (spec.choices && rec.rows.__choices) {
+        Object.keys(rec.rows.__choices).forEach(function (k) {
+          rec.rows.__choices[k].classList.toggle('on', k === dv.name);
+        });
+        if (dv.name !== rec.lastColor) {
+          rec.lastColor = dv.name;
+          renderItem(it);
+          updateItemLabel(it);
+        }
+      }
     });
     Object.keys(paramNodes).forEach(function (uid) {
       if (seen[uid]) return;

@@ -121,9 +121,10 @@ function check(name, ok, detail) {
     /土壤湿度/.test(stage.text) && /PM2\.5/.test(stage.text) &&
     /麦克风/.test(stage.text) && /气压/.test(stage.text),
     JSON.stringify(stage));
-  check('★ 按键 / 颜色 / 角度参数卡也出现',
-    /按下/.test(stage.labels.join('|')) && /色相/.test(stage.labels.join('|')) &&
-    /角度/.test(stage.labels.join('|')), JSON.stringify(stage.labels));
+  check('★ 按键 / 颜色 / 角度参数卡也出现（颜色改为七色按钮）',
+    /按下/.test(stage.labels.join('|')) && /角度/.test(stage.labels.join('|')) &&
+    /红/.test(stage.text) && /紫/.test(stage.text),
+    JSON.stringify(stage.text.slice(0, 180)));
   await page.screenshot({ path: SHOT.stage });
 
   /* ================= 5. 拓展库开关式添加 ================= */
