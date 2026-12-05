@@ -604,12 +604,14 @@
       '</div>';
     m.innerHTML = html;
     m.classList.remove('hidden');
-    /* 贴边保护 */
+    /* 贴边保护。第六十九轮：菜单挂在 body 时坐标 1:1；浏览器全屏时会
+       临时挪进 #stage-view（在缩放后的 #app 内），此时要把视觉像素换回布局像素。 */
     var r = m.getBoundingClientRect();
     var px = Math.min(x, window.innerWidth - r.width - 8);
     var py = Math.min(y, window.innerHeight - r.height - 8);
-    m.style.left = Math.max(4, px) + 'px';
-    m.style.top = Math.max(4, py) + 'px';
+    var uz = (m.closest && m.closest('#app') && ZKB.getUiScale && ZKB.getUiScale()) || 1;
+    m.style.left = Math.max(4, px / uz) + 'px';
+    m.style.top = Math.max(4, py / uz) + 'px';
 
     /* 绑定菜单交互 */
     m.querySelectorAll('[data-act]').forEach(function (n) {
@@ -1245,6 +1247,8 @@
     it._sy = Math.max(Math.round(VH * 0.60), Math.min(VH - 40, it._sy));
     it.x = Math.round(it._sx); it.y = Math.round(it._sy - 20);
     it._stopped = stopped;
+    /* 第九十轮：同步给设备状态，虚拟仿真小车的「状态」栏才能显示避障停车 */
+    c._stopped = stopped;
 
     /*—— 车头前方超声波测距（积木「小车前方距离」读的就是这个值）——
        沿车头方向发射射线，命中最近的行人 / 路树 / 红绿灯等元素（2px = 1cm） */
@@ -2310,18 +2314,94 @@
       dev: 'rain', title: '雨滴传感器 · 拖动改变雨量',
       fields: [{ key: 'wet', label: '雨量', min: 0, max: 100, step: 1, unit: '%' }]
     },
+    /* 第六十八轮：水质 / 溶解氧舞台元素也能直接调参 */
+    tdsSensor: {
+      dev: 'tds', title: 'TDS 水质 · 拖动改变浓度',
+      fields: [{ key: 'ppm', label: 'TDS', min: 0, max: 1000, step: 5, unit: 'ppm' }]
+    },
+    oxygenSensor: {
+      dev: 'oxygen', title: '溶解氧 · 拖动改变含量',
+      fields: [{ key: 'mg', label: '溶氧', min: 0, max: 15, step: 0.1, unit: 'mg/L' }]
+    },
+    /* 第七十轮：水位 / 旋钮在舞台元素下方也能直接拖 */
+    waterSensor: {
+      dev: 'water', title: '水位传感器 · 拖动改变水位',
+      fields: [{ key: 'pct', label: '水位', min: 0, max: 100, step: 1, unit: '%' }]
+    },
+    knobPot: {
+      dev: 'knob', title: '旋钮电位器 · 拖动旋转',
+      fields: [{ key: 'pct', label: '位置', min: 0, max: 100, step: 1, unit: '%' }]
+    },
     lightSensor: {
       dev: 'lightExt', title: '光线 · 直接拖动调节',
       fields: [{ key: 'v', label: '亮度', min: 0, max: 4095, step: 10, unit: '' }]
+    },
+    /* 第八十七轮：教材常用的传感器在舞台模式下也能直接拖参数，
+       不必再切到「虚拟仿真」找卡片。键是舞台元素 key，dev 是设备状态名。 */
+    pot: {
+      dev: 'soil', title: '土壤湿度 · 直接拖动调节',
+      fields: [{ key: 'v', label: '湿度', min: 0, max: 4095, step: 10, unit: '' }]
+    },
+    pm25Sensor: {
+      dev: 'pm25', title: 'PM2.5 · 直接拖动调节',
+      fields: [{ key: 'v', label: '浓度', min: 0, max: 500, step: 1, unit: 'μg/m³' }]
+    },
+    micSensor: {
+      dev: 'mic', title: '麦克风 · 直接拖动调节',
+      fields: [{ key: 'v', label: '音量', min: 0, max: 4095, step: 10, unit: '' }]
+    },
+    baroSensor: {
+      dev: 'baro', title: '气压 · 直接拖动调节',
+      fields: [{ key: 'p', label: '气压', min: 950, max: 1050, step: 1, unit: 'hPa' }]
+    },
+    wallSwitch: {
+      dev: 'button', title: '按键 · 直接切换',
+      fields: [{ key: 'on', label: '按下', min: 0, max: 1, step: 1, unit: '' }]
+    },
+    /* 第八十九轮：颜色传感器改为七个预设按钮，和虚拟仿真卡片同一套配色 */
+    colorSensor: {
+      dev: 'color', title: '颜色 · 点击切换识别颜色',
+      choices: [
+        { value: 'red', label: '红', swatch: '#e8281e' },
+        { value: 'green', label: '绿', swatch: '#1ee653' },
+        { value: 'blue', label: '蓝', swatch: '#2846ff' },
+        { value: 'yellow', label: '黄', swatch: '#fadc28' },
+        { value: 'purple', label: '紫', swatch: '#be28dc' },
+        { value: 'white', label: '白', swatch: '#fafafa', dark: true },
+        { value: 'black', label: '黑', swatch: '#151518' }
+      ]
+    },
+    angleSensor: {
+      dev: 'angle', title: '角度 · 直接拖动调节',
+      fields: [{ key: 'deg', label: '角度', min: 0, max: 180, step: 1, unit: '°' }]
+    },
+    /* 第九十轮：直流电机点按钮快速切换方向，也能拖滑杆精调转速 */
+    dcMotor: {
+      dev: 'motor', title: '直流电机 · 快速调节',
+      choiceClass: 'stage-motor-choice', speedChoice: true,
+      choices: [
+        { value: '60', label: '正转', swatch: '#2fa96b', vel: 60 },
+        { value: '-60', label: '反转', swatch: '#e08a2b', vel: -60 },
+        { value: '0', label: '停止', swatch: '#8a94a6', vel: 0 }
+      ],
+      fields: [{ key: 'vel', label: '转速', min: -100, max: 100, step: 10, unit: '' }]
     }
   };
   var paramNodes = {};   /* uid → {fo, card, rows} */
+
+  /* 第八十九轮：参数卡高度按内容类型算（滑杆一行 / 颜色按钮两行） */
+  function specHeight(spec) {
+    if (!spec) return 30;
+    var h = 22 + (spec.fields || []).length * 22 + 8;
+    if (spec.choices) return h + 38;
+    return h;
+  }
 
   function makeParamCard(it, spec) {
     var fo = document.createElementNS(SVGNS, 'foreignObject');
     fo.setAttribute('class', 'stage-param-fo');
     fo.setAttribute('width', 182);
-    fo.setAttribute('height', 22 + spec.fields.length * 22 + 8);
+    fo.setAttribute('height', specHeight(spec));
     var card = document.createElement('div');
     card.className = 'stage-param-card';
     var title = document.createElement('div');
@@ -2329,7 +2409,7 @@
     title.textContent = spec.title;
     card.appendChild(title);
     var rows = {};
-    spec.fields.forEach(function (f) {
+    (spec.fields || []).forEach(function (f) {
       var row = document.createElement('div');
       row.className = 'stage-param-row';
       var lab = document.createElement('span');
@@ -2352,9 +2432,52 @@
         if (ZKB.bus && ZKB.bus.emit) ZKB.bus.emit('sensor-change');
       });
     });
-    /* 卡片上的指针事件不能冒泡到舞台，否则会被当成「拖元素」 */
+    /* 第八十九轮：颜色传感器给七个预设按钮，和仿真卡片同一套 ZKB.COLOR_PRESETS */
+    if (spec.choices) {
+      var box = document.createElement('div');
+      box.className = 'stage-param-choices';
+      var btns = {};
+      spec.choices.forEach(function (ch) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = (spec.choiceClass || 'stage-color-choice') + (ch.dark ? ' dark' : '');
+        b.style.background = ch.swatch;
+        b.textContent = ch.label;
+        b.title = spec.speedChoice ? (ch.label + '直流电机') : (ch.label + '色');
+        b.setAttribute(spec.speedChoice ? 'data-motor-choice' : 'data-color-choice', ch.value);
+        b.addEventListener('click', function () {
+          var dv = (ZKB.state && ZKB.state.devices) ? ZKB.state.devices[spec.dev] : null;
+          if (!dv) return;
+          if (spec.speedChoice) {
+            dv.vel = ch.vel !== undefined ? ch.vel : Number(ch.value);
+            var rv = rows.vel;
+            if (rv) {
+              rv.input.value = dv.vel;
+              rv.out.textContent = dv.vel + '';
+            }
+          } else {
+            var pre = ZKB.COLOR_PRESETS && ZKB.COLOR_PRESETS[ch.value];
+            if (!pre) return;
+            Object.keys(pre).forEach(function (k) { dv[k] = pre[k]; });
+            dv.name = ch.value;
+          }
+          Object.keys(btns).forEach(function (k) {
+            btns[k].classList.toggle('on', k === ch.value);
+          });
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards(spec.dev);
+          if (ZKB.bus && ZKB.bus.emit) ZKB.bus.emit('sensor-change', { dev: spec.dev });
+        });
+        btns[ch.value] = b;
+        box.appendChild(b);
+      });
+      rows.__choices = btns;
+      card.appendChild(box);
+    }
+    /* 卡片上的指针事件不能冒泡到舞台，否则会被当成「拖元素」。
+       第八十九轮：必须在**冒泡阶段**拦截；原来用 capture=true 会在事件
+       到达内部颜色按钮前就 stopPropagation，导致七色按钮点不动。 */
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(function (ev) {
-      card.addEventListener(ev, function (e) { e.stopPropagation(); }, true);
+      card.addEventListener(ev, function (e) { e.stopPropagation(); }, false);
     });
     fo.appendChild(card);
     gParam.appendChild(fo);
@@ -2363,7 +2486,8 @@
 
   function updateStageParams() {
     if (!gParam || !ZKB.state) return;
-    var seen = {};
+    /* 第六十八轮：多个传感器并排时参数卡会互相压住，这里按矩形做简单避让 */
+    var seen = {}, placed = [];
     items.forEach(function (it) {
       var spec = STAGE_PARAM_SPECS[it.k];
       if (!spec) return;
@@ -2377,9 +2501,27 @@
       paramNodes[it.uid] = rec;
       var p = itemCornerPos(it, it.w / 2, it.h);
       var x = p.x - 91, y = p.y + 30;   /* 标签 20px + 一点间距 */
+      var w = 182, h = specHeight(spec);
+      /* 第八十七轮：一次只躲开一张卡，7 个设备同时添加时仍会叠在一起。
+         改成反复避让：能往右挪就往右，放不下再往下，最后夹在舞台内。 */
+      for (var pass = 0; pass < 14; pass++) {
+        var hit = false;
+        for (var k = 0; k < placed.length; k++) {
+          var q = placed[k];
+          if (x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y) {
+            if (q.x + q.w + w + 8 <= VW) x = q.x + q.w + 8;
+            else y = q.y + q.h + 6;
+            hit = true; break;
+          }
+        }
+        if (!hit) break;
+      }
+      x = Math.max(4, Math.min(VW - w - 4, x));
+      y = Math.max(4, Math.min(VH - h - 4, y));
+      placed.push({ x: x, y: y, w: w, h: h });
       rec.fo.setAttribute('x', x.toFixed(1));
       rec.fo.setAttribute('y', y.toFixed(1));
-      spec.fields.forEach(function (f) {
+      (spec.fields || []).forEach(function (f) {
         var v = Number(dv[f.key]);
         if (isNaN(v)) return;
         var r = rec.rows[f.key];
@@ -2388,6 +2530,25 @@
         if (document.activeElement !== r.input && Number(r.input.value) !== v) r.input.value = v;
         r.out.textContent = v + (f.unit || '');
       });
+      /* 第八十九轮：颜色按钮高亮跟随当前识别色；
+         颜色若在仿真卡片 / 程序里被改，舞台元素下一帧自动重绘。 */
+      if (spec.choices && rec.rows.__choices) {
+        var activeKey = '';
+        if (spec.speedChoice) {
+          var vv = Number(dv.vel) || 0;
+          activeKey = vv === 0 ? '0' : (vv > 0 ? '60' : '-60');
+        } else {
+          activeKey = dv.name;
+        }
+        Object.keys(rec.rows.__choices).forEach(function (k) {
+          rec.rows.__choices[k].classList.toggle('on', k === activeKey);
+        });
+        if (activeKey !== rec.lastChoice) {
+          rec.lastChoice = activeKey;
+          renderItem(it);
+          updateItemLabel(it);
+        }
+      }
     });
     Object.keys(paramNodes).forEach(function (uid) {
       if (seen[uid]) return;
@@ -2578,7 +2739,11 @@
     /* 第六十轮：画笔（非硬件，添加后舞台出现画笔元素作为落笔载体） */
     pen: 'pen',
     /* 第六十二轮：雨滴传感器 */
-    rain: 'rainSensor'
+    rain: 'rainSensor',
+    /* 第六十八轮：水质 / 溶解氧 */
+    tds: 'tdsSensor', oxygen: 'oxygenSensor',
+    /* 第七十轮：水位 / 旋钮 / 有源蜂鸣器 */
+    water: 'waterSensor', knob: 'knobPot', activeBuzzer: 'activeBuzzerBox'
   };
   var linkedItems = {};   /* devId → uid */
 
@@ -2628,10 +2793,11 @@
     saveScene();
   }
 
-  /* 为联动元素安排摆位（沿舞台下方错开） */
+  /* 为联动元素安排摆位（第八十七轮整体上移：原来贴着舞台下沿，
+     容易和状态条/底部按钮挤在一起，现在从 78% 抬到 68%） */
   function findFreeSpot(i) {
     var x = 90 + (i % 6) * 112;
-    var y = Math.round(VH * 0.78) + Math.floor(i / 6) * 92;
+    var y = Math.round(VH * 0.68) + Math.floor(i / 6) * 92;
     return {
       x: Math.min(VW - 60, Math.max(50, x)),
       y: Math.min(VH - 50, Math.max(130, y))

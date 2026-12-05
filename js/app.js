@@ -121,9 +121,14 @@
     document.addEventListener('pointerup', function () {
       if (!userGesture) return;
       userGesture = false;
-      if (!pendingWrap) return;
-      var id = pendingWrap; pendingWrap = null;
-      requestAnimationFrame(function () { wrapStatementBlock(id); });
+      /* 第八十七轮：Blockly 的 BLOCK_MOVE 事件在 pointerup 之后才触发，
+         原来这里立刻读 pendingWrap 永远是 null，导致「一直重复」拖到
+         「屏幕显示」上方时不会自动把下面的积木包进肚子。延后一拍再取。 */
+      setTimeout(function () {
+        if (!pendingWrap) return;
+        var id = pendingWrap; pendingWrap = null;
+        requestAnimationFrame(function () { wrapStatementBlock(id); });
+      }, 90);
     }, true);
 
     // 积木变化 → 实时刷新代码预览与状态栏
@@ -168,6 +173,8 @@
 
     /* 高级分组：点击展开/折叠 */
     bindAdvancedGroup();
+    /* 第八十七轮：飞出层保持展开 + 收起按钮（inject 完成后才绑定） */
+    bindFlyoutKeep();
 
     /* 自制积木：直接在块上改名时同步调用块；删除定义时删除调用块 */
     ws.addChangeListener(function (e) {
@@ -232,6 +239,100 @@
       } catch (e) { console.warn('刷新飞出层失败', e); }
       if (ZKB.syncCategoryColours) ZKB.syncCategoryColours();
     }, 90);
+  }
+
+  /* ============================================================
+   * 第八十七轮：飞出层拖出积木后保持展开 + 右上角「收起」按钮
+   *
+   * 点开分类 → 飞出层展开；拖一块积木到编程区后飞出层不消失，
+   * 可以继续从同一分类拖第二块、第三块；点编程区空白处或「收起」
+   * 才真正收起。只改 UI 行为，不动 Blockly 的积木连接逻辑。
+   * ============================================================ */
+  var flyoutPinned = false;
+  var pinnedItem = null;          /* 拖拽前选中的分类，拖完靠它把飞出层恢复出来 */
+  var flyoutCollapseBtn = null;
+  /* Blockly 会在 DOM 里留一个 display:none 的备用 .blocklyFlyout，
+     真正展示分类积木的是后面那个可见节点，必须挑可见的来定位。 */
+  function visibleFlyout() {
+    var list = document.querySelectorAll('.blocklyFlyout');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].getBoundingClientRect().width > 1) return list[i];
+    }
+    return null;
+  }
+  function placeCollapseBtn() {
+    var fly = visibleFlyout();
+    if (!flyoutCollapseBtn) {
+      flyoutCollapseBtn = document.createElement('button');
+      flyoutCollapseBtn.type = 'button';
+      flyoutCollapseBtn.className = 'zk-flyout-collapse';
+      flyoutCollapseBtn.setAttribute('aria-label', '收起当前积木分类');
+      flyoutCollapseBtn.title = '收起当前积木分类';
+      /* 第八十八轮：改用折叠图标 + 悬停气泡提示，比文字更省飞出层空间 */
+      flyoutCollapseBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">' +
+        '<path d="M7 10l5-5 5 5M7 14l5 5 5-5" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '<span class="zk-flyout-tip">收起积木分类</span>';
+      flyoutCollapseBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        flyoutPinned = false;
+        pinnedItem = null;
+        if (flyoutCollapseBtn) flyoutCollapseBtn.style.display = 'none';
+        try { var f = ws.getFlyout(); if (f && f.hide) f.hide(); } catch (err) { }
+      });
+      document.body.appendChild(flyoutCollapseBtn);
+    }
+    /* Blockly 显示飞出层有一帧延迟，先建按钮、等下一次再定位 */
+    if (!fly) { flyoutCollapseBtn.style.display = 'none'; return; }
+    var r = fly.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) { flyoutCollapseBtn.style.display = 'none'; return; }
+    flyoutCollapseBtn.style.left = Math.max(0, Math.round(r.right - 54)) + 'px';
+    flyoutCollapseBtn.style.top = Math.max(0, Math.round(r.top + 5)) + 'px';
+    flyoutCollapseBtn.style.display = 'flex';
+  }
+  function pinFlyout() {
+    flyoutPinned = true;
+    /* 等 Blockly 处理完分类点击，再记住当前选中的分类对象 */
+    setTimeout(function () {
+      try { var t = ws.getToolbox(); if (t) pinnedItem = t.getSelectedItem(); }
+      catch (e) { pinnedItem = null; }
+      placeCollapseBtn();
+    }, 80);
+    setTimeout(placeCollapseBtn, 260);   /* 等 Blockly 把飞出层真正显示出来 */
+  }
+  /* 必须等 Blockly.inject 完成后再绑定（ws 此时才有值） */
+  function bindFlyoutKeep() {
+    var tb = document.querySelector('.blocklyToolboxDiv');
+    if (tb) tb.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.blocklyTreeRow')) pinFlyout();
+    }, true);
+    /* 用户拖完积木后，若 Blockly 把飞出层藏了就重新显示当前分类 */
+    ws.addChangeListener(function (e) {
+      if (e.type !== Blockly.Events.BLOCK_DRAG || e.isStart || !flyoutPinned) return;
+      setTimeout(function () {
+        if (!flyoutPinned) return;
+        /* refreshSelection() 对「已隐藏」的 flyout 无效；
+           Blockly 拖完会把选中项置空，必须重新 setSelectedItem(原分类) 才展开。 */
+        if (!visibleFlyout() && pinnedItem) {
+          try {
+            var t = ws.getToolbox();
+            if (t && t.getSelectedItem() !== pinnedItem) t.setSelectedItem(pinnedItem);
+          } catch (err) { }
+        }
+        placeCollapseBtn();
+      }, 120);
+    });
+    /* 点编程区空白：解除保持，Blockly 自己会收起飞出层 */
+    var svg = document.querySelector('#blockly-workspace .blocklySvg');
+    if (svg) svg.addEventListener('pointerdown', function (e) {
+      var cls = (e.target && e.target.getAttribute && e.target.getAttribute('class')) || '';
+      if (e.target === svg || /blocklyMainBackground|blocklyDragSurface/.test(cls)) {
+        flyoutPinned = false;
+        pinnedItem = null;
+        if (flyoutCollapseBtn) flyoutCollapseBtn.style.display = 'none';
+      }
+    }, true);
   }
 
   /* ============================================================
@@ -933,6 +1034,15 @@
     lastLogCount = 1;
   };
 
+  /* ============================================================
+   * 第七十八轮：按要求去掉右下角 MQTT 消息弹窗。
+   * 消息仍写控制台 / 仿真记录；下面三个接口保留为空实现，
+   * 老工程与旧校验脚本调用时不会报错。
+   * ============================================================ */
+  ZKB.showMqttMessage = function () { };
+  ZKB.clearMqttMessages = function () { };
+  ZKB.mqttMessageCount = function () { return 0; };
+
   var toastTimer = 0;
   ZKB.toast = function (msg) {
     var el = $('toast');
@@ -1202,6 +1312,31 @@
     /* 第六十轮：SIoT 全套 → MQTT 设备；画笔 → 画笔设备；蓝牙 → 蓝牙设备 */
     zk_siot_init: 'mqtt', zk_mqtt_do_connect: 'mqtt', zk_mqtt_ok: 'mqtt',
     zk_mqtt_sub: 'mqtt', zk_when_mqtt_topic: 'mqtt', zk_when_mqtt_msg: 'mqtt',
+    zk_mqtt_print: 'mqtt',
+    /* 第六十八轮：弹窗输出 MQTT 消息 */
+    zk_mqtt_output: 'mqtt',
+    /* 第六十八轮：水质 / 溶解氧（模拟量，按接线引脚读值） */
+    zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
+    /* 第七十轮：水位 / 旋钮 / 有源蜂鸣器 */
+    zk_water_read: 'water', zk_water_pct: 'water',
+    zk_knob_read: 'knob', zk_knob_pct: 'knob',
+    zk_active_buzzer_on: 'activeBuzzer', zk_active_buzzer_off: 'activeBuzzer',
+    zk_active_buzzer_state: 'activeBuzzer',
+    /* 第七十二轮：机器学习(ML5) 五类能力 */
+    /* 第七十三轮：机器学习(ML5) 全系列积木 */
+    zk_ml5_cam_show: 'ml5', zk_ml5_cam_onoff: 'ml5', zk_ml5_cam_select: 'ml5',
+    zk_ml5_cam_alpha: 'ml5', zk_ml5_cam_snap: 'ml5', zk_ml5_draw: 'ml5',
+    zk_ml5_knn_init: 'ml5', zk_ml5_knn_tag_cam: 'ml5', zk_ml5_knn_tag_files: 'ml5',
+    zk_ml5_knn_train: 'ml5', zk_ml5_knn_detect: 'ml5', zk_ml5_knn_result: 'ml5',
+    zk_ml5_knn_conf: 'ml5', zk_ml5_knn_clear_tag: 'ml5', zk_ml5_knn_clear: 'ml5',
+    zk_ml5_knn_load: 'ml5', zk_ml5_knn_save: 'ml5',
+    zk_ml5_face_init: 'ml5', zk_ml5_face_mark: 'ml5', zk_ml5_face_count: 'ml5',
+    zk_ml5_face_point: 'ml5',
+    zk_ml5_rec_init: 'ml5', zk_ml5_rec_cam: 'ml5', zk_ml5_rec_files: 'ml5',
+    zk_ml5_rec_once: 'ml5', zk_ml5_rec_result: 'ml5', zk_ml5_rec_conf: 'ml5',
+    zk_ml5_pose_init: 'ml5', zk_ml5_pose_mark: 'ml5', zk_ml5_pose_point: 'ml5',
+    zk_ml5_obj_init: 'ml5', zk_ml5_obj_run: 'ml5', zk_ml5_obj_result: 'ml5',
+    zk_ml5_obj_conf: 'ml5',
     zk_when_run: 'pen', zk_pen_clear: 'pen', zk_pen_stamp: 'pen',
     zk_pen_down: 'pen', zk_pen_up: 'pen', zk_pen_color_to: 'pen',
     zk_pen_color_add: 'pen', zk_pen_color_set: 'pen',
@@ -1212,14 +1347,18 @@
     zk_radio_group: 'radio', zk_when_radio: 'radio', zk_radio_on: 'radio',
     /* 第六十六轮：控制模块常驻的广播积木（含收到指定内容帽子 / 读取一条消息） */
     zk_when_radio_msg: 'radio', zk_radio_receive: 'radio',
-    zk_weather: 'weather',
+    zk_weather: 'weather', zk_weather_init: 'weather',
     zk_k210_digit: 'camera', zk_k210_face_detect: 'camera',
     zk_k210_face_h: 'camera', zk_k210_face_num: 'camera',
     zk_k210_face_value: 'camera', zk_k210_face_w: 'camera',
     zk_k210_face_x: 'camera', zk_k210_face_y: 'camera',
     zk_k210_kpu_load: 'camera',
     zk_k210_obj_count: 'camera', zk_k210_obj_detect: 'camera',
-    zk_k210_obj_label: 'camera', zk_k210_obj_value: 'camera'
+    zk_k210_obj_label: 'camera', zk_k210_obj_value: 'camera',
+    /* 第八十一轮：掌控IOT 平台积木 → 虚拟仿真「掌控IOT」大卡 */
+    zk_iot_setup: 'iot', zk_iot_connect: 'iot', zk_iot_connected: 'iot',
+    zk_iot_publish: 'iot', zk_iot_received: 'iot', zk_iot_message: 'iot',
+    zk_iot_print: 'iot', zk_iot_disconnect: 'iot', zk_iot_last_will: 'iot'
   };
 
   /* 扫描工作区，推断需要补哪些拓展设备 */
@@ -1374,15 +1513,17 @@
     if (running) doStop();
     try {
       ws.clear();
-      var dom = Blockly.utils.xml.textToDom(ex.xml);
-      Blockly.Xml.domToWorkspace(dom, ws);
-      ZKB.SimBoard.setDevices(ex.devices || []);
-      /* 第三十四轮：示例自带拓展设备 → 自动接线，
-         否则「未连线不能运行」的规则会让示例跑不起来 */
-      if (ex.devices && ex.devices.length) autoConnectDevices();
-      rebuildToolbox();
-      refreshCode();
-      /* 示例可指定舞台情景：载入后自动切换（如避障小车 → 交通路口） */
+      var xmlText = ex.xml;
+      /* 第七十七轮：八年级官方 mxml 用的是 hunan_* / mpython_* 积木类型，
+         先映射成本项目类型（与「打开工程」同一套规则），老例子照常直读。 */
+      if (ex.official && ZKB.Project && ZKB.Project.remapTypes) {
+        var parsed = ZKB.Project.parse(xmlText, (ex.file || 'example') + '.mxml');
+        xmlText = (parsed && parsed.xml)
+          ? ZKB.Project.remapTypes(parsed.xml)
+          : ZKB.Project.remapTypes(xmlText);
+      }
+      /* 示例可指定舞台情景：先切情景，后面才能把 XML 里的元素键换成
+         本情景真正生成的 uid（元素 uid 每次切情景都会变）。 */
       if (ex.scene && ZKB.Stage && ZKB.Stage.applyScene) {
         /* 第三十八轮：先切到舞台模式，否则情景切了但当前是虚拟仿真视图，
            学生看不到效果（右上角标签页也停在「虚拟仿真」）。 */
@@ -1411,21 +1552,42 @@
         'zk_look_colorfx', 'zk_look_cleareffects',
         'zk_look_layerop', 'zk_look_layern',
         'zk_el_walk', 'zk_el_walk_done'];
+      var pool = [];
       if (elKeys.length && ZKB.Stage && ZKB.Stage.getItems) {
-        /* 按积木里写的元素键（如果写的是键名而非 uid）优先匹配 */
-        var pool = elKeys.map(function (k) {
+        pool = elKeys.map(function (k) {
           return ZKB.Stage.getItems().filter(function (i) { return i.k === k; })[0];
         }).filter(Boolean);
+      }
+      var dom = Blockly.utils.xml.textToDom(xmlText);
+      /* 第九十轮：必须在 domToWorkspace **之前**把 XML 里的元素键换成 uid。
+         Blockly 的 FieldDropdown 遇到不在选项里的值（如 pedestrian）会悄悄
+         改成第一个选项（交通情景里的「红绿灯 it2」），之后明明按 elKeys
+         匹配也看不到原键，示例④的行人自然不会动。 */
+      Array.prototype.forEach.call(dom.getElementsByTagName('field'), function (f) {
+        if (f.getAttribute('name') !== 'EL' || !pool.length) return;
+        var key = (f.textContent || '').trim();
+        var hit = pool.filter(function (it) { return it.k === key; })[0];
+        if (hit) f.textContent = hit.uid;
+      });
+      Blockly.Xml.domToWorkspace(dom, ws);
+      ZKB.SimBoard.setDevices(ex.devices || []);
+      /* 第三十四轮：示例自带拓展设备 → 自动接线；
+         第七十七轮：官方示例按积木内容自动补齐设备并接线 */
+      if (ex.official) autoAddDevices();
+      else if (ex.devices && ex.devices.length) autoConnectDevices();
+      rebuildToolbox();
+      refreshCode();
+      /* 兜底：XML 没写元素键的老示例（elKey / 空下拉）仍按 elKeys 顺序填 */
+      if (pool.length) {
+        var uids = pool.map(function (it) { return it.uid; });
         ws.getAllBlocks(false).forEach(function (b) {
           if (EL_BLOCKS.indexOf(b.type) < 0) return;
           var f = b.getField('EL');
           if (!f) return;
           var cur = String(f.getValue() || '');
-          /* 已经是有效 uid 就不动 */
-          if (cur && cur.indexOf('it') === 0) return;
-          /* 优先按积木里写的元素键匹配（示例 XML 里写 car / pedestrian） */
-          var hit = pool.filter(function (it) { return it.k === cur; })[0];
-          if (!hit) hit = pool[0];
+          /* 已经换成某个明确元素（含预替换后的 uid）就不动 */
+          if (uids.indexOf(cur) >= 0) return;
+          var hit = pool.filter(function (it) { return it.k === cur; })[0] || pool[0];
           if (hit) f.setValue(hit.uid);
         });
       }
@@ -1745,38 +1907,224 @@
   }
 
   /* ============================================================
-   * 意见反馈：点击右下角版权文字 → 确认弹窗 → 新窗口打开问卷网站
+   * 第八十三轮：右下角「赞赏 / 微信公众号」弹窗
+   * 点击「赞赏」显示微信收款码；点击「微信公众号:i心灵空间」显示关注二维码。
    * ============================================================ */
-  var FEEDBACK_URL = 'https://txc.qq.com/products/802163';
+  function bindRewardOfficial() {
+    function bind(triggerId, maskId, closeId) {
+      var trigger = $(triggerId), mask = $(maskId), closeBtn = $(closeId);
+      if (!trigger || !mask) return;
+      function open() {
+        var otherId = maskId === 'reward-mask' ? 'official-mask' : 'reward-mask';
+        var other = $(otherId);
+        if (other) other.classList.add('hidden');
+        mask.classList.remove('hidden');
+      }
+      function close() { mask.classList.add('hidden'); }
+      trigger.addEventListener('click', function (e) {
+        if (e.stopPropagation) e.stopPropagation();
+        open();
+      });
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !mask.classList.contains('hidden')) close();
+      });
+    }
+    bind('btn-reward', 'reward-mask', 'reward-close');
+    bind('btn-official', 'official-mask', 'official-close');
+  }
 
-  function bindFeedback() {
-    var trigger = $('status-right');
-    var mask = $('fb-mask');
-    if (!trigger || !mask) return;
+  /* ============================================================
+   * 第六十九轮：手机端竖屏 / 横屏自适应 + 整界面缩放 + 面板显隐
+   *
+   *   1. 去掉「请切换为横屏」弹窗，也不再试图锁定屏幕方向；
+   *      竖屏 / 横屏各用一套紧凑布局，旋转时自动重算缩放比例。
+   *   2. --ui-zoom 写在 <html> 上、作用在 body（CSS 里做了宽高反向补偿），
+   *      「－ / 百分比 / ＋ / 适应」和浏览器原生双指捏合都能缩放；
+   *      手动调过倍率就退出自动适应，点「适应」再回到自动。
+   *   3. 面板开关放在 #right-pane 之外：收起后按钮与右侧展开把手都还在，
+   *      随时可以再展开，不会像上一轮那样把自己一起藏掉。
+   * ============================================================ */
+  var MOBILE_PANE_KEY = 'zkb_mobile_pane_v1';
+  var UI_SCALE_KEY = 'zkb_ui_scale_v1';
+  var UI_SCALE_MIN = 0.55, UI_SCALE_MAX = 1.6, UI_SCALE_STEP = 0.1;
+  var uiScale = 1, uiAuto = true;
 
-    function open() { mask.classList.remove('hidden'); }
-    function close() { mask.classList.add('hidden'); }
+  function isMobileView() {
+    var ua = navigator.userAgent || '';
+    var small = window.matchMedia && window.matchMedia('(max-width:900px)').matches;
+    var coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+    return !!(/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (small && coarse) ||
+      (small && window.innerWidth <= 520));
+  }
+  function clampScale(v) {
+    v = Number(v);
+    if (!isFinite(v) || v <= 0) return 1;
+    return Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, Math.round(v * 100) / 100));
+  }
+  /* 自适应倍率：以「视口宽度 / 设计宽度」为准。
+     竖屏基准 500px：390px 手机约 80%，字仍看得清、又能多放一列积木；
+     横屏基准 900px：844px 手机约 95%，几乎原尺寸。下限 70% 防止过小，
+     桌面端恒为 1，不改变原有体验。 */
+  function suggestedScale() {
+    if (!isMobileView()) return 1;
+    var w = window.innerWidth || 1280, h = window.innerHeight || 720;
+    var base = (h > w) ? 500 : 900;
+    var s = Math.round((w / base) * 20) / 20;
+    return clampScale(Math.min(1, Math.max(0.7, s)));
+  }
+  /* 缩放 / 显隐都会改变工作区尺寸，Blockly 必须重新量一次，
+     否则拖拽落点会偏；舞台与仿真是 SVG / 流式布局，会自己跟着容器走。 */
+  function relayout() {
+    try { if (ws) Blockly.svgResize(ws); } catch (e) { }
+  }
+  function setUiScale(scale, manual) {
+    uiScale = clampScale(scale);
+    if (manual) uiAuto = false;
+    document.documentElement.style.setProperty('--ui-zoom', String(uiScale));
+    var lab = $('btn-zoom-label');
+    if (lab) {
+      lab.textContent = Math.round(uiScale * 100) + '%';
+      lab.title = '当前界面缩放 ' + Math.round(uiScale * 100) + '%' +
+        (uiAuto ? '（自动适应）' : '（手动）') + '，点击恢复 100%';
+    }
+    var fit = $('btn-zoom-fit');
+    if (fit) fit.classList.toggle('on', !!uiAuto);
+    try { if (ZKB.Store) ZKB.Store.setLocal(UI_SCALE_KEY, uiAuto ? 'auto' : uiScale); } catch (e) { }
+    setTimeout(relayout, 0);
+    return uiScale;
+  }
+  function autoFitUiScale() {
+    uiAuto = true;
+    return setUiScale(suggestedScale(), false);
+  }
+  function stepUiScale(dir) { return setUiScale(uiScale + dir * UI_SCALE_STEP, true); }
+  function resetUiScale() { return setUiScale(1, true); }
+  function getUiScale() { return uiScale; }
+  function isUiAuto() { return uiAuto; }
 
-    trigger.addEventListener('click', open);
-    $('fb-cancel').addEventListener('click', close);
-    $('fb-close').addEventListener('click', close);
-    /* 点击遮罩空白处关闭 */
+  function setMobilePaneVisible(on, persist) {
+    on = !!on;
+    document.body.classList.toggle('zkb-hide-pane', !on);
+    var t = $('pane-toggle-text');
+    if (t) t.textContent = on ? '隐藏面板' : '展开面板';
+    var btn = $('btn-toggle-pane');
+    if (btn) {
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      btn.title = on ? '隐藏舞台模式 / 虚拟仿真' : '展开舞台模式 / 虚拟仿真';
+    }
+    if (persist !== false && ZKB.Store) {
+      try { ZKB.Store.setLocal(MOBILE_PANE_KEY, on); } catch (e) { }
+    }
+    setTimeout(relayout, 0);
+    return on;
+  }
+  function syncOrientation() {
+    var portrait = window.innerHeight > window.innerWidth;
+    document.body.classList.toggle('zkb-portrait', isMobileView() && portrait);
+    if (uiAuto) setUiScale(suggestedScale(), false);
+    else setTimeout(relayout, 0);
+    return portrait;
+  }
+  function initMobileLayout() {
+    /* 缩放偏好：'auto' 或具体数字；没存过就按屏幕自适应 */
+    var savedScale = null;
+    try { if (ZKB.Store) savedScale = ZKB.Store.getLocal(UI_SCALE_KEY); } catch (e) { }
+    if (typeof savedScale === 'number' && isFinite(savedScale)) {
+      uiAuto = false;
+      setUiScale(savedScale, false);
+    } else {
+      autoFitUiScale();
+    }
+
+    /* 面板偏好：没存过且是竖屏手机 → 默认收起，让编程区先占满宽度；
+       默认状态不写入存储，转到横屏／桌面会自动恢复显示。 */
+    var savedPane = null;
+    try { if (ZKB.Store) savedPane = ZKB.Store.getLocal(MOBILE_PANE_KEY); } catch (e) { }
+    var defaultPane = !(isMobileView() && window.innerHeight > window.innerWidth);
+    setMobilePaneVisible(typeof savedPane === 'boolean' ? savedPane : defaultPane,
+      typeof savedPane === 'boolean');
+
+    function togglePane() {
+      setMobilePaneVisible(document.body.classList.contains('zkb-hide-pane'));
+    }
+    ['btn-toggle-pane', 'btn-expand-pane'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener('click', togglePane);
+    });
+    var zo = $('btn-zoom-out'), zi = $('btn-zoom-in'),
+        zf = $('btn-zoom-fit'), zl = $('btn-zoom-label');
+    if (zo) zo.addEventListener('click', function () { stepUiScale(-1); });
+    if (zi) zi.addEventListener('click', function () { stepUiScale(1); });
+    if (zf) zf.addEventListener('click', autoFitUiScale);
+    if (zl) zl.addEventListener('click', resetUiScale);
+
+    window.addEventListener('resize', syncOrientation);
+    window.addEventListener('orientationchange', function () {
+      setTimeout(syncOrientation, 260);
+    });
+    syncOrientation();
+  }
+  ZKB.setMobilePaneVisible = setMobilePaneVisible;
+  ZKB.isMobileView = isMobileView;
+  ZKB.setUiScale = setUiScale;
+
+  /* ============================================================
+   * 第七十四轮：MQTT 订阅主题数量弹窗（积木左上角齿轮打开）
+   * ============================================================ */
+  (function initMqttSubDialog() {
+    var mask = document.getElementById('mqtt-sub-mask');
+    if (!mask) return;
+    var block = null;
+    var radios = Array.prototype.slice.call(
+      mask.querySelectorAll('input[name="mqtt-sub-n"]'));
+
+    function picked() {
+      var n = 1;
+      radios.forEach(function (r) { if (r.checked) n = Number(r.value) || 1; });
+      return Math.max(1, Math.min(5, n));
+    }
+    function close() { mask.classList.add('hidden'); block = null; }
+    function open(b) {
+      if (!b) return;
+      block = b;
+      var n = Number(b.subN_) || 1;
+      radios.forEach(function (r) { r.checked = (Number(r.value) === n); });
+      mask.classList.remove('hidden');
+    }
+    ZKB.openMqttSubDialog = open;
+
+    var ok = document.getElementById('mqtt-sub-ok');
+    if (ok) ok.addEventListener('click', function () {
+      var n = picked();
+      if (block && ZKB.rebuildMqttSub) ZKB.rebuildMqttSub(block, n);
+      close();
+      if (ZKB.toast) ZKB.toast('已改为订阅 ' + n + ' 个主题');
+    });
+    ['mqtt-sub-cancel', 'mqtt-sub-close'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener('click', close);
+    });
     mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
-    /* ESC 关闭 */
+    radios.forEach(function (r) {
+      r.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && ok) ok.click();
+      });
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !mask.classList.contains('hidden')) close();
     });
-
-    $('fb-ok').addEventListener('click', function () {
-      /* 新窗口打开，不阻塞当前页面；noopener 提升安全性 */
-      var w = window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer');
-      if (!w) {
-        /* 弹窗被拦截时给出可手动复制的提示 */
-        ZKB.toast('浏览器拦截了新窗口，请手动打开：' + FEEDBACK_URL);
-      }
-      close();
-    });
-  }
+  })();
+  /* 第七十三轮：SIoT 设置改主题后要让积木区重新生成（之前只在内部调用） */
+  ZKB.rebuildToolbox = rebuildToolbox;
+  ZKB.getUiScale = getUiScale;
+  ZKB.autoFitUiScale = autoFitUiScale;
+  ZKB.resetUiScale = resetUiScale;
+  ZKB.isUiAuto = isUiAuto;
+  ZKB.syncOrientation = syncOrientation;
+  /* 兼容旧脚本：不再弹窗，只同步方向 */
+  ZKB.syncRotateTip = syncOrientation;
 
   function bindUI() {
     /* 模式页签 */
@@ -1784,7 +2132,9 @@
       t.addEventListener('click', function () { setMode(t.getAttribute('data-mode')); });
     });
 
-    bindFeedback();
+    /* 第六十九轮：手机端自适应、界面缩放与面板显隐 */
+    initMobileLayout();
+    bindRewardOfficial();
     bindStageUI();
     if (ZKB.MatLib) ZKB.MatLib.init();
     bindAutosave();
@@ -1867,8 +2217,14 @@
       var el = e.target.closest('[data-add]');
       if (!el) return;
       var id = el.getAttribute('data-add');
+      /* 第八十七轮：拓展设备改为「点击切换」——
+         第一次添加，再点取消（工具箱分类 / 舞台联动元素 / 仿真卡片同步移除），
+         再点又添加，方便课堂上反复试同一设备。 */
       if (ZKB.SimBoard.hasDevice(id)) {
-        ZKB.toast('该设备已添加');
+        ZKB.SimBoard.removeDevice(id);
+        ZKB.toast('已取消添加：' + ZKB.deviceMeta(id).name);
+        el.classList.remove('added');
+        el.querySelector('.add-tag') && (el.querySelector('.add-tag').textContent = '＋ 添加');
       } else {
         ZKB.SimBoard.addDevice(id);
         /* 第三十四轮：加了拓展设备就提示先做硬件连接 */
@@ -1896,24 +2252,89 @@
     $('btn-open').addEventListener('click', function () { $('file-open').click(); });
     $('file-open').addEventListener('change', onOpenFile);
 
-    /* 示例菜单 */
+    /* 示例菜单（第七十七轮）：入门示例 + 八年级官方 mxml，按主题分组 + 搜索 */
     var exMenu = $('examples-menu');
-    exMenu.innerHTML = ZKB.EXAMPLES.map(function (ex, i) {
-      return '<button type="button" class="menu-item" data-i="' + i + '" title="' + ex.desc + '">' + ex.name + '</button>';
-    }).join('') + '<div class="menu-sep"></div>' +
-      '<div class="menu-item" style="color:#6b7280;cursor:default">示例会载入所需拓展设备</div>';
+    var exGroups = [{
+      name: '入门示例',
+      items: ZKB.EXAMPLES.map(function (ex, i) { return { ex: ex, idx: i }; })
+    }];
+    /* 第八十一轮：新增掌控板 IOT 的接收 / 发送两个示例；
+       教材 35 个官方示例按需求隐藏（数据仍保留，导入工程照常可用）。 */
+    var iotEx = ZKB.IOT_EXAMPLES || [];
+    if (iotEx.length) {
+      exGroups.push({
+        name: '掌控IOT 示例',
+        items: iotEx.map(function (ex, i) { return { ex: ex, idx: 2000 + i }; })
+      });
+    }
+    /* 第八十二轮：MQTT 物联灯的发送 / 接收两个示例（都带初始化参数积木） */
+    var mqttEx = ZKB.MQTT_EXAMPLES || [];
+    if (mqttEx.length) {
+      exGroups.push({
+        name: 'MQTT 物联灯示例',
+        items: mqttEx.map(function (ex, i) { return { ex: ex, idx: 3000 + i }; })
+      });
+    }
+    var g8 = ZKB.GRADE8_EXAMPLES || [];
+    ZKB.EXAMPLE_GROUPS = exGroups;
+    var escHtml = function (x) {
+      return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+    exMenu.innerHTML = '<input type="text" id="example-search" class="menu-search" ' +
+      'placeholder="搜索示例，如 MQTT / 光线 / 滑坡">' +
+      exGroups.map(function (g) {
+        return '<div class="menu-head">' + escHtml(g.name) + '（' + g.items.length + '）</div>' +
+          g.items.map(function (it) {
+            return '<button type="button" class="menu-item" data-i="' + it.idx +
+              '" title="' + escHtml(it.ex.desc || '') + '">' + escHtml(it.ex.name) + '</button>';
+          }).join('');
+      }).join('') + '<div class="menu-sep"></div>' +
+      '<div class="menu-item" style="color:#6b7280;cursor:default">' +
+      '掌控IOT 示例可分别载入两个标签页，实测一发一收</div>';
     $('btn-examples').addEventListener('click', function (e) {
       e.stopPropagation();
       var open = exMenu.classList.contains('open');
       closeAllMenus();
-      if (!open) exMenu.classList.add('open');
+      if (!open) {
+        exMenu.classList.add('open');
+        var box = exMenu.querySelector('#example-search');
+        if (box) { box.value = ''; exMenu.querySelectorAll('.filter-out').forEach(function (n) {
+          n.classList.remove('filter-out');
+        }); }
+      }
     });
     exMenu.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'example-search') return;
       var item = e.target.closest('.menu-item');
       var idx = item ? parseInt(item.getAttribute('data-i'), 10) : NaN;
       closeAllMenus();
       if (isNaN(idx)) return; // 底部提示项
-      loadExample(ZKB.EXAMPLES[idx]);
+      var ex = idx >= 3000 ? mqttEx[idx - 3000] :
+        (idx >= 2000 ? iotEx[idx - 2000] :
+          (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]));
+      if (ex) loadExample(ex);
+    });
+    exMenu.addEventListener('input', function (e) {
+      if (!e.target || e.target.id !== 'example-search') return;
+      var q = (e.target.value || '').trim().toLowerCase();
+      exMenu.querySelectorAll('.menu-item[data-i]').forEach(function (btn) {
+        var idx = parseInt(btn.getAttribute('data-i'), 10);
+        var ex = idx >= 3000 ? mqttEx[idx - 3000] :
+          (idx >= 2000 ? iotEx[idx - 2000] :
+            (idx >= 1000 ? g8[idx - 1000] : ZKB.EXAMPLES[idx]));
+        var txt = ((ex && ex.name) + ' ' + ((ex && ex.desc) || '') + ' ' +
+          ((ex && ex.file) || '')).toLowerCase();
+        btn.classList.toggle('filter-out', !!q && txt.indexOf(q) < 0);
+      });
+      exMenu.querySelectorAll('.menu-head').forEach(function (h) {
+        var visible = false, n = h.nextElementSibling;
+        while (n && n.classList.contains('menu-item')) {
+          if (!n.classList.contains('filter-out')) { visible = true; break; }
+          n = n.nextElementSibling;
+        }
+        h.classList.toggle('filter-out', !visible);
+      });
     });
 
     /* 教材示例菜单（第四十九轮） */

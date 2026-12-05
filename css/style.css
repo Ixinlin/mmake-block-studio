@@ -23,7 +23,21 @@ body{
   font-size:13px; color:var(--c-text); background:var(--c-bg);
   overflow:hidden; user-select:none;
 }
-#app{display:flex; flex-direction:column; height:100vh;}
+/* 第六十九轮：只缩放主界面 #app，不缩放 body。
+   · 弹窗 / 右键菜单 / 悬浮操作条都挂在 #app 之外，坐标换算（clientX、
+     getBoundingClientRect）保持 1:1，不受缩放影响；
+   · 宽高除以倍率反向补偿，缩放后 #app 仍严丝合缝铺满屏幕；
+   · zoom 会为 #app 内的 fixed 元素建立包含块，工作区浮层不会跑出可视区。 */
+#app{
+  display:flex; flex-direction:column;
+  zoom:var(--ui-zoom,1);
+  width:calc(100vw / var(--ui-zoom,1));
+  height:calc(100vh / var(--ui-zoom,1));
+}
+/* 老版本 Firefox 没有 CSS zoom 时用 transform 兜底（同样有宽高补偿） */
+@supports not (zoom:1){
+  #app{ zoom:1; transform:scale(var(--ui-zoom,1)); transform-origin:0 0; }
+}
 .hidden{display:none !important;}
 
 /* ============ 顶栏 ============ */
@@ -190,12 +204,24 @@ rect.zk-board-group{
 .stage-param-row > span.sp-label{width:32px; color:#64748b; flex:0 0 32px;}
 .stage-param-row input[type=range]{flex:1 1 auto; min-width:0; height:12px; margin:0; cursor:ew-resize;}
 .stage-param-row b{width:46px; flex:0 0 46px; text-align:right; font-family:ui-monospace,Consolas,monospace; color:#0f5c9c;}
+/* 第八十九轮：颜色传感器的七色选择按钮 */
+.stage-param-choices{display:flex; flex-wrap:wrap; gap:3px; padding:3px 2px 5px; justify-content:center;}
+.stage-color-choice{
+  width:21px; height:21px; padding:0; border:1px solid rgba(0,0,0,.18);
+  border-radius:5px; color:#fff; font-size:11px; font-weight:700; line-height:19px;
+  text-align:center; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.14);
+}
+.stage-color-choice.dark{color:#222;}
+.stage-color-choice:hover{transform:translateY(-1px); box-shadow:0 3px 7px rgba(0,0,0,.22);}
+.stage-color-choice.on{outline:2px solid #e8281e; outline-offset:1px; font-weight:800;}
+/* 第九十轮：直流电机方向按钮要放文字，比颜色小圆块宽一些 */
+.stage-motor-choice{width:auto; min-width:48px; height:22px; padding:0 7px; border-radius:6px; line-height:20px; color:#fff;}
 
 /* 左下角按钮组（拓展库 / 素材） */
 /* 左下角工具条：作为 #app 的直接子元素，与左侧积木区同级并置于最上层。
    放在 #main 之外可避免被 center-pane 的 overflow/stacking context 裁剪或压住。 */
 #bottom-tools{
-  position:fixed; left:0; bottom:var(--status-h); z-index:900;
+  position:fixed; left:0; bottom:calc(var(--status-h) * var(--ui-zoom,1)); z-index:900;
   display:flex; gap:8px; align-items:center;
   padding:10px 12px; pointer-events:none;   /* 容器不拦截点击，只有按钮可点 */
 }
@@ -971,16 +997,27 @@ rect.zk-board-group{
 .wl-port-tag.free{background:#7f9bbb; font-family:inherit; letter-spacing:.2px;}
 /* 设备两侧的连线控点：默认隐藏，选中/拉线时出现 */
 .wl-anchor{
-  position:absolute; top:50%; width:13px; height:13px; margin-top:-6.5px;
-  border-radius:50%; background:#f0b429; border:2px solid #fff;
-  box-shadow:0 0 7px rgba(240,180,41,.85), 0 1px 3px rgba(0,0,0,.3);
-  opacity:0; pointer-events:none; transition:opacity .15s; z-index:6;
+  position:absolute; top:50%; width:18px; height:18px; margin-top:-9px;
+  border-radius:50%; background:radial-gradient(circle at 34% 32%, #ffe08a, #f0b429 62%, #d99a12);
+  border:2px solid #fff; box-sizing:border-box;
+  box-shadow:0 0 9px rgba(240,180,41,.95), 0 1px 3px rgba(0,0,0,.3);
+  opacity:0; pointer-events:none; transition:opacity .15s, transform .12s; z-index:6;
+  touch-action:none;
 }
-.wl-anchor.l{left:-8px;}
-.wl-anchor.r{right:-8px;}
+.wl-anchor::after{
+  content:''; position:absolute; inset:-7px; border-radius:50%;
+  border:1.5px solid rgba(240,180,41,.55); animation:wlAnchorPulse 1.5s infinite;
+}
+@keyframes wlAnchorPulse{0%{transform:scale(.7); opacity:.9} 70%{transform:scale(1.15); opacity:0} 100%{opacity:0}}
+.wl-anchor.l{left:-11px;}
+.wl-anchor.r{right:-11px;}
 .wl-part.sel .wl-anchor,
 .wl-part.wire-src .wl-anchor{opacity:1; pointer-events:auto; cursor:crosshair;}
-.wl-anchor:hover{transform:scale(1.25);}
+.wl-anchor:hover{transform:scale(1.18);}
+/* 拉线时鼠标正在其上的接口：亮白光圈，提示「松手 / 点击就接这里」 */
+#wl-ports .wl-port.hot circle:first-child{fill:rgba(255,255,255,.22);}
+#wl-ports .wl-port.hot{filter:drop-shadow(0 0 8px #fff);}
+body.zkb-wiring, body.zkb-wiring #wl-stage{cursor:crosshair;}
 
 /* 硬件右键菜单 */
 .wl-part-menu{
@@ -1589,9 +1626,10 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 .dev-card.wide .val{font-size:12px;}
 .dev-card.wide .val b{font-size:14px;}
 
-/* MQTT 宽卡片（第六十一轮）：状态/客户端一行两列，主题/消息一行两列，
-   真实服务器地址独占一行 —— 控制在一屏高度内，不用滚动。 */
-.mqtt-grid{display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; min-width:0;}
+/* MQTT 宽卡片（第六十一轮）：字段一行一个。
+   第八十轮：真实服务器地址框已移除，右侧栏较窄，原来的两列会把
+   「主题 / 消息」标签挤成竖排，改为单列后标签与输入框始终同一行。 */
+.mqtt-grid{display:grid; grid-template-columns:1fr; gap:4px; min-width:0;}
 .mqtt-grid > *{min-width:0;}
 .mqtt-field{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--c-text2); min-width:0;}
 .mqtt-field > input{
@@ -1740,7 +1778,8 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 #toast{
   position:fixed; top:64px; left:50%; transform:translateX(-50%);
   background:rgba(30,34,40,.94); color:#fff; padding:9px 20px; border-radius:8px;
-  z-index:1000; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.3); max-width:70vw;
+  /* 第七十九轮：提示必须盖过 SIoT 等弹窗（Blockly 内部最高到 100000） */
+  z-index:2147483600; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.3); max-width:70vw;
 }
 #modal-mask{
   position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:900;
@@ -1936,6 +1975,118 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 .dv-use p{margin:0; font-size:12.5px; line-height:1.7; color:#4a5560;}
 
 /* 窄屏适配 */
+/* ============================================================
+ * 第六十九轮：手机端竖屏 / 横屏 + 整界面缩放
+ *   · 去掉「请切换为横屏」弹窗，竖屏 / 横屏各自用一套紧凑布局
+ *   · 右下角常驻缩放条：－ / 百分比 / ＋ / 适应，另有系统双指捏合
+ *   · 缩放作用在 body 的 --ui-zoom（见文件头），宽高反向补偿铺满屏幕
+ *   · 面板显隐按钮移到 #right-pane 之外：收起后仍可一键展开
+ * ============================================================ */
+.mobile-only{display:none !important;}
+.pane-toggle{
+  border:1px solid var(--c-border); background:#fff; color:var(--c-text2);
+  border-radius:18px; padding:0 10px; height:32px; font-size:11px; cursor:pointer;
+  font-family:inherit; display:inline-flex; align-items:center; gap:4px;
+  white-space:nowrap; box-shadow:0 3px 12px rgba(0,0,0,.16);
+}
+.pane-toggle:hover{background:#f0f5fc; color:var(--c-primary);}
+.pane-toggle svg{flex:0 0 16px;}
+body.zkb-hide-pane #right-pane{display:none !important;}
+body.zkb-hide-pane #btn-toggle-pane{background:#1e5aa8; color:#fff; border-color:#1e5aa8;}
+
+/* ---------- 常驻缩放条（桌面也可用，手机端才多出面板按钮） ---------- */
+#mobile-bar{
+  position:fixed; right:8px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 4px); z-index:1250;
+  display:flex; align-items:center; gap:6px;
+}
+.mb-zoom{
+  display:flex; align-items:center; gap:3px; padding:3px 5px;
+  background:rgba(255,255,255,.96); border:1px solid var(--c-border);
+  border-radius:20px; box-shadow:0 3px 12px rgba(0,0,0,.16);
+}
+.mb-btn{
+  height:26px; min-width:26px; padding:0 6px; border:none; border-radius:13px;
+  background:#eef2f7; color:#33404f; font-size:14px; line-height:1;
+  font-family:inherit; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.mb-btn:hover{background:#dfeaf7; color:#1e5aa8;}
+.mb-btn:active{transform:scale(.92);}
+.mb-btn.mb-val{min-width:46px; font-size:11px; font-weight:700; background:transparent; color:#1e5aa8;}
+.mb-btn.mb-fit{min-width:34px; font-size:11px;}
+
+/* 面板收起时的右侧展开把手：始终浮在最上层，不会被面板一起藏掉 */
+#btn-expand-pane{
+  position:fixed; right:0; top:46%; transform:translateY(-50%); z-index:1260;
+  border:1px solid #1e5aa8; border-right:none; border-radius:12px 0 0 12px;
+  background:#1e5aa8; color:#fff; padding:10px 6px;
+  font-size:11px; letter-spacing:3px; font-family:inherit; cursor:pointer;
+  writing-mode:vertical-rl; box-shadow:-3px 3px 12px rgba(0,0,0,.22);
+}
+body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
+#btn-expand-pane:hover{background:#2c72cc;}
+
+@media (max-width:900px){
+  /* 用 vw 做流体宽度：横屏自动放宽，竖屏自动收窄，缩放后再乘倍率 */
+  :root{
+    --toolbox-w:clamp(112px, 22vw, 168px);
+    --right-w:clamp(190px, 34vw, 280px);
+    --console-h:104px;
+  }
+  .mobile-only{display:inline-flex !important;}
+  #toolbox-pane{width:var(--toolbox-w); flex-basis:var(--toolbox-w);}
+  .blocklyToolboxDiv{width:var(--toolbox-w) !important;}
+  #center-pane{min-width:0;}
+  #right-pane{width:var(--right-w); flex-basis:var(--right-w);}
+  #mode-tabs{flex-wrap:wrap; gap:4px; padding:6px 6px 0;}
+  .mode-tab{font-size:11px; padding:5px 8px;}
+  #mode-hint,#status-right{display:none;}
+  #topbar{gap:8px; padding:0 8px;}
+  .tb-group{gap:4px;}
+  .tb-btn{height:30px; padding:0 8px; font-size:11.5px; gap:4px;}
+  .brand-text strong{font-size:12px;}
+  #bottom-tools{padding:6px; gap:6px; bottom:calc(var(--status-h) * var(--ui-zoom,1));}
+  #btn-ext-lib,#btn-mat-lib{height:32px; padding:0 10px; font-size:11px;}
+  #stage-toolbar{
+    gap:6px; padding:5px 2px 6px; max-height:118px; overflow-y:auto;
+    align-content:flex-start;
+  }
+  .stg-group{flex-wrap:wrap;}
+  #stage-toolbar .mini-btn{font-size:10px; padding:2px 6px;}
+  .stg-size input[type=number]{width:44px; height:24px;}
+}
+/* 竖屏：顶栏允许换成两行，工具条与缩放条上下错开，互不遮挡。
+   面板首次进入时由 JS 默认收起，编程区拿到整块宽度，需要时再展开。 */
+@media (max-width:600px){
+  :root{ --topbar-h:76px; }
+  #topbar{flex-wrap:wrap; align-content:center; row-gap:5px; padding:5px 8px;}
+  #topbar .tb-spacer{display:none;}
+  /* 第八十四轮：logo 卡片尺寸统一由末尾 900px 断点控制（圆角矩形） */
+  .tb-btn{height:28px; padding:0 7px; font-size:11px;}
+  .menu{top:32px;}
+  /* 第八十六轮：手机端两组悬浮按钮整体下移，靠近底部但不压状态栏 */
+  body.zkb-portrait #bottom-tools{bottom:calc(var(--status-h) * var(--ui-zoom,1) + 30px);}
+  #mobile-bar{right:6px; bottom:calc(var(--status-h) * var(--ui-zoom,1) + 2px); gap:4px;}
+  .mb-btn{height:24px; min-width:24px;}
+  .mb-btn.mb-val{min-width:40px;}
+  .pane-toggle{height:30px; padding:0 8px;}
+  #btn-expand-pane{top:42%;}
+
+  /* 竖屏展开面板时改成「上编程区 + 下全宽舞台 / 仿真」的上下布局：
+     右侧 190px 的窄栏放不下舞台工具条，全宽面板才看得清。
+     悬浮控件整体抬到面板上方（面板高度约 42vh），不会压住控制台。 */
+  body.zkb-portrait:not(.zkb-hide-pane) #main{flex-direction:column;}
+  body.zkb-portrait:not(.zkb-hide-pane) #center-pane{min-height:0;}
+  body.zkb-portrait:not(.zkb-hide-pane) #right-pane{
+    width:auto; flex:0 0 44%; min-height:0;
+    border-left:none; border-top:2px solid var(--c-primary);
+  }
+  body.zkb-portrait:not(.zkb-hide-pane) #console-wrap{height:68px; flex-basis:68px;}
+  body.zkb-portrait:not(.zkb-hide-pane) #stage-hint{display:none;}
+  body.zkb-portrait:not(.zkb-hide-pane) #mobile-bar{bottom:42vh;}
+  body.zkb-portrait:not(.zkb-hide-pane) #bottom-tools{bottom:calc(42vh + 44px);}
+}
+
 @media (max-width: 1180px){ .brand-text span{display:none;} }
 @media (max-width: 980px){ .brand-text{display:none;} #mode-hint{display:none;} }
 
@@ -2180,9 +2331,33 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 .b3-scene.side-back .b3-rgb-lamp{opacity:.35;}
 
 /* ============ 意见反馈弹窗（点击右下角版权触发） ============ */
-#status-right{cursor:pointer;}
-#status-right:hover{color:#8fe3d6; text-decoration:underline; text-underline-offset:2px;}
-#status-right:active{opacity:.75;}
+/* 第八十三轮：底部只保留「赞赏 / 公众号」两个可点入口 */
+/* 第八十七轮：积木分类飞出层右上角的「收起」按钮 */
+.zk-flyout-collapse{
+  position:fixed; z-index:1300; display:none;
+  width:30px; height:28px; padding:4px;
+  align-items:center; justify-content:center;
+  border:1px solid #f4c7c2; border-radius:6px;
+  background:rgba(255,255,255,.97); color:#e8281e;
+  cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.zk-flyout-collapse:hover{background:#fff1ef; border-color:#e8281e;}
+.zk-flyout-collapse svg{display:block;}
+/* 悬停气泡：说明图标功能 */
+.zk-flyout-tip{
+  position:absolute; right:0; top:32px; white-space:nowrap;
+  padding:4px 8px; border-radius:5px; background:#2b2f36; color:#fff;
+  font-size:11px; font-weight:500; line-height:1.3;
+  opacity:0; pointer-events:none; transition:opacity .15s;
+}
+.zk-flyout-collapse:hover .zk-flyout-tip{opacity:1;}
+#status-right{cursor:default; display:flex; align-items:center; gap:2px; flex-wrap:wrap;}
+.status-link{
+  border:0; background:transparent; color:inherit; font:inherit; cursor:pointer;
+  padding:0 2px; text-decoration:underline; text-underline-offset:2px;
+}
+.status-link:hover{color:#8fe3d6;}
+.status-link:active{opacity:.75;}
 
 #fb-mask{
   position:fixed; inset:0; z-index:1200;
@@ -2312,3 +2487,885 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
    只做视觉隐藏——DOM 与 renderTextbookMenu / 载入逻辑全部保留，
    去掉 index.html 里那个 .tb-off 类即可恢复。 */
 .tb-off{display:none !important;}
+
+/* ============================================================
+ * 第七十二轮：SIoT 物联网项目设置弹窗
+ * ============================================================ */
+/* ============================================================
+ * 第七十四轮：SIoT 弹窗（四页签 + 消息监控）—— 重新美化
+ * ============================================================ */
+/* 第八十轮：掌控IOT 改成「悬浮窗口」
+   · 不再是铺满屏幕的遮罩 → 背景不模糊、后面的积木照样能点
+   · 位置由 js/siot-config.js 拖动写入 left/top，默认落在右上角
+   · 默认置顶（z-index 2147483000，高于 Blockly 的 100000）
+   · mask 本身不吃鼠标事件，只有窗口本体可交互 */
+#siot-mask{
+  position:fixed; top:64px; right:24px; left:auto; bottom:auto;
+  width:auto; height:auto; z-index:2147483000;
+  background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;
+  padding:0; display:block; pointer-events:none;
+}
+#siot-dialog{
+  pointer-events:auto; position:relative;
+  background:#fff; border-radius:12px; width:min(920px,92vw);
+  height:min(660px,86vh);
+  display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:0 18px 52px rgba(28,38,54,.28); font-size:13px; color:#222b36;
+  border:1px solid #e5e9ef;
+}
+#siot-dialog.iot-pinned{box-shadow:0 20px 62px rgba(28,38,54,.38);}
+#siot-dialog.iot-minimized{height:auto;}
+#siot-dialog.iot-minimized .iot-main,
+#siot-dialog.iot-minimized .iot-foot{display:none;}
+/* 旧四页签 / 旧面板保留在 DOM 里供历史脚本调用，但完全不显示 */
+.siot-legacy{display:none !important;}
+.siot-top{
+  display:flex; align-items:stretch; background:#f6f8fb;
+  border-bottom:1px solid #e3e8ef;
+}
+.siot-brand{
+  background:linear-gradient(135deg,#111 0%,#2b3340 100%); color:#fff;
+  font-weight:700; letter-spacing:1px; display:flex; align-items:center;
+  padding:0 24px; font-size:15px; position:relative;
+}
+.siot-brand::after{
+  content:''; position:absolute; right:-6px; top:50%; width:12px; height:12px;
+  background:#2b3340; transform:translateY(-50%) rotate(45deg); border-radius:2px;
+}
+.siot-tabs{display:flex; align-items:center; gap:2px; padding:6px 4px;}
+.siot-tab{
+  border:0; background:transparent; padding:8px 16px; font-size:13px;
+  color:#5c6470; cursor:pointer; font-family:inherit; border-radius:8px;
+  transition:background .15s, color .15s;
+}
+.siot-tab:hover{background:#eaeef4; color:#222b36;}
+.siot-tab.active{background:#fff; color:#111; font-weight:600;
+  box-shadow:0 1px 4px rgba(15,26,40,.12);}
+/* 第七十六轮：未登陆时锁住后三个页签 */
+.siot-tab.locked, .siot-tab:disabled{opacity:.42; cursor:not-allowed;}
+.siot-tab.locked:hover{background:transparent; color:#5c6470;}
+.siot-who{
+  margin-left:auto; display:flex; align-items:center; padding:0 10px;
+  font-size:12px; color:#8a93a0;
+}
+.siot-x{
+  border:0; background:transparent; font-size:20px; color:#9aa3ad;
+  cursor:pointer; padding:0 16px; line-height:1; font-family:inherit;
+}
+.siot-x:hover{color:#d33b3b;}
+.siot-body{
+  padding:18px 22px 22px; overflow:auto; background:#f8fafc;
+}
+.siot-sec{font-size:12px; font-weight:700; color:#344052; margin:0 0 8px;
+  letter-spacing:.2px;}
+.siot-sec.mt{margin-top:16px;}
+
+/* 登陆页 */
+.siot-hero{
+  display:flex; align-items:center; gap:12px; padding:14px 16px; margin-bottom:14px;
+  border-radius:12px; color:#fff;
+  background:linear-gradient(120deg,#1f6fb2 0%,#2fa8a0 100%);
+  box-shadow:0 6px 18px rgba(31,111,178,.25);
+}
+.siot-hero-ico{
+  width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,.18);
+  display:flex; align-items:center; justify-content:center; font-size:20px;
+}
+.siot-hero b{display:block; font-size:14px; margin-bottom:2px;}
+.siot-hero span{font-size:11.5px; opacity:.85;}
+.siot-chip{
+  margin-left:auto; font-size:11px; padding:3px 10px; border-radius:999px;
+  background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.35);
+}
+.siot-chip.on{background:rgba(74,222,128,.25); border-color:rgba(74,222,128,.6);}
+.siot-card{
+  background:#fff; border:1px solid #e3e8ef; border-radius:12px;
+  padding:16px 18px 14px; box-shadow:0 2px 8px rgba(15,26,40,.04);
+}
+.siot-field{display:flex; align-items:center; gap:12px; margin-bottom:10px;}
+.siot-field label{width:82px; font-size:12px; color:#4a5360; flex:none; text-align:right;}
+.siot-field input{
+  flex:1; height:36px; border:1px solid #dfe5ee; border-radius:8px;
+  padding:0 12px; font-size:13px; font-family:inherit; outline:none; background:#fbfcfe;
+  transition:border-color .15s, box-shadow .15s;
+}
+.siot-field input:focus{border-color:#2f8fd8; background:#fff;
+  box-shadow:0 0 0 3px rgba(47,143,216,.12);}
+.siot-btns{display:flex; gap:10px; align-items:center; margin-top:6px;}
+.siot-btns.right{justify-content:flex-end; margin-top:14px;}
+.siot-btn{
+  border:1px solid #cfd7e2; background:#fff; color:#2b3644; border-radius:8px;
+  padding:8px 18px; font-size:13px; cursor:pointer; font-family:inherit;
+  transition:background .15s, border-color .15s, transform .1s;
+}
+.siot-btn:hover{background:#f1f5fa; border-color:#b9c4d3;}
+.siot-btn:active{transform:translateY(1px);}
+.siot-btn.primary{background:linear-gradient(135deg,#2f8fd8,#2377b9); border-color:#2377b9; color:#fff;
+  box-shadow:0 3px 10px rgba(35,119,185,.28);}
+.siot-btn.primary:hover{filter:brightness(1.05);}
+.siot-btn.sm{padding:6px 12px; font-size:12px;}
+.siot-btn.ghost{color:#8a93a0;}
+.siot-hint{font-size:12px; color:#8a93a0; line-height:1.75; margin:12px 0 0;}
+.siot-hint.tight{margin:6px 0 10px;}
+.siot-hint.dim{color:#a8b0bb; font-size:11.5px;}
+
+/* 第七十五轮：两种接入方式卡片 */
+.siot-ways{margin-bottom:14px;}
+.siot-ways-title{font-size:12px; font-weight:700; color:#344052; margin:0 0 8px;}
+.siot-way{
+  display:flex; align-items:center; gap:12px; padding:11px 14px; margin-bottom:8px;
+  border:1px solid #e3e8ef; border-radius:11px; background:#fff;
+  text-decoration:none; color:inherit; box-shadow:0 2px 8px rgba(15,26,40,.04);
+  transition:border-color .15s, transform .15s, box-shadow .15s;
+}
+a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14); transform:translateY(-1px);}
+.siot-way-no{
+  flex:none; font-size:11px; font-weight:700; color:#fff; background:#1f6fb2;
+  border-radius:7px; padding:5px 8px; white-space:nowrap;
+}
+.siot-way-no.alt{background:#2fa8a0;}
+.siot-way-main{flex:1; min-width:0;}
+.siot-way-main b{display:block; font-size:13px; color:#222b36; margin-bottom:3px;}
+.siot-way-main small{display:block; font-size:11.5px; color:#8a93a0; line-height:1.6;}
+.siot-way-main em{font-style:normal; color:#2b6fb5; word-break:break-all;}
+.siot-way-go{flex:none; font-size:12px; color:#2f8fd8; font-weight:600;}
+.siot-way-links{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:7px; font-size:11.5px; color:#5b6676;}
+.siot-way-links a{color:#2f8fd8; text-decoration:none; font-weight:600;}
+.siot-way-links a:hover{text-decoration:underline;}
+.siot-way-links code{font-family:Consolas,monospace; font-size:12px; font-weight:700; color:#d81b60;
+  background:#fff2f7; border:1px solid #f8c9dd; border-radius:5px; padding:1px 6px;}
+.siot-copy{border:1px solid #cfd7e2; background:#f8fafc; color:#3a4553; border-radius:6px;
+  padding:2px 9px; font-size:11px; cursor:pointer; font-family:inherit;}
+.siot-copy:hover{background:#eaf2fb;}
+
+/* 查询行 / 表格 */
+.siot-query{display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;}
+.siot-query input, .siot-query select, .siot-mon-filters input, .siot-mon-filters select,
+.siot-sendrow select, .siot-newrow input{
+  height:32px; border:1px solid #dfe5ee; border-radius:8px; padding:0 10px;
+  font-size:12px; font-family:inherit; outline:none; background:#fff; min-width:0; color:#2b3644;
+}
+.siot-query input{flex:1; min-width:120px;}
+.siot-query input:focus, .siot-query select:focus,
+.siot-mon-filters input:focus, .siot-sendrow select:focus{
+  border-color:#2f8fd8; box-shadow:0 0 0 3px rgba(47,143,216,.12);
+}
+.siot-tablewrap{
+  background:#fff; border:1px solid #e3e8ef; border-radius:12px; overflow:hidden;
+  box-shadow:0 2px 8px rgba(15,26,40,.04); margin-bottom:12px;
+}
+.siot-tablewrap.mon{max-height:240px; overflow:auto;}
+.siot-table{width:100%; border-collapse:collapse; table-layout:fixed;}
+.siot-table th{
+  text-align:left; font-size:12px; font-weight:600; color:#5b6676;
+  padding:9px 10px; background:#f3f6fa; border-bottom:1px solid #e3e8ef;
+  position:sticky; top:0; z-index:1;
+}
+.siot-table td{
+  padding:9px 10px; border-bottom:1px solid #eff2f6; font-size:12.5px;
+  word-break:break-all; vertical-align:middle;
+}
+.siot-table tbody tr:nth-child(even){background:#fbfcfe;}
+.siot-table tbody tr:hover{background:#f2f8ff;}
+.siot-table tbody tr:last-child td{border-bottom:0;}
+.siot-table td.mono{font-family:Consolas,monospace; color:#2b6fb5;}
+.siot-table td.dim{color:#98a1ac;}
+.siot-table td.ops{white-space:normal;}
+.siot-table td.ops a{
+  color:#2f8fd8; text-decoration:none; margin-right:10px; font-size:12px;
+}
+.siot-table td.ops a:hover{text-decoration:underline;}
+.siot-table td.ops a.danger{color:#d9534f;}
+.siot-empty{color:#a8b0bb; text-align:center; padding:18px 0 !important; font-size:12px;}
+.siot-newrow{display:flex; gap:8px; flex-wrap:wrap;}
+.siot-newrow input{flex:1; min-width:130px;}
+
+/* 发送消息 */
+.siot-sendrow{display:flex; gap:8px; align-items:center; margin-bottom:4px;}
+.siot-sendrow select{flex:1; height:36px; font-size:13px;}
+.siot-panel > textarea, #siot-send-msg{
+  width:100%; border:1px solid #dfe5ee; border-radius:10px; padding:10px 12px;
+  font-size:13px; font-family:inherit; outline:none; box-sizing:border-box;
+  background:#fff; resize:vertical; color:#2b3644;
+}
+.siot-panel > textarea:focus, #siot-send-msg:focus{
+  border-color:#2f8fd8; box-shadow:0 0 0 3px rgba(47,143,216,.12);
+}
+.siot-sendlog{margin-top:14px;}
+.siot-sendlog-row{
+  display:flex; gap:10px; align-items:center; font-size:12px;
+  padding:7px 10px; border-bottom:1px dashed #e8edf3; background:#fff;
+}
+.siot-sendlog-row .mono{font-family:Consolas,monospace; color:#2b6fb5; min-width:130px;}
+.siot-sendlog-row b{color:#2b2f36; font-weight:500; word-break:break-all;}
+
+/* 消息监控 */
+.siot-mon-top{display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap;}
+.siot-back{
+  border:1px solid #cfd7e2; background:#fff; color:#3a4553; border-radius:8px;
+  padding:5px 12px; font-size:12px; cursor:pointer; font-family:inherit;
+}
+.siot-back:hover{background:#f1f5fa;}
+.siot-mon-cur{font-size:12px; color:#5b6676;}
+.siot-mon-cur b{color:#1f6fb2;}
+.siot-mon-send{display:flex; gap:8px;}
+.siot-mon-send input{
+  flex:1; height:32px; border:1px solid #dfe5ee; border-radius:8px;
+  padding:0 10px; font-size:12px; font-family:inherit; outline:none; background:#fff;
+}
+.siot-mon-filters{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;}
+.siot-mon-filters input[type=datetime-local]{font-size:11.5px; color:#5b6676;}
+.siot-auto{display:flex; align-items:center; gap:5px; font-size:12px; color:#5b6676;}
+.siot-mon-title{
+  text-align:center; font-size:13.5px; font-weight:700; color:#2b3644;
+  margin:6px 0 10px;
+}
+.siot-mon-chart{
+  background:#fff; border:1px solid #e3e8ef; border-radius:12px; padding:8px 10px 6px;
+  margin-bottom:12px; min-height:120px; box-shadow:0 2px 8px rgba(15,26,40,.04);
+}
+.siot-chart-head{display:flex; justify-content:space-between; font-size:11.5px; color:#5b6676; padding:2px 4px 4px;}
+.siot-chart-head .dim{color:#9aa3ad;}
+.siot-chart-svg{width:100%; height:170px; display:block;}
+.siot-chart-empty{color:#a8b0bb; font-size:12px; text-align:center; padding:42px 0;}
+
+/* 备注弹窗 */
+#siot-note-mask{
+  position:fixed; inset:0; z-index:2147483100; background:rgba(12,18,28,.45);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+#siot-note-dialog{
+  background:#fff; width:min(420px,92vw); border-radius:12px; padding:18px 20px 16px;
+  box-shadow:0 18px 50px rgba(0,0,0,.3);
+}
+.siot-note-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;}
+.siot-note-head b{font-size:14px; color:#222b36;}
+.siot-note-tip{font-size:12px; color:#8a93a0; margin:0 0 12px; line-height:1.6;}
+#siot-note-input{
+  width:100%; height:36px; border:1px solid #dfe5ee; border-radius:8px;
+  padding:0 12px; font-size:13px; font-family:inherit; outline:none; box-sizing:border-box;
+}
+#siot-note-input:focus{border-color:#2f8fd8; box-shadow:0 0 0 3px rgba(47,143,216,.12);}
+
+@media (max-width:900px){
+  .siot-brand{padding:0 12px; font-size:13px;}
+  .siot-tab{padding:7px 9px; font-size:12px;}
+  .siot-who{display:none;}
+  .siot-body{padding:12px 14px 16px;}
+  .siot-field label{width:70px;}
+  .siot-mon-filters{gap:6px;}
+  .siot-mon-filters .siot-btn{padding:5px 8px;}
+}
+
+/* 第七十三轮：机器学习(ML5) 卡片 / 摄像头窗口 / 训练面板 */
+.ml5-view{
+  background:#1b2230; border-radius:8px; padding:2px; margin-bottom:6px;
+  box-shadow:inset 0 0 12px rgba(0,0,0,.35);
+}
+.ml5-view svg{display:block;}
+.dev-card .chip-row .chip-btn[data-ml5]{font-size:10px; padding:2px 6px;}
+.ml5-card-view{position:relative; border-radius:8px; overflow:hidden; background:#0f1622;
+  box-shadow:inset 0 0 12px rgba(0,0,0,.4); margin-bottom:5px;}
+.ml5-card-canvas{display:block; width:100%; height:auto;}
+.ml5-card-badge{
+  position:absolute; right:6px; top:6px; font-size:9px; letter-spacing:.5px;
+  background:rgba(216,27,96,.9); color:#fff; padding:1px 5px; border-radius:4px;
+}
+
+/* 摄像头浮窗 */
+.ml5-cam-window{
+  position:fixed; right:18px; bottom:212px; width:300px; z-index:1900;
+  background:#151d2a; border:1px solid #2b3b52; border-radius:10px; overflow:hidden;
+  box-shadow:0 12px 34px rgba(0,0,0,.45); color:#e6edf7; font-size:12px;
+}
+.ml5-cam-window.hidden{display:none;}
+.ml5-cam-window.in-stage{width:280px;}
+.ml5-cam-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:6px 10px; background:#1d2839; cursor:move; user-select:none;
+}
+.ml5-cam-head span{font-size:12px; color:#cfdaeb;}
+.ml5-cam-x{
+  border:0; background:transparent; color:#9fb0c7; font-size:16px;
+  cursor:pointer; line-height:1; font-family:inherit;
+}
+.ml5-cam-x:hover{color:#ff6b6b;}
+.ml5-cam-body{position:relative; background:#0b111b; line-height:0;}
+.ml5-video{width:100%; height:auto; display:block; transform:scaleX(-1);}
+.ml5-overlay{position:absolute; inset:0; width:100%; height:100%;}
+.ml5-cam-foot{display:flex; align-items:center; gap:6px; padding:6px 8px; background:#182234;}
+.ml5-cam-dev{
+  flex:1; min-width:0; height:24px; font-size:11px; background:#243149; color:#dbe6f5;
+  border:1px solid #31415a; border-radius:4px; font-family:inherit;
+}
+.ml5-cam-alpha-box{display:flex; align-items:center; gap:4px; font-size:10px; color:#9fb0c7;}
+.ml5-cam-alpha{width:48px;}
+.ml5-cam-panel, .ml5-btn{
+  border:1px solid #3a4a63; background:#22304a; color:#dbe6f5; border-radius:4px;
+  padding:4px 8px; font-size:11px; cursor:pointer; font-family:inherit;
+}
+.ml5-cam-panel:hover, .ml5-btn:hover{background:#2c3d5b;}
+.ml5-cam-status{padding:2px 8px 6px; font-size:10px; color:#8fa3bd; background:#182234;}
+
+/* 训练面板 */
+.ml5-panel-mask{
+  position:fixed; inset:0; z-index:2100; background:rgba(12,16,24,.62);
+  display:flex; align-items:center; justify-content:center; padding:18px;
+}
+#ml5-panel-mask.hidden{display:none;}
+.ml5-panel{
+  background:#fff; border-radius:12px; width:min(820px,96vw); max-height:90vh;
+  display:flex; flex-direction:column; overflow:hidden; color:#2b2f36;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);
+}
+.ml5-panel-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px; background:#f7f8fa; border-bottom:1px solid #e6e9ef; font-size:14px;
+}
+.ml5-panel-x{
+  border:0; background:transparent; font-size:20px; color:#98a1ac;
+  cursor:pointer; font-family:inherit; line-height:1;
+}
+.ml5-panel-body{display:flex; gap:16px; padding:16px; overflow:auto; flex-wrap:wrap;}
+.ml5-preview{flex:1 1 340px; min-width:280px;}
+.ml5-prev-canvas{width:100%; height:auto; border-radius:8px; background:#0d141f; display:block;}
+.ml5-prev-tip{font-size:11px; color:#98a1ac; margin-top:6px;}
+.ml5-panel-right{flex:1 1 320px; min-width:260px;}
+.ml5-block{border:1px solid #e6e9ef; border-radius:8px; padding:10px 12px; margin-bottom:10px;}
+.ml5-block > b{font-size:12px; color:#2b2f36;}
+.ml5-row{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; align-items:center;}
+.ml5-row input{
+  width:96px; height:28px; border:1px solid #dfe3ea; border-radius:4px;
+  padding:0 8px; font-size:12px; font-family:inherit; outline:none;
+}
+.ml5-out{font-size:12px; color:#4a5360; margin-top:8px;}
+.ml5-out b{color:#d81b60;}
+.ml5-panel .ml5-btn{
+  border-color:#d9dde5; background:#fff; color:#3a4350; padding:5px 10px;
+  font-size:12px;
+}
+.ml5-panel .ml5-btn:hover{background:#f1f4f9;}
+.ml5-panel .ml5-btn.primary{background:#d81b60; border-color:#d81b60; color:#fff;}
+.ml5-panel .ml5-btn.ghost{color:#8a93a0;}
+.ml5-panel-foot{
+  display:flex; align-items:center; gap:10px; padding:10px 16px;
+  border-top:1px solid #e6e9ef; background:#fafbfc; font-size:12px; color:#8a93a0;
+}
+
+/* 第七十三轮：手机 / 小屏适配（ML5 摄像头浮窗、训练面板、SIoT 页签） */
+@media (max-width:900px){
+  .ml5-cam-window{width:200px; right:8px; bottom:168px;}
+  .ml5-cam-window.in-stage{width:180px; right:8px; top:64px;}
+  .ml5-cam-foot{gap:4px; padding:4px 6px;}
+  .ml5-cam-alpha-box{display:none;}
+  .ml5-panel-body{padding:10px; gap:10px;}
+  .ml5-prev-canvas{max-height:32vh; object-fit:contain;}
+  .siot-brand{padding:0 12px; font-size:13px;}
+  .siot-tab{padding:10px 10px; font-size:12px;}
+  .siot-who{display:none;}
+  .siot-body{padding:12px 14px 16px;}
+  .siot-field label{width:64px;}
+  .siot-table.dev th:last-child, .siot-table th:last-child{width:52%;}
+}
+
+/* 第七十四轮：矢量缩略图（雨滴 / 水位 / 水质 / 溶解氧 / 蜂鸣器 / ML5） */
+.m3d-vec{background:transparent; box-shadow:none; padding:2px; box-sizing:border-box;
+  width:100%; height:100%; min-width:40px; min-height:38px;}
+.m3d-vec svg{display:block; width:100%; height:100%;}
+.dev-card .m3d-vec, .ext-item .m3d-vec{width:100%; height:100%;}
+
+/* 第七十四轮：SIoT 表格列宽（项目 3 列 / 设备 4 列 / 监控 3 列） */
+.siot-table th:nth-child(1){width:24%;}
+.siot-table th:nth-child(2){width:20%;}
+.siot-table th:nth-child(3){width:18%;}
+.siot-table th:last-child{width:38%;}
+.siot-table.dev th:nth-child(1){width:19%;}
+.siot-table.dev th:nth-child(2){width:16%;}
+.siot-table.dev th:nth-child(3){width:14%;}
+.siot-table.dev th:last-child{width:51%;}
+.siot-table.mon th:nth-child(1){width:32%;}
+.siot-table.mon th:nth-child(2){width:24%;}
+.siot-table.mon th:last-child{width:44%;}
+.siot-table td.ops a{white-space:nowrap;}
+
+/* 第七十四轮：MQTT 订阅主题数量弹窗 */
+#mqtt-sub-mask{
+  position:fixed; inset:0; z-index:2147483200; background:rgba(12,18,28,.45);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+#mqtt-sub-dialog{
+  background:#fff; width:min(360px,92vw); border-radius:12px; padding:18px 20px 16px;
+  box-shadow:0 18px 50px rgba(0,0,0,.3); color:#222b36;
+}
+.mqtt-sub-head{display:flex; align-items:center; justify-content:space-between;}
+.mqtt-sub-head b{font-size:14px;}
+.mqtt-sub-tip{font-size:12px; color:#8a93a0; margin:6px 0 12px; line-height:1.6;}
+.mqtt-sub-opts{display:flex; flex-direction:column; gap:6px; margin-bottom:6px;}
+.mqtt-sub-opt{
+  display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid #e3e8ef;
+  border-radius:8px; cursor:pointer; font-size:13px; background:#fbfcfe;
+}
+.mqtt-sub-opt:hover{background:#f2f8ff; border-color:#bcd7f2;}
+.mqtt-sub-opt input{accent-color:#2f8fd8; width:16px; height:16px;}
+.mqtt-sub-opt span{color:#8a93a0; font-size:11.5px; margin-left:auto;}
+
+
+/* 第七十五轮：虚拟仿真里的旋钮矢量缩略图 */
+.knob-card-vec{width:96px; height:86px; margin:2px auto 4px;}
+.knob-card-vec .m3d-vec{width:100%; height:100%;}
+
+/* 第七十六轮：MQTT 仿真卡片（订阅主题 / 收发记录 / 连接控制） */
+.mqtt-subs{font-size:11px; color:var(--text-dim,#8a93a0); margin:2px 0 4px; word-break:break-all;}
+.mqtt-subs b{font-weight:600; color:var(--c-primary,#2f8fd8);}
+.mqtt-log{
+  max-height:104px; overflow:auto; margin:2px 0 6px; border-radius:6px;
+  background:rgba(127,140,160,.09); padding:3px 5px;
+}
+.mqtt-log-empty{font-size:10.5px; color:var(--text-dim,#98a1ac); padding:6px 2px; text-align:center;}
+.mqtt-log-row{
+  display:flex; align-items:center; gap:5px; font-size:10.5px;
+  padding:2px 0; border-bottom:1px dashed rgba(127,140,160,.18);
+}
+.mqtt-log-row:last-child{border-bottom:0;}
+.mqtt-log-row .mqtt-dir{font-weight:700; color:#2fa8a0; flex:none;}
+.mqtt-log-row.out .mqtt-dir{color:#e0741c;}
+.mqtt-log-row .mqtt-topic{color:var(--c-primary,#2f8fd8); word-break:break-all; flex:1 1 auto;}
+.mqtt-log-row .mqtt-msgtext{font-weight:600; word-break:break-all; flex:1 1 auto;}
+.mqtt-log-row time{color:var(--text-dim,#98a1ac); flex:none; font-size:10px;}
+.dev-card .chip-row .chip-btn[id^="mqtt-"]{font-size:10px; padding:2px 6px;}
+/* 第七十六轮：右侧「硬件连接」悬浮按钮会压住 MQTT 卡片按钮，留出空间 */
+#card-mqtt .chip-row{padding-right:130px;}
+
+/* 第七十七轮：示例菜单分组 + 搜索框 */
+.menu-search{
+  width:100%; box-sizing:border-box; height:30px; margin:0 0 4px; padding:0 9px;
+  border:1px solid var(--c-border); border-radius:6px; font:inherit; font-size:12px;
+  color:var(--c-text); background:#fbfcfd; outline:none;
+}
+.menu-search:focus{border-color:var(--c-primary); box-shadow:0 0 0 2px rgba(47,143,216,.12);}
+#examples-menu{min-width:250px;}
+#examples-menu .menu-item{white-space:nowrap;}
+.menu-item.filter-out, .menu-head.filter-out{display:none;}
+
+/* ============================================================
+ * 第八十轮：掌控IOT 悬浮窗 —— 项目管理 / 主题 / 设备 全新界面
+ * 配色对齐 iot.mpython.cn：主色中国红 #e8281e，折线图粉红、柱状图浅蓝
+ * ============================================================ */
+.iot-head{
+  display:flex; align-items:center; gap:10px; height:46px; flex:none;
+  background:linear-gradient(100deg,#f0261f 0%,#e01a16 100%); color:#fff;
+  padding:0 11px; cursor:move; user-select:none;
+}
+.iot-logo-svg{flex:none;}
+.iot-brand{font-size:16px; font-weight:800; letter-spacing:1px; white-space:nowrap;}
+.iot-crumb{
+  font-size:12px; opacity:.92; border-left:1px solid rgba(255,255,255,.45);
+  padding-left:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:380px;
+}
+.iot-hsp{flex:1;}
+.iot-who{font-size:11.5px; opacity:.92; white-space:nowrap;}
+.iot-head-btn{
+  border:0; background:rgba(255,255,255,.16); color:#fff; width:26px; height:26px;
+  border-radius:6px; cursor:pointer; font-size:13px; line-height:1; font-family:inherit;
+  flex:none;
+}
+.iot-head-btn:hover{background:rgba(255,255,255,.34);}
+.iot-head-btn.on{background:rgba(255,255,255,.38);}
+.iot-head-btn.iot-x{font-size:18px;}
+
+.iot-main{flex:1; overflow:auto; background:#f5f6f8; padding:16px 20px 22px;}
+.iot-view{display:none;}
+.iot-view.active{display:block;}
+
+/* 登录 */
+.iot-login-box{max-width:430px; margin:44px auto 0; text-align:center;}
+.iot-login-title{font-size:18px; font-weight:700; color:#2b2f36;}
+.iot-login-sub{font-size:12px; color:#98a1ac; margin:6px 0 18px;}
+.iot-login-card{text-align:left; padding:20px 22px 18px;}
+.iot-login-card .siot-btns{margin-top:14px;}
+
+/* 面包屑 / 页面标题 */
+.iot-breadcrumb{font-size:12px; color:#98a1ac; margin:0 0 8px;}
+.iot-breadcrumb b{color:#5b6676; font-weight:600;}
+.iot-page-title{
+  text-align:center; font-size:21px; font-weight:800; color:#2b2f36;
+  margin:6px 0 18px; letter-spacing:1px;
+}
+
+/* 项目管理：添加卡片 + 项目卡片网格 */
+.iot-add-card{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; width:100%; min-height:148px; border:1.5px dashed #f2b6b3;
+  border-radius:12px; background:#fff; color:#e8281e; font-size:14px;
+  cursor:pointer; font-family:inherit;
+}
+.iot-add-card:hover{border-color:#e8281e; background:#fff8f8;}
+.iot-add-card .iot-plus{font-size:34px; line-height:1; font-weight:200;}
+.iot-proj-grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+  gap:14px; margin-top:16px;
+}
+.iot-proj-card{
+  position:relative; background:#fff; border:1px solid #eceff4; border-radius:12px;
+  padding:14px 14px 12px; box-shadow:0 3px 12px rgba(20,30,45,.06);
+}
+.iot-proj-name{
+  text-align:center; color:#e8281e; font-weight:700; font-size:15px;
+  margin:2px 0 2px; word-break:break-all;
+}
+.iot-proj-type{text-align:center; font-size:10px; color:#9aa3ad; margin-bottom:10px;}
+.iot-proj-row{
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:12px; padding:3px 0; color:#4a5360;
+}
+.iot-mini-btn{
+  border:1px solid #dfe5ee; background:#fff; border-radius:999px;
+  padding:2px 11px; font-size:11px; color:#5b6676; cursor:pointer; font-family:inherit;
+}
+.iot-mini-btn:hover{border-color:#e8281e; color:#e8281e;}
+.iot-proj-del{
+  position:absolute; right:7px; top:5px; border:0; background:transparent;
+  color:#b3bbc5; font-size:16px; cursor:pointer; line-height:1; font-family:inherit;
+}
+.iot-proj-del:hover{color:#e8281e;}
+.iot-empty{color:#b0b8c2; text-align:center; padding:26px 0; font-size:12.5px;}
+
+/* 红色页签条（主题管理 / 设备管理） */
+.iot-redtabs{
+  display:flex; align-items:center; background:#ed1c17; border-radius:8px;
+  padding:5px 6px; margin-bottom:12px; gap:4px;
+}
+.iot-redtab{
+  border:0; background:transparent; color:#fff; font-size:13px;
+  padding:7px 16px; border-radius:6px; cursor:pointer; font-family:inherit;
+}
+.iot-redtab:hover{background:rgba(255,255,255,.14);}
+.iot-redtab.active{background:rgba(0,0,0,.24); font-weight:700;}
+
+/* 表格 */
+.iot-tablewrap{background:#fff; border:1px solid #eceff4; border-radius:8px; overflow:auto;}
+.iot-table{width:100%; border-collapse:collapse; min-width:660px;}
+.iot-table th{
+  background:#f7f8fa; color:#3a4553; font-size:12.5px; font-weight:700;
+  text-align:center; padding:11px 8px; border-bottom:1px solid #eceff4; white-space:nowrap;
+}
+.iot-table td{
+  text-align:center; padding:10px 8px; font-size:12.5px; color:#4a5360;
+  border-bottom:1px solid #f1f3f6; word-break:break-all;
+}
+.iot-table tbody tr:nth-child(even){background:#fafbfc;}
+.iot-table tbody tr:last-child td{border-bottom:0;}
+.iot-table .iot-mono{font-family:Consolas,monospace; color:#2b6fb5;}
+.iot-copy{
+  display:inline-block; vertical-align:middle; border:0; background:transparent;
+  color:#6b7686; cursor:pointer; font-size:13px; padding:0 3px; font-family:inherit;
+}
+.iot-copy:hover{color:#e8281e;}
+.iot-link{
+  border:1px solid #dfe5ee; background:#fff; border-radius:999px;
+  padding:3px 10px; font-size:11.5px; color:#4a5360; cursor:pointer;
+  font-family:inherit; margin:0 2px; white-space:nowrap;
+}
+.iot-link:hover{border-color:#e8281e; color:#e8281e;}
+.iot-link.danger{border-color:#f5c6c4; color:#e8281e;}
+.iot-link.danger:hover{background:#fff1f0;}
+.iot-link.primary{background:#2f8fd8; border-color:#2f8fd8; color:#fff;}
+.iot-link.primary:hover{background:#2377b9; color:#fff;}
+.iot-add-row{
+  width:100%; margin-top:12px; border:1px solid #dfe5ee; background:#fff;
+  border-radius:8px; padding:10px; font-size:13px; color:#4a5360;
+  cursor:pointer; font-family:inherit;
+}
+.iot-add-row:hover{border-color:#f3b7b4; color:#e8281e;}
+.iot-pager{
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  margin-top:12px; font-size:12px; color:#8a93a0;
+}
+.iot-pager button{
+  border:1px solid #dfe5ee; background:#fff; border-radius:5px;
+  padding:2px 8px; cursor:pointer; font-family:inherit; color:#5b6676;
+}
+.iot-pager b{border:1px solid #2f8fd8; color:#2f8fd8; border-radius:5px; padding:2px 9px;}
+
+/* 主题详情 */
+.iot-detail-bar{
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap; background:#fff;
+  border:1px solid #eceff4; border-radius:8px; padding:10px 12px;
+  margin-bottom:12px; font-size:12.5px;
+}
+.iot-detail-bar .iot-k{color:#98a1ac;}
+.iot-detail-bar .iot-v{font-weight:700; color:#2b2f36;}
+.iot-detail-bar .iot-hsp{flex:1;}
+.iot-sendrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+.iot-sendrow input[type=text]{
+  flex:1; min-width:160px; height:32px; border:1px solid #dfe5ee;
+  border-radius:6px; padding:0 10px; font-size:12.5px; font-family:inherit; outline:none;
+}
+.iot-sendrow input[type=text]:focus{border-color:#2f8fd8;}
+.iot-send-btn{
+  background:#2f8fd8; border:1px solid #2f8fd8; color:#fff; border-radius:5px;
+  padding:7px 16px; font-size:12.5px; cursor:pointer; font-family:inherit;
+}
+.iot-auto{display:flex; align-items:center; gap:6px; font-size:12px; color:#5b6676;}
+.iot-switch{
+  width:34px; height:18px; border-radius:999px; background:#d8dee7;
+  position:relative; cursor:pointer; transition:background .2s; flex:none;
+}
+.iot-switch::after{
+  content:''; position:absolute; top:2px; left:2px; width:14px; height:14px;
+  border-radius:50%; background:#fff; transition:left .2s;
+}
+.iot-switch.on{background:#2f8fd8;}
+.iot-switch.on::after{left:18px;}
+.iot-charts{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;}
+.iot-chart{position:relative; height:230px; border-radius:6px; padding:8px; overflow:hidden;}
+.iot-chart.line{background:#f7d8da;}
+.iot-chart.bar{background:#cfe8fb;}
+.iot-chart svg{width:100%; height:100%; display:block;}
+.iot-chart-menu{
+  position:absolute; right:9px; top:7px; color:#6b7686;
+  font-size:14px; cursor:pointer; opacity:.72;
+}
+.iot-chart-label{position:absolute; left:11px; top:8px; font-size:11px; color:#7a8492;}
+.iot-data-title{font-size:12.5px; font-weight:700; color:#4a5360; margin:0 0 8px;}
+.iot-data-table{background:#fff; border:1px solid #eceff4; border-radius:8px; overflow:auto; max-height:190px;}
+.iot-data-table table{width:100%; border-collapse:collapse;}
+.iot-data-table th{background:#f4f6f9; padding:9px; font-size:12.5px; color:#3a4553;}
+.iot-data-table td{
+  padding:8px 9px; text-align:center; font-size:12.5px;
+  border-bottom:1px solid #f1f3f6; color:#4a5360;
+}
+
+/* 设备管理 */
+.iot-dev-cred{font-size:11.5px; line-height:1.7; color:#5b6676; text-align:left !important;}
+.iot-dev-cred code{font-family:Consolas,monospace; color:#2b6fb5;}
+.iot-online{
+  display:inline-block; width:30px; height:16px; border-radius:999px;
+  background:#d8dee7; position:relative; vertical-align:middle;
+}
+.iot-online::after{
+  content:''; position:absolute; top:2px; left:2px; width:12px; height:12px;
+  border-radius:50%; background:#fff;
+}
+.iot-online.on{background:#4ade80;}
+.iot-online.on::after{left:16px;}
+.iot-rule{font-size:11px; color:#8a93a0; line-height:1.6;}
+
+/* 通用红色弹窗（添加项目 / 编辑备注 / 添加设备 / 清空 / 删除确认） */
+#siot-note-dialog.iot-modal{
+  width:min(500px,92vw); padding:26px 30px 24px; text-align:center;
+  background:#fff;   /* R82：弹窗背景纯白不透明，后面的表格不再透出来 */
+}
+.iot-modal-warn{
+  width:62px; height:62px; border-radius:50%; background:#f01818;
+  margin:0 auto 14px; display:flex; align-items:center; justify-content:center;
+}
+.iot-modal-title{
+  font-size:21px; font-weight:800; color:#e8281e;
+  letter-spacing:1px; margin-bottom:18px;
+}
+.iot-modal-tip{font-size:12px; color:#98a1ac; margin:0 0 14px; line-height:1.6;}
+.iot-modal-sub{font-size:16px; font-weight:700; color:#2b2f36; line-height:1.7; margin:0 0 20px;}
+.iot-modal-field{
+  display:flex; align-items:center; gap:10px; border:1px solid #dfe5ee;
+  border-radius:9px; padding:0 14px; height:54px; margin-bottom:24px; text-align:left;
+  background:#fff;   /* R82：输入框白底，避免后面的内容透出 */
+}
+.iot-modal-field svg{flex:none;}
+.iot-modal-field input{
+  flex:1; border:0; outline:none; background:transparent; font-size:14px;
+  font-family:inherit; color:#2b3644; height:100%; min-width:0;
+}
+.iot-modal-actions{display:flex; gap:16px;}
+.iot-modal-actions .siot-btn{flex:1; height:46px; font-size:15px; border-radius:9px;}
+.iot-btn-ok{background:#ec1c17; border-color:#ec1c17; color:#fff;}
+.iot-btn-ok:hover{background:#d71914; border-color:#d71914;}
+.iot-btn-cancel{background:#fff; border-color:#dfe5ee; color:#8a93a0;}
+
+@media (max-width:900px){
+  #siot-mask{top:56px; right:8px;}
+  #siot-dialog{width:94vw; height:78vh;}
+  .iot-crumb{display:none;}
+  .iot-who{display:none;}
+  .iot-main{padding:12px 12px 18px;}
+  .iot-charts{grid-template-columns:1fr;}
+  .iot-chart{height:180px;}
+  #siot-note-dialog.iot-modal{padding:20px 16px 18px;}
+}
+
+/* 第八十轮：虚拟仿真「掌控IOT」大卡（局域网多设备数据传输） */
+.iot-sim-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:11.5px; color:#e8281e; font-weight:700; margin-bottom:6px;
+}
+.iot-sim-head span{font-size:10px; color:#8a93a0; font-weight:500;}
+.iot-sim-peers{display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;}
+.iot-peer{
+  font-size:10px; background:#eaf6f2; color:#2f8f78; border:1px solid #cdeee3;
+  border-radius:999px; padding:2px 8px;
+}
+.iot-peer.self{background:#fff0ee; color:#e8281e; border-color:#f8d0cb;}
+#card-iot .mqtt-grid{grid-template-columns:1fr;}
+#card-iot .mqtt-field > input{flex:1 1 auto; min-width:0;}
+#card-iot .chip-row{padding-right:130px;}
+#card-iot .mqtt-log{max-height:108px;}
+
+/* ============================================================
+ * 第八十三轮：Mmake 品牌 logo / 右下角赞赏与公众号弹窗
+ * ============================================================ */
+/* 第八十四轮：左上角 logo 圆角矩形卡片
+   · 外框用品牌青绿渐变，白色圆角内芯托住原本白底方形的 logo 图；
+   · 顶部高光 + 投影让它在深色顶栏上有层次，hover 轻微抬起。 */
+.brand-logo-box{
+  position:relative; flex:none; display:inline-flex;
+  align-items:center; justify-content:center;
+  width:40px; height:40px; padding:2px; overflow:hidden;
+  border-radius:12px;
+  background:linear-gradient(145deg,#2ad0b6 0%,#0f9d8e 52%,#0b7a9a 100%);
+  box-shadow:0 2px 8px rgba(0,0,0,.30), 0 0 0 1px rgba(255,255,255,.14);
+  transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.brand-logo-box::after{
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%);
+}
+.brand-logo-box:hover{
+  transform:translateY(-1px); filter:brightness(1.07);
+  box-shadow:0 4px 14px rgba(0,0,0,.36), 0 0 0 1px rgba(255,255,255,.28);
+}
+.brand-logo{
+  width:100%; height:100%; object-fit:contain; display:block;
+  border-radius:9px; background:#fff; flex:none;
+}
+#reward-mask, #official-mask{
+  position:fixed; right:18px; bottom:34px; z-index:2147483500;
+}
+.corner-pop{
+  position:relative; width:252px; background:#fff; border-radius:12px;
+  padding:18px 16px 16px; box-shadow:0 12px 40px rgba(0,0,0,.32);
+  border:1px solid #e6e9ef; text-align:center; color:#2b3644;
+}
+.corner-pop-x{
+  position:absolute; right:8px; top:6px; border:0; background:transparent;
+  color:#98a1ac; font-size:18px; line-height:1; cursor:pointer; font-family:inherit;
+}
+.corner-pop-x:hover{color:#e8281e;}
+.corner-pop-title{font-size:15px; font-weight:700; color:#e8281e; margin:0 0 12px;}
+.corner-pop-qr{
+  display:block; width:210px; height:210px; object-fit:contain;
+  margin:0 auto; border-radius:8px; border:1px solid #eef1f5;
+}
+.corner-pop-qr.small{width:180px; height:180px;}
+.corner-pop-tip{font-size:12px; color:#5b6676; line-height:1.7; margin:12px 0 0;}
+@media (max-width:900px){
+  .brand-logo-box{width:32px; height:32px; border-radius:10px;}
+  .brand-logo{border-radius:8px;}
+  .corner-pop{width:210px;}
+  .corner-pop-qr{width:170px; height:170px;}
+  .corner-pop-qr.small{width:150px; height:150px;}
+}
+
+/* ============================================================
+ * 第八十一轮：掌控IOT 顶部导航条 / 悬浮窗调整大小
+ * ============================================================ */
+.iot-navbar{
+  display:flex; align-items:center; gap:4px; flex:none;
+  padding:6px 12px; background:#fff; border-bottom:1px solid #e8ecf1;
+}
+.iot-nav-item{
+  border:0; background:transparent; color:#5b6676; cursor:pointer;
+  padding:6px 14px; border-radius:6px; font-family:inherit; font-size:12.5px;
+}
+.iot-nav-item:hover{background:#f5f7fa; color:#222b36;}
+.iot-nav-item.active{background:#fff0ee; color:#e8281e; font-weight:700;}
+.iot-nav-hsp{flex:1;}
+.iot-nav-tip{font-size:10.5px; color:#b0b8c2; white-space:nowrap;}
+.iot-resize{
+  position:absolute; right:0; bottom:0; width:20px; height:20px; z-index:4;
+  cursor:nwse-resize; touch-action:none;
+  background:linear-gradient(135deg, transparent 0 52%, #cdd4de 52% 62%,
+    transparent 62% 70%, #cdd4de 70% 80%, transparent 80% 100%);
+}
+.iot-resize:hover{background:linear-gradient(135deg, transparent 0 52%, #e8281e 52% 62%,
+  transparent 62% 70%, #e8281e 70% 80%, transparent 80% 100%);}
+#siot-dialog.iot-minimized .iot-resize{display:none;}
+@media (max-width:900px){ .iot-nav-tip{display:none;} }
+
+/* 第八十一轮：主题详情的数据类型 / 设备筛选 / 图表菜单 */
+.iot-sendrow select{
+  height:30px; border:1px solid #dfe5ee; border-radius:6px; padding:0 8px;
+  font-size:12px; font-family:inherit; color:#4a5360; background:#fff; outline:none;
+}
+.iot-chart-menu-wrap{position:absolute; right:8px; top:6px; z-index:3;}
+.iot-chart-menu{
+  display:block; font-size:14px; color:#6b7686; cursor:pointer; opacity:.72;
+  padding:2px 6px; border-radius:4px;
+}
+.iot-chart-menu:hover{background:rgba(255,255,255,.55); opacity:1;}
+.iot-chart-dropdown{
+  position:absolute; right:0; top:24px; min-width:132px; background:#fff;
+  border:1px solid #e3e8ef; border-radius:6px; padding:4px;
+  box-shadow:0 8px 24px rgba(20,30,45,.18);
+}
+.iot-chart-dropdown button{
+  display:block; width:100%; border:0; background:transparent; text-align:left;
+  padding:6px 9px; font-size:12px; font-family:inherit; color:#3a4553;
+  border-radius:4px; cursor:pointer; white-space:nowrap;
+}
+.iot-chart-dropdown button:hover{background:#f2f6fa; color:#e8281e;}
+#iot-line-chart.iot-fullscreen, #iot-bar-chart.iot-fullscreen{
+  position:fixed; inset:0; z-index:2147483500; width:100vw; height:100vh;
+  margin:0; border-radius:0; padding:24px; box-sizing:border-box;
+}
+#iot-line-chart.iot-fullscreen svg, #iot-bar-chart.iot-fullscreen svg{height:calc(100vh - 48px);}
+/* 第八十一轮：设备编辑弹窗（特定消息 / 预定义消息 / 下发主题） */
+#iot-dev-edit-mask{
+  position:fixed; inset:0; z-index:2147483150; background:rgba(12,18,28,.45);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+#iot-dev-edit-dialog.iot-modal{
+  width:min(560px,94vw); padding:24px 28px 22px;
+  background:#fff;   /* R82：设备管理编辑弹窗纯白底 */
+  box-shadow:0 20px 60px rgba(0,0,0,.32);
+}
+/* 第八十二轮：MQTT 卡片主题手动删除按钮 */
+.mqtt-btn-tip{font-size:10px; color:#9aa3af; line-height:1.55; margin-top:5px; padding:0 2px;}
+/* 第八十五轮：在线通道状态徽标（多设备互通） */
+.mqtt-lan{font-size:10.5px;}
+.iot-sim-head .iot-lan{margin-left:auto; margin-right:4px;}
+.lan-online{color:#1a9d5a !important; font-weight:700;}
+.lan-connecting{color:#c07a12 !important;}
+.lan-offline,.lan-local{color:#8a93a0 !important;}
+.mqtt-topic-del{
+  flex:none; cursor:pointer; color:#e8281e; font-size:15px;
+  line-height:1; padding:0 3px;
+}
+.mqtt-topic-del:hover{color:#b3120c; font-weight:700;}
+/* 第八十一轮：MQTT 卡片（左上角小图标 + 下方功能区，参数两列） */
+.mqtt-top{display:flex; flex-direction:column; gap:4px; margin-bottom:6px;}
+#card-mqtt .mqtt-grid{grid-template-columns:1fr 1fr;}
+#card-mqtt .mqtt-field select{
+  flex:1 1 auto; min-width:0; height:26px; border:1px solid var(--c-border);
+  border-radius:6px; background:#fff; font-size:11px; padding:0 6px; outline:none;
+}
+#card-iot .mqtt-field select{
+  flex:1 1 auto; min-width:0; height:26px; border:1px solid var(--c-border);
+  border-radius:6px; background:#fff; font-size:11px; padding:0 6px; outline:none;
+}
+#iot-dev-edit-dialog .iot-modal-field{margin-bottom:14px; height:50px; background:#fff;}
+.iot-topic-pick{text-align:left; margin:2px 0 22px;}
+.iot-topic-pick-label{display:block; font-size:13px; color:#4a5360; font-weight:700; margin-bottom:10px;}
+.iot-topic-pick-list{display:flex; flex-wrap:wrap; gap:8px;}
+.iot-topic-pick-btn{
+  border:1px solid #dfe5ee; background:#fff; color:#5b6676; border-radius:999px;
+  padding:8px 14px; font-size:12.5px; cursor:pointer; font-family:inherit;
+}
+.iot-topic-pick-btn:hover{border-color:#f3b7b4;}
+.iot-topic-pick-btn.on{background:#ec1c17; border-color:#ec1c17; color:#fff;}
+@media print{
+  body *{visibility:hidden !important;}
+  .iot-chart, .iot-chart *{visibility:visible !important;}
+  .iot-chart{position:absolute; left:0; top:0; width:100%; height:80vh;}
+  .iot-chart-dropdown{display:none !important;}
+}

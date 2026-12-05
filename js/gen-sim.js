@@ -80,6 +80,10 @@
   F['zk_print'] = function (b) {
     return 'S.log(' + v(b, 'V', '""') + ');\n';
   };
+  /* 第六十八轮：MQTT 消息弹窗输出（口里默认放 zk_mqtt_msg） */
+  F['zk_mqtt_output'] = function (b) {
+    return 'S.mqttOutput(' + v(b, 'MSG', 'S.mqttMsg()') + ');\n';
+  };
 
   /* ---------- OLED ---------- */
   F['zk_oled_clear'] = function () { return 'S.oled.clear();\n'; };
@@ -158,9 +162,16 @@
       v(b, 'X', '0') + ', ' + v(b, 'Y', '0') + ');\n';
   };
 
-  /* 刷卡是语句积木（与官方 newrfid_scan 一致） */
-  F['zk_rfid_scan'] = function () {
-    return 'S.rfid.scan();\n';
+  /* 第八十六轮：educore.rfid 官方积木（初始化 / 阻塞·非阻塞 / 等待秒数 / 卡号） */
+  F['zk_rfid_init'] = function (b) {
+    return 'S.rfid.setup(' + JSON.stringify(b.getFieldValue('SDA') || '1') + ', ' +
+      JSON.stringify(b.getFieldValue('SCL') || '0') + ');\n';
+  };
+  F['zk_rfid_scan'] = function (b) {
+    return 'S.rfid.scan(' + JSON.stringify(b.getFieldValue('TYPE') || '') + ');\n';
+  };
+  F['zk_rfid_scan_wait'] = function (b) {
+    return 'S.rfid.scanWait(' + v(b, 'SEC', '1') + ');\n';
   };
   F['zk_rfid_id'] = function () {
     return ["S.rfid.last", NONE];
@@ -307,6 +318,116 @@
   };
   F['zk_rain_read'] = function () { return ['S.rainValue()', ATOM]; };
   F['zk_rain_wet'] = function () { return ['S.rainWet()', ATOM]; };
+  /* 第六十八轮：水质 / 溶解氧（引脚只影响真机侧，仿真读设备状态） */
+  F['zk_tds_read'] = function (b) {
+    return ['S.tdsPpm(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
+  F['zk_oxygen_read'] = function (b) {
+    return ['S.oxygenMg(' + (b.getFieldValue('PIN') || '1') + ')', ATOM];
+  };
+  /* 第七十轮：水位 / 旋钮（模拟值 + 百分比）、有源蜂鸣器（开关 + 状态） */
+  F['zk_water_read'] = function (b) {
+    return ['S.waterAdc(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
+  F['zk_water_pct'] = function () { return ['S.waterPct()', ATOM]; };
+  F['zk_knob_read'] = function (b) {
+    return ['S.knobAdc(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
+  F['zk_knob_pct'] = function () { return ['S.knobPct()', ATOM]; };
+  F['zk_active_buzzer_on'] = function (b) {
+    return 'S.activeBuzzer(' + (b.getFieldValue('PIN') || '0') + ', 1);\n';
+  };
+  F['zk_active_buzzer_off'] = function (b) {
+    return 'S.activeBuzzer(' + (b.getFieldValue('PIN') || '0') + ', 0);\n';
+  };
+  F['zk_active_buzzer_state'] = function (b) {
+    return ['S.activeBuzzerOn(' + (b.getFieldValue('PIN') || '0') + ')', ATOM];
+  };
+
+  /* ---------- 第七十三轮：机器学习(ML5) ----------
+     网页仿真由 js/ml5.js（ZKB.Ml5）提供：真实摄像头 + 画面特征训练，
+     人脸 / 姿态 / 物体识别用轻量近似结果。开摄像头、选文件等异步动作用 await。 */
+  var ml5f = function (b, name) {
+    return b.getFieldValue(name) || '';
+  };
+  F['zk_ml5_cam_show'] = function (b) {
+    return 'await S.ml5CamShow(' + inst(b) + ', "' + ml5f(b, 'MODE') + '");\n';
+  };
+  F['zk_ml5_cam_onoff'] = function (b) {
+    return 'await S.ml5CamOn(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_cam_select'] = function (b) {
+    return 'await S.ml5CamSelect(' + inst(b) + ', "' + ml5f(b, 'CAM') + '");\n';
+  };
+  F['zk_ml5_cam_alpha'] = function (b) {
+    return 'S.ml5CamAlpha(' + inst(b) + ', ' + v(b, 'V', '0') + ');\n';
+  };
+  F['zk_ml5_cam_snap'] = function (b) {
+    return 'S.ml5CamSnap(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '");\n';
+  };
+  F['zk_ml5_draw'] = function (b) {
+    return 'S.ml5Draw(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+
+  F['zk_ml5_knn_init'] = function (b) { return 'S.ml5KnnInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_knn_tag_cam'] = function (b) {
+    return 'S.ml5KnnTagCam(' + inst(b) + ', "' + (b.getFieldValue('LABEL') || 'tag1') + '");\n';
+  };
+  F['zk_ml5_knn_tag_files'] = function (b) {
+    return 'await S.ml5KnnTagFiles(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '", "' +
+      (b.getFieldValue('LABEL') || 'tag1') + '");\n';
+  };
+  F['zk_ml5_knn_train'] = function (b) { return 'S.ml5KnnTrain(' + inst(b) + ');\n'; };
+  F['zk_ml5_knn_detect'] = function (b) {
+    return 'S.ml5KnnDetect(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_knn_result'] = function (b) { return ['S.ml5KnnResult(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_knn_conf'] = function (b) { return ['S.ml5KnnConf(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_knn_clear_tag'] = function (b) {
+    return 'S.ml5KnnClearTag(' + inst(b) + ', "' + (b.getFieldValue('LABEL') || 'tag1') + '");\n';
+  };
+  F['zk_ml5_knn_clear'] = function (b) { return 'S.ml5KnnClear(' + inst(b) + ');\n'; };
+  F['zk_ml5_knn_load'] = function (b) {
+    return 'await S.ml5KnnLoad(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '");\n';
+  };
+  F['zk_ml5_knn_save'] = function (b) { return 'S.ml5KnnSave(' + inst(b) + ');\n'; };
+
+  F['zk_ml5_face_init'] = function (b) { return 'S.ml5FaceInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_face_mark'] = function (b) {
+    return 'S.ml5FaceMark(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_face_count'] = function (b) { return ['S.ml5FaceCount(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_face_point'] = function (b) {
+    return ['S.ml5FacePoint(' + inst(b) + ', ' + v(b, 'IDX', '1') + ', "' +
+      (b.getFieldValue('PART') || 'nose') + '", "' + (b.getFieldValue('AXIS') || 'x') + '")', ATOM];
+  };
+
+  F['zk_ml5_rec_init'] = function (b) { return 'S.ml5RecInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_rec_cam'] = function (b) {
+    return 'S.ml5RecTagCam(' + inst(b) + ', "' + (b.getFieldValue('LABEL') || '老师') + '");\n';
+  };
+  F['zk_ml5_rec_files'] = function (b) {
+    return 'await S.ml5RecTagFiles(' + inst(b) + ', "' + ml5f(b, 'FOLDER') + '");\n';
+  };
+  F['zk_ml5_rec_once'] = function (b) { return 'S.ml5RecOnce(' + inst(b) + ');\n'; };
+  F['zk_ml5_rec_result'] = function (b) { return ['S.ml5RecResult(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_rec_conf'] = function (b) { return ['S.ml5RecConf(' + inst(b) + ')', ATOM]; };
+
+  F['zk_ml5_pose_init'] = function (b) { return 'S.ml5PoseInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_pose_mark'] = function (b) {
+    return 'S.ml5PoseMark(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_pose_point'] = function (b) {
+    return ['S.ml5PosePoint(' + inst(b) + ', ' + v(b, 'IDX', '1') + ', "' +
+      (b.getFieldValue('PART') || 'nose') + '", "' + (b.getFieldValue('AXIS') || 'x') + '")', ATOM];
+  };
+
+  F['zk_ml5_obj_init'] = function (b) { return 'S.ml5ObjInit(' + inst(b) + ');\n'; };
+  F['zk_ml5_obj_run'] = function (b) {
+    return 'S.ml5ObjRun(' + inst(b) + ', "' + ml5f(b, 'ONOFF') + '");\n';
+  };
+  F['zk_ml5_obj_result'] = function (b) { return ['S.ml5ObjResult(' + inst(b) + ')', ATOM]; };
+  F['zk_ml5_obj_conf'] = function (b) { return ['S.ml5ObjConf(' + inst(b) + ')', ATOM]; };
 
   /* ---------- 拓展设备（多实例：INST 字段为设备序号，默认 1） ---------- */
   function inst(b) { return Number(b.getFieldValue('INST')) || 1; }
@@ -316,6 +437,14 @@
   /* 第四十五轮：初始化超声波（官方 mxml 用） */
   F['zk_ultra_init'] = function (b) { return 'S.ultraInit(' + inst(b) + ');\n'; };
   F['zk_servo'] = function (b) { return 'S.servo(' + inst(b) + ', ' + v(b, 'A', '90') + ');\n'; };
+  /* 第八十六轮：educore 官方舵机 */
+  F['zk_servo_init'] = function (b) {
+    return 'S.servoInit(' + v(b, 'DIRECT', '1') + ', ' +
+      JSON.stringify(b.getFieldValue('PIN') || '1') + ');\n';
+  };
+  F['zk_servo_set'] = function (b) {
+    return 'S.servo(' + inst(b) + ', ' + v(b, 'ANGLE', '60') + ');\n';
+  };
   F['zk_ir'] = function (b) { return ['S.ir(' + inst(b) + ')', ATOM]; };
 
   F['zk_heat'] = function (b) { return 'S.heater(' + inst(b) + ', ' + b.getFieldValue('V') + ');\n'; };
@@ -743,6 +872,9 @@
   F['zk_var_hide'] = function (b) { return 'S.hideVar(' + JSON.stringify(varInfo(b).name) + ');\n'; };
   F['zk_list_show'] = function (b) { return 'S.showList(' + JSON.stringify(varInfo(b).name) + ');\n'; };
   F['zk_list_hide'] = function (b) { return 'S.hideList(' + JSON.stringify(varInfo(b).name) + ');\n'; };
+  F['zk_list_return'] = function (b) {
+    return 'S.log("列表已创建：" + JSON.stringify(' + v(b, 'LIST_ITEMS', '[]') + '));\n';
+  };
   F['zk_list_clear'] = function (b) { return 'S.listClear(' + v(b, 'LIST', '[]') + ');\n'; };
   F['zk_list_contains'] = function (b) {
     return ['S.listContains(' + v(b, 'LIST', '[]') + ', ' + v(b, 'ITEM', '""') + ')', ATOM];
@@ -797,6 +929,7 @@
   F['zk_speech_stop'] = function () { return 'S.speechStop();\n'; };
   F['zk_speech_speaking'] = function () { return ['S.speechSpeaking()', ATOM]; };
   F['zk_speech_done'] = function () { return ['S.speechDone()', ATOM]; };
+  F['zk_weather_init'] = function () { return 'S.weatherInit();\n'; };
   F['zk_weather'] = function (b) {
     return ['S.weather(' + v(b, 'CITY', '"北京"') + ', "' + b.getFieldValue('K') + '")', ATOM];
   };
@@ -858,6 +991,8 @@
     'zk_when_radio', 'zk_when_mqtt',
     /* 第六十轮：舞台 / 画笔入口 + SIoT 主题帽子 */
     'zk_when_run', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
+    /* 第八十轮：掌控IOT「当从主题…接收到消息时」 */
+    'zk_iot_received',
     /* 第六十六轮：收到指定内容广播的帽子 */
     'zk_when_radio_msg'].forEach(function (t) {
     F[t] = function () { return ''; };
@@ -905,6 +1040,10 @@
   };
   F['zk_mqtt_do_connect'] = function () { return 'await S.mqttDoConnect();\n'; };
   F['zk_mqtt_ok'] = function () { return ['S.mqttOk()', ATOM]; };
+  /* 第七十四轮：打印 MQTT 消息（默认打印当前收到的内容） */
+  F['zk_mqtt_print'] = function (b) {
+    return 'S.log(' + v(b, 'MSG', 'S.mqttMsg()') + ');\n';
+  };
   F['zk_mqtt_sub'] = function (b) {
     var out = '';
     for (var i = 0; i < (b.subN_ || 1); i++) {
@@ -913,6 +1052,25 @@
       out += 'S.mqttSub(' + code + ');\n';
     }
     return out;
+  };
+
+  /* ---------- 第八十轮：掌控IOT 平台积木 → 复用 MQTT 仿真运行时 ---------- */
+  F['zk_iot_setup'] = function (b) {
+    return 'S.mqttSetup(' + v(b, 'CLIENT_ID', '""') + ', "iot.mpython.cn", ' +
+      v(b, 'USER', '""') + ', ' + v(b, 'PASSWORD', '""') + ');\n';
+  };
+  F['zk_iot_connect'] = function () { return 'await S.mqttDoConnect();\n'; };
+  F['zk_iot_connected'] = function () { return ['S.mqttOk()', ATOM]; };
+  F['zk_iot_publish'] = function (b) {
+    return 'await S.mqttPub(' + v(b, 'TOPIC', '""') + ', ' + v(b, 'MSG', '""') + ');\n';
+  };
+  F['zk_iot_message'] = function () { return ['S.mqttMsg()', ATOM]; };
+  F['zk_iot_print'] = function (b) {
+    return 'S.log(' + v(b, 'MSG', 'S.mqttMsg()') + ');\n';
+  };
+  F['zk_iot_disconnect'] = function () { return 'await S.mqttDisconnect();\n'; };
+  F['zk_iot_last_will'] = function (b) {
+    return 'S.log("离线消息: " + ' + v(b, 'TOPIC', '""') + ' + " " + ' + v(b, 'MSG', '""') + ');\n';
   };
 
   /* ---------- 第六十轮：蓝牙 BLE HID ---------- */
@@ -1137,6 +1295,11 @@
         code = 'S.onMqttMsg(' + JSON.stringify(top.getFieldValue('TOPIC') || '') + ', ' +
           v(top, 'MSG', '""') + ', async function () {\n' +
           chainCode(top.getNextBlock()) + '});';
+      } else if (t === 'zk_iot_received') {
+        /* 掌控IOT 帽子的执行体挂在 DO 语句输入里 */
+        var iotDo = JS.statementToCode(top, 'DO') || '';
+        code = 'S.onMqtt(' + JSON.stringify(top.getFieldValue('TOPIC') || '') +
+          ', async function () {\n' + iotDo + '});';
       } else if (t === 'zk_my_def') {
         /* 已在 defParts 中处理 */
       } else if (top.outputConnection && !top.previousConnection && !top.nextConnection) {

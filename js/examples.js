@@ -181,7 +181,7 @@
     '<next><block type="zk_print"><value name="V"><shadow type="text"><field name="TEXT">MQTT 物联灯已就绪</field></shadow></value></block>' +
     '</next></block></next></block></next></block>' +
     '<block type="zk_when_mqtt" x="40" y="260">' +
-    '<value name="TOPIC"><shadow type="text"><field name="TEXT">/classroom/light</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">classroom/light</field></shadow></value>' +
     '<next>' +
     '<block type="controls_if"><mutation else="1"></mutation>' +
     '<value name="IF0"><block type="logic_compare"><field name="OP">EQ</field>' +
@@ -263,15 +263,114 @@
       desc: '同频道两块掌控板互相发消息，A/B 键发送、收到广播自动亮灯（拓展：无线广播）',
       devices: ['radio'], scene: 'smarthome', xml: exRadio
     },
+    /* 第八十三轮：按需求移除示例⑦「MQTT 物联灯」，收发拆成菜单里的两个独立示例 */
     {
-      name: '⑦ MQTT 物联灯',
-      desc: '连接 WiFi 与 MQTT 服务器，服务器下发消息远程开关灯（拓展：WiFi+MQTT）',
-      devices: ['wifi', 'mqtt'], scene: 'smarthome', xml: exMqtt
-    },
-    {
-      name: '⑧ 天气播报站',
+      name: '⑦ 天气播报站',
       desc: '查询城市天气（联网真实 / 离线按月模拟），屏幕显示并用变量监视器展示最高温（拓展：WiFi+天气）',
       devices: ['wifi', 'weather'], scene: 'campus', xml: exWeather
+    }
+  ];
+
+  /* ============================================================
+   * 第八十一轮：掌控板 IOT 示例（接收 / 发送各一）
+   * 两个程序用同一份 client_id / user / password、订阅同一主题，
+   * 在多个浏览器标签页里分别载入，就能一发一收、数据互通。
+   * ============================================================ */
+  var IOT_CRED =
+    '<value name="CLIENT_ID"><shadow type="text"><field name="TEXT">42ff751258</field></shadow></value>' +
+    '<value name="USER"><shadow type="text"><field name="TEXT">42ff7kskMg</field></shadow></value>' +
+    '<value name="PASSWORD"><shadow type="text"><field name="TEXT">42ff7cyfLR</field></shadow></value>';
+  var IOT_TOPIC = 'DFRobot/Seifer';
+
+  var exIotReceive = '<xml ' + NS + '>' +
+    /* 第八十三轮：启动帽子 → 掌控IOT 平台初始化 → 连接 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_iot_setup">' + IOT_CRED +
+    '<next><block type="zk_iot_connect"><next>' +
+    '<block type="zk_iot_publish">' +
+    '<value name="MSG"><shadow type="text"><field name="TEXT">hello</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">' + IOT_TOPIC +
+    '</field></shadow></value></block></next></block></next></block></next></block>' +
+    '<block type="zk_iot_received" x="40" y="330">' +
+    '<field name="TOPIC">' + IOT_TOPIC + '</field>' +
+    '<statement name="DO"><block type="zk_iot_print"><value name="MSG">' +
+    '<block type="zk_iot_message"></block></value></block></statement></block>' +
+    '</xml>';
+
+  var exIotSend = '<xml ' + NS + '>' +
+    /* 第八十三轮：启动帽子 → 掌控IOT 平台初始化 → 连接 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_iot_setup">' + IOT_CRED +
+    '<next><block type="zk_iot_connect"/></next></block></next></block>' +
+    '<block type="zk_when_btn" x="40" y="320"><field name="BTN">A</field><next>' +
+    '<block type="zk_iot_publish">' +
+    '<value name="MSG"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">' + IOT_TOPIC +
+    '</field></shadow></value></block></next></block>' +
+    '</xml>';
+
+  /* ---------------- 第八十二轮：MQTT 物联灯（发送 / 接收） ----------------
+     两个程序必须都放「MQTT 初始化参数」积木，并且四参数完全一致；
+     订阅同一主题 classroom/light 即可一发一收、多标签页互通。 */
+  var MQTT_INIT =
+    '<value name="CLIENT_ID"><shadow type="text"><field name="TEXT">zkb_class_01</field></shadow></value>' +
+    '<value name="SERVER"><shadow type="text"><field name="TEXT">127.0.0.1</field></shadow></value>' +
+    '<value name="IOT_USER"><shadow type="text"><field name="TEXT">siot</field></shadow></value>' +
+    '<value name="IOT_PWD"><shadow type="text"><field name="TEXT">dfrobot</field></shadow></value>';
+  var MQTT_TOPIC = 'classroom/light';
+
+  var exMqttSend = '<xml ' + NS + '>' +
+    /* 第八十三轮：启动帽子 → MQTT 初始化参数 → 发起连接 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_siot_init">' + MQTT_INIT +
+    '<next><block type="zk_mqtt_do_connect"/></next></block></next></block>' +
+    '<block type="zk_when_btn" x="40" y="280"><field name="BTN">A</field><next>' +
+    '<block type="zk_mqtt_pub">' +
+    '<value name="MSG"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+    '<value name="TOPIC"><shadow type="text"><field name="TEXT">' + MQTT_TOPIC +
+    '</field></shadow></value></block></next></block>' +
+    '</xml>';
+
+  var exMqttReceive = '<xml ' + NS + '>' +
+    /* 第八十三轮：启动帽子 → MQTT 初始化参数 → 连接 → 订阅 */
+    '<block type="zk_when_start" x="40" y="40"><next>' +
+    '<block type="zk_siot_init">' + MQTT_INIT +
+    '<next><block type="zk_mqtt_do_connect"><next>' +
+    '<block type="zk_mqtt_sub"><mutation items="1"/>' +
+    '<value name="ADD0"><shadow type="text"><field name="TEXT">' + MQTT_TOPIC +
+    '</field></shadow></value></block></next></block></next></block></next></block>' +
+    '<block type="zk_when_mqtt_topic" x="40" y="350">' +
+    '<field name="TOPIC">' + MQTT_TOPIC + '</field><next>' +
+    '<block type="zk_rgb_one"><field name="N">ALL</field><field name="COLOR">#3ddc84</field>' +
+    '</block></next></block>' +
+    '</xml>';
+
+  ZKB.MQTT_EXAMPLES = [
+    {
+      name: 'MQTT 物联灯 ① 发送消息',
+      desc: '先放「MQTT 初始化参数」（客户端ID / 服务器IP / 用户 / 密码），连接后按 A 键向 classroom/light 发布 on',
+      devices: ['mqtt'], scene: 'smarthome', xml: exMqttSend
+    },
+    {
+      name: 'MQTT 物联灯 ② 接收消息',
+      desc: '同样的初始化参数 + 订阅 classroom/light；收到 on 就点亮彩灯。与发送示例分别载入两个标签页即可实测互通',
+      devices: ['mqtt'], scene: 'smarthome', xml: exMqttReceive
+    }
+  ];
+
+  /* 第八十五轮：按需求把「发送消息」排在上面、「接收消息」排在下面。
+     两个示例共用同一套 client_id / user / password 与主题，
+     同一 WiFi 下的多台设备（或多个标签页）分别载入即可互发互收。 */
+  ZKB.IOT_EXAMPLES = [
+    {
+      name: '掌控IOT ① 发送消息',
+      desc: '当掌控板启动时初始化 MQTT 掌控IOT平台并连接；按 A 键向 DFRobot/Seifer 发布 on。同一 WiFi 下其它设备载入「② 接收消息」即可收到',
+      devices: ['iot'], scene: 'smarthome', xml: exIotSend
+    },
+    {
+      name: '掌控IOT ② 接收消息',
+      desc: '同一套 client_id / user / password，启动时初始化并订阅 DFRobot/Seifer；收到消息后打印到控制台，可接收同一 WiFi 下其它设备发来的数据',
+      devices: ['iot'], scene: 'smarthome', xml: exIotReceive
     }
   ];
 

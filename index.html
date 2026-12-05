@@ -2,22 +2,20 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>掌控图形化编程 · 个人学习版</title>
-  <link rel="stylesheet" href="css/style.css?v=20261107b">
+  <!-- 第六十九轮：允许双指捏合缩放（不锁死 user-scalable），刘海屏安全区自适配 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=4.0, user-scalable=yes, viewport-fit=cover">
+  <title>Mmake图形化编程 · 个人学习版</title>
+  <link rel="stylesheet" href="css/style.css?v=20261202s">
 </head>
 <body>
   <div id="app">
     <!-- ============ 顶部工具栏 ============ -->
     <header id="topbar">
       <div class="brand">
-        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-          <rect x="2" y="5" width="28" height="22" rx="5" fill="#2b2f36"/>
-          <rect x="7" y="10" width="18" height="10" rx="1.5" fill="#0c1014"/>
-          <circle cx="10" cy="24" r="2" fill="#ff5d5d"/><circle cx="16" cy="24" r="2" fill="#3ddc84"/><circle cx="22" cy="24" r="2" fill="#4d9dff"/>
-        </svg>
+        <!-- 第八十四轮：圆角矩形 logo 卡片（青绿渐变外框 + 白色圆角内芯） -->
+        <span class="brand-logo-box"><img src="assets/Mmake.png" alt="Mmake" class="brand-logo"></span>
         <div class="brand-text">
-          <strong>掌控图形化编程</strong>
+          <strong>Mmake图形化编程</strong>
           <span>个人学习版 · 掌控板 / 虚拟仿真</span>
         </div>
       </div>
@@ -39,6 +37,7 @@
         <button class="tb-btn" id="btn-save" title="保存为 .mxml 工程文件（带缩进，可直接用 mPython IDE 打开）">保存</button>
         <input type="file" id="file-open" accept=".mxml,.xml,.zkb,.py,application/json,text/xml" hidden>
         <button class="tb-btn" id="btn-ai-cfg" title="设置科大讯飞 AI 技能（语音识别/合成、人脸、文字、物体、场景）">⚙ AI 设置</button>
+        <button class="tb-btn" id="btn-siot" title="掌控IOT：项目管理、主题与设备（可拖动的悬浮窗口）">☁ 掌控IOT</button>
       </div>
 
       <div class="tb-spacer"></div>
@@ -193,27 +192,53 @@
       </aside>
     </main>
 
-    <!-- ============ 左下角工具条（与积木区同级，置于最上层） ============ -->
-    <div id="bottom-tools">
-      <button id="btn-ext-lib" title="打开拓展库，添加传感器、执行器等设备">
-        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-        拓展库
-      </button>
-      <button id="btn-mat-lib" title="打开素材库：上传图片、表情、元素素材，查看情景">
-        <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="9.5" r="2" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        素材
-      </button>
-    </div>
-
     <!-- ============ 底部状态栏 ============ -->
     <footer id="statusbar">
       <span id="status-left">就绪</span>
-      <span id="status-right" title="点击打开意见反馈网站">版权©心灵同学　微信公众号:i心灵空间　邮箱：2477938069@qq.com　Make+</span>
+      <span id="status-right">
+        <span>版权©心灵同学</span>　
+        <button type="button" class="status-link" id="btn-official">微信公众号:i心灵空间</button>　
+        <span>邮箱：2477938069@qq.com</span>　
+        <button type="button" class="status-link" id="btn-reward">赞赏</button>
+      </span>
     </footer>
   </div>
 
+  <!-- ============ 左下角工具条（置于最上层，不随主界面缩放） ============ -->
+  <div id="bottom-tools">
+    <button id="btn-ext-lib" title="打开拓展库，添加传感器、执行器等设备">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      拓展库
+    </button>
+    <button id="btn-mat-lib" title="打开素材库：上传图片、表情、元素素材，查看情景">
+      <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="9.5" r="2" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      素材
+    </button>
+  </div>
+
+  <!-- ============ 第六十九轮：手机端常驻控制条 ============
+       放在 #app 与 #right-pane 之外：面板收起后按钮依然存在，随时可以展开；
+       也不随界面缩放，保证触摸目标始终是原尺寸。 -->
+  <div id="mobile-bar">
+    <div class="mb-zoom">
+      <button class="mb-btn" id="btn-zoom-out" title="缩小界面（看得更多）">－</button>
+      <button class="mb-btn mb-val" id="btn-zoom-label" title="点击恢复 100%">100%</button>
+      <button class="mb-btn" id="btn-zoom-in" title="放大界面（看得更清楚）">＋</button>
+      <button class="mb-btn mb-fit" id="btn-zoom-fit" title="按屏幕宽高自动适应">适应</button>
+    </div>
+    <button class="pane-toggle mobile-only" id="btn-toggle-pane" aria-expanded="true" title="隐藏或展开舞台模式 / 虚拟仿真面板">
+      <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 4v16" stroke="currentColor" stroke-width="2"/></svg>
+      <span id="pane-toggle-text">隐藏面板</span>
+    </button>
+  </div>
+
+  <!-- 面板收起时贴在右侧的展开把手（大触摸区，一眼能找到） -->
+  <button id="btn-expand-pane" class="mobile-only" title="展开舞台模式 / 虚拟仿真面板">展开面板</button>
+
   <!-- 通用提示框 -->
   <div id="toast" class="hidden"></div>
+
+  <!-- 第六十九轮：已按要求移除「请切换为横屏」引导弹窗，竖屏直接使用紧凑布局 -->
 
   <!-- 拓展库模态框 -->
   <div id="ext-lib-mask" class="hidden">
@@ -248,6 +273,286 @@
       <div id="vm-list"></div>
       <div class="nd-actions">
         <button class="tb-btn primary" id="vm-close">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第七十二轮：SIoT 物联网项目设置弹窗 -->
+  <!-- 第七十四轮：SIoT 物联网项目设置（四页签 + 消息监控） -->
+  <div id="siot-mask" class="hidden">
+    <div id="siot-dialog">
+      <!-- ============================================================
+           第八十轮：掌控IOT —— 悬浮窗口（可拖动 / 默认置顶 / 背景不模糊）
+           悬浮窗内是全新的「项目管理 → 主题 → 设备」界面；
+           下方 .siot-legacy 只作为历史工程与自动化脚本的兼容层，不显示。
+           ============================================================ -->
+      <div class="iot-head" id="iot-head">
+        <svg class="iot-logo-svg" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <path d="M4 16 L12 8 L20 16 L28 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 24 L12 16 L20 24 L28 16" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+        </svg>
+        <span class="iot-brand">掌控IOT</span>
+        <span class="iot-crumb" id="iot-crumb">项目管理</span>
+        <span class="iot-hsp"></span>
+        <span class="iot-who" id="siot-who">未登陆</span>
+        <button type="button" class="iot-head-btn on" id="iot-pin" title="置顶显示（点击切换）">📌</button>
+        <button type="button" class="iot-head-btn" id="iot-min" title="收起 / 展开">—</button>
+        <button type="button" class="iot-head-btn iot-x" id="iot-close" title="关闭">×</button>
+      </div>
+
+      <!-- 第八十一轮：顶部导航条，点一下直接跳到对应界面 -->
+      <div class="iot-navbar" id="iot-navbar" role="tablist">
+        <button type="button" class="iot-nav-item active" data-iot-nav="projects">项目管理</button>
+        <button type="button" class="iot-nav-item" data-iot-nav="topics">主题管理</button>
+        <button type="button" class="iot-nav-item" data-iot-nav="devices">设备管理</button>
+        <span class="iot-nav-hsp"></span>
+        <span class="iot-nav-tip">悬浮窗可拖动标题栏、拖拽右下角调整大小</span>
+      </div>
+
+      <div class="iot-main" id="iot-main">
+        <!-- ① 登陆：只要帐号 + 密码，不再出现服务器 IP / 客户端 ID -->
+        <section class="iot-view active" data-iot-view="login" id="iot-view-login">
+          <div class="iot-login-box">
+            <div class="iot-login-title">掌控IOT 平台登录</div>
+            <div class="iot-login-sub">使用掌控 IOT 网页注册的帐号密码登录</div>
+            <div class="siot-card iot-login-card">
+              <div class="siot-field"><label for="siot-user">帐号</label>
+                <input type="text" id="siot-user" maxlength="30" value="siot" autocomplete="username" placeholder="请输入帐号"></div>
+              <div class="siot-field"><label for="siot-pwd">密码</label>
+                <input type="password" id="siot-pwd" maxlength="40" value="dfrobot" autocomplete="current-password" placeholder="请输入密码"></div>
+              <!-- 兼容旧工程：这两个值仍保存，但界面上不再显示 -->
+              <div class="siot-field hidden"><label for="siot-server">服务器 IP</label>
+                <input type="text" id="siot-server" maxlength="60" value="127.0.0.1"></div>
+              <div class="siot-field hidden"><label for="siot-client">客户端 ID</label>
+                <input type="text" id="siot-client" maxlength="40" value="zkb_class_01"></div>
+              <div class="siot-btns">
+                <button type="button" class="siot-btn primary" id="siot-login">登陆</button>
+                <button type="button" class="siot-btn ghost hidden" id="siot-logout">退出登陆</button>
+                <span class="siot-chip" id="siot-status-chip">未连接</span>
+              </div>
+            </div>
+            <p class="siot-hint">默认帐号 <b>siot</b>、密码 <b>dfrobot</b>；没有帐号可到底部「掌控IOT（在线版）」注册。</p>
+          </div>
+        </section>
+        <!-- ② 项目管理（卡片网格） -->
+        <section class="iot-view" data-iot-view="projects" id="iot-view-projects"></section>
+        <!-- ③ 主题管理 -->
+        <section class="iot-view" data-iot-view="topics" id="iot-view-topics"></section>
+        <!-- ④ 主题详情（折线图 + 柱状图 + 数据表） -->
+        <section class="iot-view" data-iot-view="detail" id="iot-view-detail"></section>
+        <!-- ⑤ 设备管理 -->
+        <section class="iot-view" data-iot-view="devices" id="iot-view-devices"></section>
+      </div>
+
+      <!-- 掌控IOT（在线版）移到窗口最下方，改成友情链接；本地版入口已移除 -->
+      <div class="iot-foot">
+        <span class="iot-foot-label">友情链接</span>
+        <a href="https://iot.mpython.cn/" target="_blank" rel="noopener noreferrer">掌控IOT（在线版）↗</a>
+        <a href="https://iot.mpython.cn/help?type=2" target="_blank" rel="noopener noreferrer">使用帮助 ↗</a>
+        <span class="iot-foot-tip">项目 / 主题 / 设备数据保存在本机浏览器</span>
+      </div>
+
+      <!-- 第八十一轮：拖动右下角调整悬浮窗大小 -->
+      <div class="iot-resize" id="iot-resize" title="拖动调整窗口大小"></div>
+
+      <!-- ===== 兼容层：旧四页签（隐藏，交互与旧接口仍可用） ===== -->
+      <div class="siot-top siot-legacy">
+        <div class="siot-brand">SIoT</div>
+        <div class="siot-tabs" role="tablist">
+          <button type="button" class="siot-tab active" id="siot-tab-login" data-tab="login" role="tab">SIoT</button>
+          <button type="button" class="siot-tab" id="siot-tab-projects" data-tab="projects" role="tab">项目列表</button>
+          <button type="button" class="siot-tab" id="siot-tab-devices" data-tab="devices" role="tab">设备列表</button>
+          <button type="button" class="siot-tab" id="siot-tab-send" data-tab="send" role="tab">发送消息</button>
+        </div>
+        <button type="button" class="siot-x" id="siot-close" title="关闭">×</button>
+      </div>
+
+      <div class="siot-body siot-legacy">
+        <!-- ① 登陆 -->
+        <section class="siot-panel" data-panel="login">
+          <div class="siot-hero">
+            <div class="siot-hero-ico">☁</div>
+            <div>
+              <b>SIoT 物联网平台</b>
+              <span>先选一种物联网服务器，再填写连接信息</span>
+            </div>
+            <span class="siot-chip" id="siot-status-chip-legacy">未连接</span>
+          </div>
+
+          <!-- 第八十轮：按需求移除「方式 2 · 本地 SIoT 安装包」，
+               掌控IOT（在线版）移到悬浮窗最下方的友情链接区。
+               登录表单已移到新 UI（只要帐号 + 密码），这里只保留历史结构。 -->
+          <p class="siot-hint">登录只需帐号与密码；项目 / 主题 / 设备数据保存在本机浏览器。</p>
+        </section>
+
+        <!-- ② 项目列表 -->
+        <section class="siot-panel hidden" data-panel="projects">
+          <div class="siot-sec">主题（项目ID / 设备名）</div>
+          <div class="siot-query">
+            <input type="text" id="siot-proj-q" placeholder="项目ID">
+            <select id="siot-proj-limit"><option>100 条</option><option>50 条</option><option>20 条</option></select>
+            <button type="button" class="siot-btn sm" id="siot-proj-search">查询</button>
+          </div>
+          <div class="siot-tablewrap">
+            <table class="siot-table">
+              <thead><tr><th>项目ID</th><th>备注</th><th>操作</th></tr></thead>
+              <tbody id="siot-proj-rows"></tbody>
+            </table>
+          </div>
+          <div class="siot-newrow">
+            <input type="text" id="siot-new-proj" placeholder="新建项目ID，如 DFRobot">
+            <button type="button" class="siot-btn sm" id="siot-add-proj">＋ 新建项目</button>
+          </div>
+        </section>
+
+        <!-- ③ 设备列表 / 消息监控 -->
+        <section class="siot-panel hidden" data-panel="devices">
+          <div id="siot-dev-list">
+            <div class="siot-sec">全部设备</div>
+            <div class="siot-query">
+              <input type="text" id="siot-dev-proj" placeholder="项目ID">
+              <input type="text" id="siot-dev-q" placeholder="设备名称">
+              <select id="siot-dev-limit"><option>100 条</option><option>50 条</option><option>20 条</option></select>
+              <button type="button" class="siot-btn sm" id="siot-dev-search">查询</button>
+            </div>
+            <div class="siot-tablewrap">
+              <table class="siot-table dev">
+                <thead><tr><th>项目ID</th><th>名称</th><th>备注</th><th>操作</th></tr></thead>
+                <tbody id="siot-dev-rows"></tbody>
+              </table>
+            </div>
+            <div class="siot-newrow">
+              <input type="text" id="siot-new-dev-proj" placeholder="项目ID">
+              <input type="text" id="siot-new-dev" placeholder="新建设备名，如 Seifer">
+              <button type="button" class="siot-btn sm" id="siot-add-dev">＋ 新建设备</button>
+            </div>
+          </div>
+
+          <!-- 消息监控（点「查看消息」进入） -->
+          <div id="siot-monitor" class="hidden">
+            <div class="siot-mon-top">
+              <button type="button" class="siot-back" id="siot-mon-back">‹ 返回设备列表</button>
+              <div class="siot-mon-cur">当前主题：<b id="siot-mon-topic-text">—</b></div>
+            </div>
+            <div class="siot-mon-send">
+              <input type="text" id="siot-mon-msg" placeholder="消息内容">
+              <button type="button" class="siot-btn primary sm" id="siot-mon-send">发送</button>
+            </div>
+            <p class="siot-hint tight">（为消息加上 <b>-&gt;</b> 前缀代表此消息为纯指令消息，不会被存入数据库。例如 "→off"）</p>
+            <div class="siot-mon-filters">
+              <input type="datetime-local" id="siot-mon-from" title="开始时间">
+              <input type="datetime-local" id="siot-mon-to" title="结束时间">
+              <select id="siot-mon-limit"><option>100 条</option><option>50 条</option><option>20 条</option></select>
+              <button type="button" class="siot-btn sm" id="siot-mon-query">查询</button>
+              <button type="button" class="siot-btn sm" id="siot-mon-export">导出查询结果</button>
+              <button type="button" class="siot-btn sm" id="siot-mon-chart-btn">隐藏图表</button>
+              <label class="siot-auto"><input type="checkbox" id="siot-mon-auto" checked>自动刷新消息</label>
+            </div>
+            <div class="siot-mon-title">[<span id="siot-mon-title-topic">—</span>] 消息监控</div>
+            <div class="siot-mon-chart" id="siot-mon-chart"></div>
+            <div class="siot-tablewrap mon">
+              <table class="siot-table mon">
+                <thead><tr><th>Topic</th><th>消息</th><th>时间</th></tr></thead>
+                <tbody id="siot-mon-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ④ 发送消息 -->
+        <section class="siot-panel hidden" data-panel="send">
+          <div class="siot-sec">主题（项目ID / 设备名）</div>
+          <div class="siot-sendrow">
+            <select id="siot-send-topic"></select>
+            <button type="button" class="siot-btn sm" id="siot-send-refresh" title="刷新主题列表">↻</button>
+          </div>
+          <datalist id="siot-topic-list"></datalist>
+          <div class="siot-sec mt">消息</div>
+          <textarea id="siot-send-msg" rows="3" placeholder="消息"></textarea>
+          <p class="siot-hint">（为消息加上 <b>-&gt;</b> 前缀代表此消息为纯指令消息，不会被存入数据库。例："-&gt;off"）</p>
+          <div class="siot-btns"><button type="button" class="siot-btn primary" id="siot-send">发送</button></div>
+          <div class="siot-sendlog" id="siot-sendlog"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第八十轮：掌控IOT 通用弹窗
+       添加项目 / 编辑备注 / 添加设备 / 清空数据确认 / 删除确认，共用一套红色弹窗。
+       id 沿用 siot-note-*，保证旧接口与自动化脚本可用。 -->
+  <div id="siot-note-mask" class="hidden">
+    <div id="siot-note-dialog" class="iot-modal">
+      <div class="iot-modal-warn hidden" id="iot-modal-warn">
+        <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+          <rect x="10" y="4" width="4" height="11" rx="2" fill="#fff"/>
+          <circle cx="12" cy="19" r="2.2" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="iot-modal-title" id="siot-note-title">添加项目</div>
+      <div class="siot-note-head hidden"><b>备注</b>
+        <button type="button" class="siot-x" id="siot-note-close">×</button></div>
+      <p class="iot-modal-tip" id="siot-note-tip">备注只保存在本机，方便记住这个项目/设备的用途。</p>
+      <p class="iot-modal-sub hidden" id="iot-modal-sub"></p>
+      <div class="iot-modal-field" id="iot-modal-field">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#9aa3ad" stroke-width="1.7"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="#9aa3ad" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="siot-note-input" maxlength="60" placeholder="请输入项目名称！">
+      </div>
+      <div class="iot-modal-actions">
+        <button type="button" class="siot-btn iot-btn-ok" id="siot-note-ok">确 定</button>
+        <button type="button" class="siot-btn iot-btn-cancel" id="siot-note-cancel">取 消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第八十一轮：设备管理 → 编辑（特定消息 / 预定义消息 / 下发主题） -->
+  <div id="iot-dev-edit-mask" class="hidden">
+    <div id="iot-dev-edit-dialog" class="iot-modal">
+      <div class="iot-modal-title">编辑</div>
+      <p class="iot-modal-tip" id="iot-dev-edit-tip">设备：—</p>
+      <div class="iot-modal-field">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#9aa3ad" stroke-width="1.7"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="#9aa3ad" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="iot-dev-specific" maxlength="80" placeholder="特定消息内容">
+      </div>
+      <div class="iot-modal-field">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#9aa3ad" stroke-width="1.7"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="#9aa3ad" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="iot-dev-preset" maxlength="80" placeholder="预定义消息内容">
+      </div>
+      <div class="iot-topic-pick">
+        <span class="iot-topic-pick-label">下发主题</span>
+        <div class="iot-topic-pick-list" id="iot-dev-topics"></div>
+      </div>
+      <div class="iot-modal-actions">
+        <button type="button" class="siot-btn iot-btn-ok" id="iot-dev-edit-ok">确 定</button>
+        <button type="button" class="siot-btn iot-btn-cancel" id="iot-dev-edit-cancel">取 消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MQTT 订阅主题数量（点积木左上角齿轮弹出） -->
+  <div id="mqtt-sub-mask" class="hidden">
+    <div id="mqtt-sub-dialog">
+      <div class="mqtt-sub-head"><b>订阅主题数量</b>
+        <button type="button" class="siot-x" id="mqtt-sub-close">×</button></div>
+      <p class="mqtt-sub-tip">一块积木最多订阅 5 个主题，每个主题一个输入口，填主题名即可。</p>
+      <div class="mqtt-sub-opts" id="mqtt-sub-opts">
+        <label class="mqtt-sub-opt"><input type="radio" name="mqtt-sub-n" value="1">1 个主题<span>最常用</span></label>
+        <label class="mqtt-sub-opt"><input type="radio" name="mqtt-sub-n" value="2">2 个主题<span></span></label>
+        <label class="mqtt-sub-opt"><input type="radio" name="mqtt-sub-n" value="3">3 个主题<span></span></label>
+        <label class="mqtt-sub-opt"><input type="radio" name="mqtt-sub-n" value="4">4 个主题<span></span></label>
+        <label class="mqtt-sub-opt"><input type="radio" name="mqtt-sub-n" value="5">5 个主题<span>上限</span></label>
+      </div>
+      <div class="siot-btns right">
+        <button type="button" class="siot-btn" id="mqtt-sub-cancel">取消</button>
+        <button type="button" class="siot-btn primary" id="mqtt-sub-ok">确定</button>
       </div>
     </div>
   </div>
@@ -320,7 +625,7 @@
 
       <div id="wl-help" class="wl-help hidden">
         <b>连接方法：</b>点击<b>设备（传感器/执行器）</b>→ 设备两侧出现<b>金色控点</b> →
-        点击（或按住）控点拖出连接线 → 点击扩展板上对应的<b>接口圆点</b>即完成连接。点击空白处取消并收起控点。
+        点击（或按住）控点拖出连接线 → 点击扩展板上对应的<b>接口圆点</b>即完成连接。点空白只取消正在拉的线，控点保持显示，可继续连接。
         <br>
         <span style="color:#8a939e">　左键拖动设备可移动位置；右键设备可删除 / 调尺寸 / 选接口；<b>右键连接线可直接断开</b>；
           右上角「清空连接」可断开全部硬件（掌控板金手指连接保留）。</span>
@@ -389,24 +694,21 @@
     </div>
   </div>
 
-  <!-- 意见反馈弹窗：点击右下角版权文字触发 -->
-  <div id="fb-mask" class="hidden">
-    <div class="fb-box" role="dialog" aria-modal="true" aria-labelledby="fb-title">
-      <div class="fb-ico">💬</div>
-      <h3 id="fb-title">意见反馈</h3>
-      <p class="fb-text">
-        您的意见和建议对我们非常重要。<br>
-        点击下方「去反馈」，将用<b>新窗口</b>打开问卷网站，收集您的使用体验与改进建议。
-      </p>
-      <div class="fb-url">
-        <span class="fb-url-l">问卷地址</span>
-        <span class="fb-url-v">txc.qq.com/products/802163</span>
-      </div>
-      <div class="fb-actions">
-        <button class="fb-btn ghost" id="fb-cancel">取消</button>
-        <button class="fb-btn primary" id="fb-ok">去反馈</button>
-      </div>
-      <button class="fb-x" id="fb-close" title="关闭">✕</button>
+  <!-- 第八十三轮：右下角「赞赏 / 公众号」弹窗（取代原问卷入口） -->
+  <div id="reward-mask" class="hidden">
+    <div class="corner-pop" role="dialog" aria-label="赞赏支持">
+      <button type="button" class="corner-pop-x" id="reward-close" title="关闭">×</button>
+      <div class="corner-pop-title">赞赏支持</div>
+      <img src="assets/wechat-pay-qrcode.png" alt="微信收款二维码" class="corner-pop-qr">
+      <p class="corner-pop-tip">所有赞赏金额将用于网页维护和开发，感谢支持！</p>
+    </div>
+  </div>
+  <div id="official-mask" class="hidden">
+    <div class="corner-pop" role="dialog" aria-label="关注公众号">
+      <button type="button" class="corner-pop-x" id="official-close" title="关闭">×</button>
+      <div class="corner-pop-title">关注公众号 · i心灵空间</div>
+      <img src="assets/wechat-official-qrcode.jpg" alt="公众号二维码" class="corner-pop-qr small">
+      <p class="corner-pop-tip">微信扫码关注「i心灵空间」，获取更多信息科技教学资源与工具更新。</p>
     </div>
   </div>
 
@@ -528,40 +830,44 @@
   <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hans.js"></script>
   <!-- 应用脚本（版本号用于刷新浏览器缓存） -->
-  <script src="js/blocks-defs.js?v=20261107b"></script>
-  <script src="js/device-blocks.js?v=20261107b"></script>
-  <script src="js/store.js?v=20261107b"></script>
-  <script src="js/project.js?v=20261107b"></script>
+  <script src="js/blocks-defs.js?v=20261202s"></script>
+  <script src="js/device-blocks.js?v=20261202s"></script>
+  <script src="js/store.js?v=20261202s"></script>
+  <script src="js/siot-config.js?v=20261202s"></script>
+  <script src="js/project.js?v=20261202s"></script>
   <!-- 第四十五轮：py 源码 → 积木 的逆向转换器（打开六年级 .py 示例能还原成真积木） -->
-  <script src="js/py2blocks.js?v=20261107b"></script>
-  <script src="js/xfyun.js?v=20261107b"></script>
-  <script src="js/ai-config.js?v=20261107b"></script>
-  <script src="js/toolbox.js?v=20261107b"></script>
-  <script src="js/gen-python.js?v=20261107b"></script>
-  <script src="js/gen-sim.js?v=20261107b"></script>
-  <script src="js/devices.js?v=20261107b"></script>
+  <script src="js/py2blocks.js?v=20261202s"></script>
+  <script src="js/xfyun.js?v=20261202s"></script>
+  <script src="js/ai-config.js?v=20261202s"></script>
+  <script src="js/toolbox.js?v=20261202s"></script>
+  <script src="js/gen-python.js?v=20261202s"></script>
+  <script src="js/gen-sim.js?v=20261202s"></script>
+  <script src="js/devices.js?v=20261202s"></script>
   <!-- 第五十轮：拓展库的详细文字介绍 + 分镜动画「视频介绍」
        要放在 devices.js 之后（依赖 ZKB.deviceMeta / ZKB.deviceIcon） -->
-  <script src="js/device-intro.js?v=20261107b"></script>
-  <script src="js/sim-board.js?v=20261107b"></script>
-  <script src="js/mqtt-bus.js?v=20261107b"></script>
-  <script src="js/sim-engine.js?v=20261107b"></script>
-  <script src="js/vision.js?v=20261107b"></script>
-  <script src="js/vision-ai.js?v=20261107b"></script>
-  <script src="js/speech.js?v=20261107b"></script>
-  <script src="js/oled-image.js?v=20261107b"></script>
-  <script src="js/stage-scene.js?v=20261107b"></script>
-  <script src="js/stage.js?v=20261107b"></script>
-  <script src="js/qrcode.js?v=20261107b"></script>
-  <script src="js/matlib.js?v=20261107b"></script>
-  <script src="js/music-lib.js?v=20261107b"></script>
-  <script src="js/board3d.js?v=20261107b"></script>
-  <script src="js/wirelib.js?v=20261107b"></script>
-  <script src="js/serial-link.js?v=20261107b"></script>
-  <script src="js/examples.js?v=20261107b"></script>
+  <script src="js/device-intro.js?v=20261202s"></script>
+  <script src="js/sim-board.js?v=20261202s"></script>
+  <script src="js/mqtt-bus.js?v=20261202s"></script>
+  <script src="js/sim-engine.js?v=20261202s"></script>
+  <script src="js/vision.js?v=20261202s"></script>
+  <script src="js/vision-ai.js?v=20261202s"></script>
+  <script src="js/ml5.js?v=20261202s"></script>
+  <script src="js/speech.js?v=20261202s"></script>
+  <script src="js/oled-image.js?v=20261202s"></script>
+  <script src="js/stage-scene.js?v=20261202s"></script>
+  <script src="js/stage.js?v=20261202s"></script>
+  <script src="js/qrcode.js?v=20261202s"></script>
+  <script src="js/matlib.js?v=20261202s"></script>
+  <script src="js/music-lib.js?v=20261202s"></script>
+  <script src="js/board3d.js?v=20261202s"></script>
+  <script src="js/wirelib.js?v=20261202s"></script>
+  <script src="js/serial-link.js?v=20261202s"></script>
+  <script src="js/examples.js?v=20261202s"></script>
+  <!-- 第七十七轮：八年级官方 mxml 示例（左上角「示例」菜单，按主题分组） -->
+  <script src="js/examples-grade8.js?v=20261202s"></script>
   <!-- 第四十九轮：信息科技教材（湘科版）示例程序 -->
-  <script src="js/textbook-examples.js?v=20261107b"></script>
-  <script src="js/app.js?v=20261107b"></script>
+  <script src="js/textbook-examples.js?v=20261202s"></script>
+  <script src="js/app.js?v=20261202s"></script>
 
   <!-- ============ AI 设置弹窗（科大讯飞凭据） ============ -->
   <div id="ai-cfg-mask" class="cfg-mask hidden">

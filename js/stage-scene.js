@@ -1244,6 +1244,202 @@
     dynamic: true
   };
 
+  /* ============================================================
+   * 第六十八轮：TDS 水质传感器 / 溶解氧传感器舞台元素
+   * 元素下方挂参数卡（stage.js STAGE_PARAM_SPECS），拖动即改
+   * ZKB.state.devices，虚拟仿真卡片与「读取模拟引脚」同步。
+   * ============================================================ */
+  LIB.tdsSensor = {
+    name: 'TDS 水质传感器', w: 96, h: 80, cat: '生活物品', dynamic: true,
+    build: function (st) {
+      var d = (st && st.devices && st.devices.tds) || { ppm: 120 };
+      var v = Math.max(0, Math.min(1000, Number(d.ppm) || 0));
+      var s = shadow(48, 74, 40, 4);
+      /* 信号转接板 */
+      s += '<rect x="5" y="10" width="38" height="42" rx="3" fill="#1f6f8b" stroke="#124b60" stroke-width="1.5"/>';
+      s += '<text x="24" y="28" font-size="9" fill="#c8f0fa" text-anchor="middle" font-family="monospace">TDS</text>';
+      s += '<circle cx="35" cy="44" r="2.6" fill="#76e0a0"/>';
+      s += '<rect x="10" y="54" width="24" height="8" rx="1" fill="#e8e2cf"/>';
+      /* 探头 */
+      s += '<rect x="55" y="6" width="13" height="56" rx="5" fill="#2b3038" stroke="#15181d"/>';
+      s += '<rect x="57" y="10" width="9" height="8" rx="1" fill="#4b515c"/>';
+      s += '<g fill="#8fd6ee"><circle cx="61.5" cy="52" r="1.8"/><circle cx="61.5" cy="58" r="1.8"/></g>';
+      /* 水杯与水 */
+      s += '<path d="M74 26 h18 l-2 38 h-14 z" fill="#cbeaf7" stroke="#7ab6d0"/>';
+      s += '<path d="M75 40 h16 l-1 23 h-14 z" fill="#5ec8f2" opacity=".65"/>';
+      /* 读数 */
+      s += '<rect x="10" y="64" width="50" height="12" rx="3" fill="rgba(8,28,40,.88)"/>';
+      s += '<text x="35" y="73" font-size="8" text-anchor="middle" fill="#8be9ff" ' +
+        'font-family="monospace">' + Math.round(v) + ' ppm</text>';
+      /* 引脚 */
+      s += '<g fill="#c79a3a"><rect x="12" y="76" width="4" height="4"/>' +
+        '<rect x="22" y="76" width="4" height="4"/><rect x="32" y="76" width="4" height="4"/></g>';
+      return s;
+    },
+    label: function (st) {
+      var d = (st && st.devices && st.devices.tds) || { ppm: 120 };
+      return 'TDS ' + Math.round(d.ppm || 0) + ' ppm';
+    }
+  };
+
+  LIB.oxygenSensor = {
+    name: '溶解氧传感器', w: 96, h: 80, cat: '生活物品', dynamic: true,
+    build: function (st) {
+      var d = (st && st.devices && st.devices.oxygen) || { mg: 8.2 };
+      var v = Math.max(0, Math.min(15, Number(d.mg) || 0));
+      var s = shadow(48, 74, 40, 4);
+      /* 信号转接板 */
+      s += '<rect x="5" y="10" width="36" height="42" rx="3" fill="#216b52" stroke="#124835" stroke-width="1.5"/>';
+      s += '<text x="23" y="28" font-size="9" fill="#cdf3df" text-anchor="middle" font-family="monospace">DO</text>';
+      s += '<circle cx="33" cy="44" r="2.6" fill="#76e0a0"/>';
+      /* BNC 电极 */
+      s += '<rect x="48" y="6" width="14" height="52" rx="5" fill="#cfd6dc" stroke="#8e9aa4"/>';
+      s += '<rect x="50" y="9" width="10" height="8" rx="1" fill="#9aa7b1"/>';
+      s += '<rect x="51" y="52" width="8" height="8" rx="1" fill="#31424e"/>';
+      /* 气泡：数量随溶氧升高 */
+      var n = Math.ceil(v / 3);
+      for (var i = 0; i < n; i++) {
+        var x = 72 + (i % 3) * 7, y = 50 - Math.floor(i / 3) * 10;
+        s += '<circle cx="' + x + '" cy="' + y + '" r="' + (2 + (i % 2)) +
+          '" fill="none" stroke="#4fb6e8" stroke-width="1.2" opacity=".85"/>';
+      }
+      /* 水 */
+      s += '<path d="M68 22 h22 l-2 40 h-18 z" fill="#cbeaf7" stroke="#7ab6d0"/>';
+      s += '<path d="M69 36 h20 l-1 25 h-18 z" fill="#69c8ee" opacity=".55"/>';
+      /* 读数 */
+      s += '<rect x="10" y="64" width="52" height="12" rx="3" fill="rgba(8,32,24,.88)"/>';
+      s += '<text x="36" y="73" font-size="8" text-anchor="middle" fill="#9bf0c6" ' +
+        'font-family="monospace">' + (Math.round(v * 10) / 10) + ' mg/L</text>';
+      /* 引脚 */
+      s += '<g fill="#c79a3a"><rect x="11" y="76" width="4" height="4"/>' +
+        '<rect x="21" y="76" width="4" height="4"/><rect x="31" y="76" width="4" height="4"/></g>';
+      return s;
+    },
+    label: function (st) {
+      var d = (st && st.devices && st.devices.oxygen) || { mg: 8.2 };
+      return '溶氧 ' + (Math.round((d.mg || 0) * 10) / 10) + ' mg/L';
+    }
+  };
+
+  /* ============================================================
+   * 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器舞台元素
+   * 前两个下方挂参数卡（stage.js STAGE_PARAM_SPECS），拖动即改
+   * ZKB.state.devices，虚拟仿真卡片与「读取模拟引脚」同步；
+   * 蜂鸣器显示开 / 关与声波。
+   * ============================================================ */
+  LIB.waterSensor = {
+    name: '水位传感器', w: 96, h: 80, cat: '生活物品', dynamic: true,
+    build: function (st) {
+      var d = (st && st.devices && st.devices.water) || { pct: 35 };
+      var pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
+      var adc = Math.round(pct / 100 * 4095);
+      var s = shadow(48, 74, 40, 4);
+      /* 黑色 Bluebit 板 + 黄色丝印 */
+      s += '<rect x="5" y="8" width="86" height="34" rx="4" fill="#20252c" stroke="#0d1116" stroke-width="1.4"/>';
+      s += '<rect x="5" y="8" width="86" height="8" rx="3" fill="#f4c22b"/>';
+      s += '<text x="48" y="14.2" font-size="6" fill="#20252c" text-anchor="middle" ' +
+        'font-family="monospace" font-weight="bold">Water Level</text>';
+      /* 平行感应走线 */
+      for (var r = 0; r < 3; r++) {
+        s += '<line x1="13" y1="' + (23 + r * 6) + '" x2="83" y2="' + (23 + r * 6) +
+          '" stroke="#f4c22b" stroke-width="1.6"/>';
+      }
+      for (var c = 0; c < 5; c++) {
+        s += '<line x1="' + (18 + c * 15) + '" y1="21" x2="' + (18 + c * 15) +
+          '" y2="35" stroke="#f4c22b" stroke-width="1.2"/>';
+      }
+      /* 水槽：水面随水位升高 */
+      s += '<path d="M18 46 h60 l-3 30 h-54 z" fill="#dff2fb" stroke="#79b4cf" stroke-width="1.2"/>';
+      var top = 74 - pct / 100 * 27;
+      s += '<path d="M20 ' + top.toFixed(1) + ' h56 l-2 ' + (76 - top).toFixed(1) +
+        ' h-52 z" fill="#5ec8f2" opacity=".7"/>';
+      for (var i = 0; i < 3; i++) {
+        s += '<path d="M' + (28 + i * 18) + ' ' + (top + 3).toFixed(1) +
+          ' q3 3 0 5" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>';
+      }
+      /* 读数 */
+      s += '<rect x="5" y="62" width="52" height="12" rx="3" fill="rgba(8,28,40,.88)"/>';
+      s += '<text x="31" y="71" font-size="8" text-anchor="middle" fill="#8be9ff" ' +
+        'font-family="monospace">' + Math.round(pct) + '% / ' + adc + '</text>';
+      s += '<g fill="#d9a441"><rect x="24" y="76" width="4" height="4"/>' +
+        '<rect x="34" y="76" width="4" height="4"/></g>';
+      return s;
+    },
+    label: function (st) {
+      var d = (st && st.devices && st.devices.water) || { pct: 35 };
+      return '水位 ' + Math.round(d.pct || 0) + '% · ' +
+        Math.round((d.pct || 0) / 100 * 4095);
+    }
+  };
+
+  LIB.knobPot = {
+    name: '旋钮电位器', w: 96, h: 80, cat: '生活物品', dynamic: true,
+    build: function (st) {
+      var d = (st && st.devices && st.devices.knob) || { pct: 50 };
+      var pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
+      var adc = Math.round(pct / 100 * 4095);
+      var ang = -135 + pct / 100 * 270;
+      var s = shadow(48, 74, 40, 4);
+      s += '<rect x="10" y="16" width="76" height="48" rx="4" fill="#c3322c" stroke="#8f211d"/>';
+      s += '<rect x="10" y="10" width="76" height="48" rx="4" fill="#777d84" stroke="#4d535a" stroke-width="1.4"/>';
+      s += '<circle cx="21" cy="22" r="3" fill="#9f2b26"/><circle cx="75" cy="22" r="3" fill="#9f2b26"/>';
+      /* 刻度弧 */
+      s += '<path d="M30 44 A18 18 0 1 1 66 44" fill="none" stroke="#c9ced4" stroke-width="1.4" ' +
+        'stroke-dasharray="2 3"/>';
+      s += '<circle cx="48" cy="34" r="15" fill="#2b3036" stroke="#15181d" stroke-width="1.4"/>';
+      /* 旋钮指示线随角度旋转 */
+      s += '<g transform="rotate(' + ang.toFixed(1) + ' 48 34)">' +
+        '<rect x="46" y="21" width="4" height="13" rx="2" fill="#c9ced4"/></g>';
+      s += '<circle cx="48" cy="34" r="4" fill="#4b525a"/>';
+      s += '<rect x="20" y="62" width="56" height="12" rx="3" fill="rgba(16,20,26,.88)"/>';
+      s += '<text x="48" y="71" font-size="8" text-anchor="middle" fill="#ffd98a" ' +
+        'font-family="monospace">' + Math.round(pct) + '% / ' + adc + '</text>';
+      s += '<g fill="#d9a441"><rect x="26" y="74" width="4" height="4"/>' +
+        '<rect x="36" y="74" width="4" height="4"/></g>';
+      return s;
+    },
+    label: function (st) {
+      var d = (st && st.devices && st.devices.knob) || { pct: 50 };
+      return '旋钮 ' + Math.round(d.pct || 0) + '% · ' +
+        Math.round((d.pct || 0) / 100 * 4095);
+    }
+  };
+
+  LIB.activeBuzzerBox = {
+    name: '有源蜂鸣器', w: 96, h: 80, cat: '生活物品', dynamic: true,
+    build: function (st) {
+      var d = (st && st.devices && st.devices.activeBuzzer) || { on: false };
+      var on = !!d.on;
+      var s = shadow(48, 74, 40, 4);
+      s += '<rect x="10" y="16" width="76" height="48" rx="4" fill="#c3322c" stroke="#8f211d"/>';
+      s += '<rect x="10" y="10" width="76" height="48" rx="4" fill="#777d84" stroke="#4d535a" stroke-width="1.4"/>';
+      s += '<circle cx="21" cy="22" r="3" fill="#9f2b26"/><circle cx="75" cy="22" r="3" fill="#9f2b26"/>';
+      s += '<circle cx="48" cy="34" r="16" fill="#23272c" stroke="#111418" stroke-width="1.6"/>';
+      s += '<circle cx="48" cy="34" r="11" fill="#31373e"/>';
+      s += '<circle cx="48" cy="34" r="3.4" fill="#121619"/>';
+      s += '<g fill="#4c535b"><circle cx="48" cy="26" r="1.2"/><circle cx="56" cy="34" r="1.2"/>' +
+        '<circle cx="48" cy="42" r="1.2"/><circle cx="40" cy="34" r="1.2"/></g>';
+      /* 响的时候画三圈声波 */
+      if (on) {
+        for (var i = 0; i < 3; i++) {
+          s += '<path d="M' + (70 + i * 6) + ' 26 q6 8 0 16" fill="none" stroke="#ffd24a" ' +
+            'stroke-width="1.8" opacity="' + (0.9 - i * 0.22).toFixed(2) + '"/>';
+        }
+      }
+      s += '<rect x="20" y="62" width="56" height="12" rx="3" fill="rgba(16,20,26,.88)"/>';
+      s += '<text x="48" y="71" font-size="8" text-anchor="middle" fill="' +
+        (on ? '#ffd24a' : '#c9ced4') + '" font-family="monospace">' +
+        (on ? '🔔 响 · 高电平' : '关闭 · 低电平') + '</text>';
+      s += '<g fill="#d9a441"><rect x="26" y="74" width="4" height="4"/>' +
+        '<rect x="36" y="74" width="4" height="4"/></g>';
+      return s;
+    },
+    label: function (st) {
+      var d = (st && st.devices && st.devices.activeBuzzer) || { on: false };
+      return d.on ? '有源蜂鸣器 · 响' : '有源蜂鸣器 · 关闭';
+    }
+  };
+
   /* 超声波传感器（HC-SR04）：舞台模式下向正前方发射测距波束，
      实时显示到最近障碍物元素（行人/路树…）的距离 */
   LIB.ultraSensor = {
@@ -1947,6 +2143,9 @@
       var txt = spd < 1 ? '小车·停止' : '小车·' + spd + '%';
       /* 附带车头超声波测距（到行人 / 路树等障碍物） */
       if (c._dist != null && c._dist < 200) txt += '·距' + (c._target || '障碍物') + c._dist + 'cm';
+      /* 第九十轮：示例④红灯 / 障碍让行时给出明确提示 */
+      if (c._stopped) txt += '·让行停车';
+      else if (spd > 0 && c._dist != null && c._dist < 30) txt += '·避障';
       return txt;
     },
     dynamic: true

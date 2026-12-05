@@ -200,6 +200,15 @@
         '<g fill="none" stroke="#9d8ae8" stroke-width="2" stroke-linecap="round"><path d="M38 14 q5 2 2 7"/><path d="M42 10 q8 4 3 12"/></g>' +
         '<circle cx="10" cy="36" r="2.4" fill="#9d8ae8"/></svg>';
     },
+    /* 第八十轮：掌控IOT（iot.mpython.cn）—— 红色云 + IoT 波纹 */
+    iot: function (s) {
+      return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 48 48">' +
+        '<path d="M12 30 a8 8 0 0 1 2 -15 a10 10 0 0 1 19 3 a7 7 0 0 1 2 12z" ' +
+        'fill="#ffe9e7" stroke="#e8281e" stroke-width="2.2"/>' +
+        '<text x="24" y="27" text-anchor="middle" font-size="10" font-weight="bold" fill="#e8281e">IOT</text>' +
+        '<g fill="none" stroke="#f0786f" stroke-width="2" stroke-linecap="round">' +
+        '<path d="M17 35 q7 5 14 0"/><path d="M20 39 q4 3 8 0"/></g></svg>';
+    },
     asr: function (s) {
       return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 48 48">' +
         '<rect x="19" y="7" width="10" height="20" rx="5" fill="#7c5cd6"/>' +
@@ -505,6 +514,114 @@
       '</svg>';
   };
 
+  /* ============================================================
+   * 第六十八轮：水质传感器（TDS）与溶解氧传感器（DO）
+   *   参考资料：
+   *     · HS-S79-PL TDS 水质传感器（hellostem / lc.hellostem）
+   *     · DFRobot SEN0244 模拟 TDS 传感器：0~2.3V、0~1000ppm、PH2.0-3P
+   *     · DFRobot SEN0237 溶解氧传感器：0~3.0V、0~20mg/L、PH2.0-3P
+   *   两者都是 **模拟量**，接掌控板 ADC 引脚（TDS→P0，DO→P1），
+   *   用「读取模拟引脚」积木或专用值积木读数。
+   * ============================================================ */
+  ICONS.tds = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      /* 信号转接板 */
+      '<rect x="4" y="14" width="24" height="22" rx="3" fill="#1f6f8b" stroke="#124b60" stroke-width="1.2"/>' +
+      '<text x="16" y="27" font-size="6" fill="#bfeaf5" text-anchor="middle" font-family="monospace">TDS</text>' +
+      '<circle cx="23" cy="32" r="2" fill="#76e0a0"/>' +
+      /* PH2.0 端子与引脚 */
+      '<rect x="8" y="36" width="12" height="6" rx="1" fill="#e8e2cf"/>' +
+      '<g fill="#c79a3a"><rect x="10" y="40" width="2" height="4"/>' +
+      '<rect x="14" y="40" width="2" height="4"/><rect x="18" y="40" width="2" height="4"/></g>' +
+      /* 探头（防水笔状） */
+      '<rect x="31" y="6" width="9" height="30" rx="3" fill="#2b3038" stroke="#15181d"/>' +
+      '<rect x="32" y="8" width="7" height="5" rx="1" fill="#4b515c"/>' +
+      '<g fill="#8fd6ee"><circle cx="35.5" cy="30" r="1.4"/>' +
+      '<circle cx="35.5" cy="34" r="1.4"/></g>' +
+      /* 水滴 */
+      '<path d="M42 14 q4 6 0 8 q-4 -2 0 -8" fill="#5ec8f2"/>' +
+      '</svg>';
+  };
+  ICONS.oxygen = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      /* 信号转接板 */
+      '<rect x="4" y="14" width="22" height="22" rx="3" fill="#216b52" stroke="#124835" stroke-width="1.2"/>' +
+      '<text x="15" y="27" font-size="6" fill="#c8f2dd" text-anchor="middle" font-family="monospace">DO</text>' +
+      '<circle cx="21" cy="32" r="2" fill="#76e0a0"/>' +
+      '<g fill="#c79a3a"><rect x="8" y="36" width="3" height="5"/>' +
+      '<rect x="13" y="36" width="3" height="5"/><rect x="18" y="36" width="3" height="5"/></g>' +
+      /* BNC 电极 */
+      '<rect x="30" y="8" width="10" height="31" rx="4" fill="#cfd6dc" stroke="#8e9aa4"/>' +
+      '<rect x="31" y="11" width="8" height="6" rx="1" fill="#9aa7b1"/>' +
+      '<rect x="32" y="34" width="6" height="9" rx="1" fill="#31424e"/>' +
+      /* 氧气气泡 */
+      '<g fill="none" stroke="#4fb6e8" stroke-width="1.5"><circle cx="43" cy="16" r="2.4"/>' +
+      '<circle cx="42" cy="25" r="1.7"/><circle cx="44" cy="32" r="1.2"/></g>' +
+      '</svg>';
+  };
+
+  /* ============================================================
+   * 第七十轮：水位传感器（Bluebit Water Level）/ 旋钮电位器 / 有源蜂鸣器
+   *   参考图与参考程序见 参考资料/参考/
+   *   · 水位：黑色 PCB + 黄色「Water Level」丝印 + 平行感应走线
+   *   · 旋钮：灰色面板 + 黑色旋钮 + 红色底座
+   *   · 蜂鸣器：灰色面板 + 黑色圆形蜂鸣器 + 红色底座
+   * ============================================================ */
+  ICONS.water = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="4" y="8" width="40" height="32" rx="5" fill="#20252c" stroke="#0d1116" stroke-width="1.4"/>' +
+      '<path d="M4 13 h40 v6 h-40 z" fill="#f4c22b"/>' +
+      '<text x="24" y="17.6" font-size="5.4" fill="#20252c" text-anchor="middle" ' +
+      'font-family="monospace" font-weight="bold">Water Level</text>' +
+      '<g stroke="#f4c22b" stroke-width="1.4" fill="none">' +
+      '<path d="M13 25 h22 M13 29 h22 M13 33 h22"/>' +
+      '<path d="M17 23 v12 M24 23 v12 M31 23 v12"/></g>' +
+      '<rect x="36" y="23" width="5" height="10" rx="1" fill="#d7dde3"/>' +
+      '<circle cx="9" cy="12" r="1.2" fill="#8d99a5"/>' +
+      '<g fill="#d9a441"><rect x="9" y="40" width="3" height="4"/>' +
+      '<rect x="15" y="40" width="3" height="4"/></g>' +
+      '</svg>';
+  };
+  ICONS.knob = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="5" y="12" width="38" height="26" rx="3" fill="#c3322c" stroke="#8f211d"/>' +
+      '<rect x="5" y="8" width="38" height="26" rx="3" fill="#777d84" stroke="#4d535a" stroke-width="1.2"/>' +
+      '<circle cx="13" cy="16" r="2.6" fill="#9f2b26"/><circle cx="35" cy="16" r="2.6" fill="#9f2b26"/>' +
+      '<circle cx="24" cy="21" r="9" fill="#2b3036" stroke="#15181d" stroke-width="1.2"/>' +
+      '<rect x="22.4" y="12.5" width="3.2" height="9" rx="1.2" fill="#41474e"/>' +
+      '<circle cx="24" cy="21" r="3" fill="#4b525a"/>' +
+      '<path d="M17 28 h14" stroke="#c9ced4" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<g fill="#d9a441"><rect x="12" y="34" width="3" height="5"/>' +
+      '<rect x="18" y="34" width="3" height="5"/></g>' +
+      '</svg>';
+  };
+  ICONS.activeBuzzer = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="5" y="12" width="38" height="26" rx="3" fill="#c3322c" stroke="#8f211d"/>' +
+      '<rect x="5" y="8" width="38" height="26" rx="3" fill="#777d84" stroke="#4d535a" stroke-width="1.2"/>' +
+      '<circle cx="13" cy="16" r="2.6" fill="#9f2b26"/><circle cx="35" cy="16" r="2.6" fill="#9f2b26"/>' +
+      '<circle cx="24" cy="21" r="9" fill="#23272c" stroke="#111418" stroke-width="1.2"/>' +
+      '<circle cx="24" cy="21" r="6" fill="#31373e"/>' +
+      '<circle cx="24" cy="21" r="2.2" fill="#121619"/>' +
+      '<g fill="#4c535b"><circle cx="24" cy="16" r=".9"/><circle cx="29" cy="21" r=".9"/>' +
+      '<circle cx="24" cy="26" r=".9"/><circle cx="19" cy="21" r=".9"/></g>' +
+      '<g fill="#d9a441"><rect x="12" y="34" width="3" height="5"/>' +
+      '<rect x="18" y="34" width="3" height="5"/></g>' +
+      '</svg>';
+  };
+
+  /* 第七十二轮：机器学习(ML5) —— 紫色方框 + 五类能力小圆点 */
+  ICONS.ml5 = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="3" y="7" width="42" height="34" rx="6" fill="#5b2c83" stroke="#3d1d5c" stroke-width="1.4"/>' +
+      '<text x="24" y="24" font-size="11" fill="#f3e6ff" text-anchor="middle" ' +
+      'font-family="monospace" font-weight="bold">ML5</text>' +
+      '<g><circle cx="12" cy="34" r="3" fill="#e040fb"/><circle cx="21" cy="34" r="3" fill="#ba68c8"/>' +
+      '<circle cx="30" cy="34" r="3" fill="#9575cd"/><circle cx="39" cy="34" r="3" fill="#7986cb"/></g>' +
+      '<path d="M8 12 h32" stroke="#b388d8" stroke-width="1.2" opacity=".7"/>' +
+      '</svg>';
+  };
+
   /* ---------------- 设备清单 ---------------- */
   ZKB.DEVICE_LIST = [
     { id: 'dht', name: '温湿度传感器', desc: 'DHT11 数字温湿度', pins: ['P1'], cat: 'sensor' },
@@ -521,6 +638,15 @@
     { id: 'lightExt', name: '光线传感器', desc: '模拟量光照强度', pins: ['P2'], cat: 'sensor' },
     /* 第六十二轮：雨滴传感器（AO 接 P0，参考教材示例「读取模拟引脚 P0 ≥ 200」） */
     { id: 'rain', name: '雨滴传感器', desc: 'LM393 雨滴感应板，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
+    /* 第六十八轮：水质监测两件套（模拟量，接 ADC 引脚） */
+    { id: 'tds', name: 'TDS 水质传感器', desc: 'HS-S79-PL / SEN0244，0~1000ppm，AO 接 P0', pins: ['P0'], cat: 'sensor' },
+    { id: 'oxygen', name: '溶解氧传感器', desc: 'SEN0237，0~20mg/L，AO 接 P1', pins: ['P1'], cat: 'sensor' },
+    /* 第七十轮：参考程序里的三个 Bluebit / 乐动模块 */
+    { id: 'water', name: '水位传感器', desc: 'Bluebit Water Level，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
+    { id: 'knob', name: '旋钮电位器', desc: 'Bluebit 旋钮，AO 模拟量接 P0', pins: ['P0'], cat: 'sensor' },
+    { id: 'activeBuzzer', name: '有源蜂鸣器', desc: '乐动有源蜂鸣器，高低电平控制，接 P0', pins: ['P0'], cat: 'actuator' },
+    /* 第七十二轮：机器学习(ML5) —— 其他类别，纯视觉能力免接线 */
+    { id: 'ml5', name: '机器学习(ML5)', desc: 'KNN分类 / 人脸追踪 / 人脸识别 / 姿态追踪 / 物体识别', pins: [], cat: 'other' },
     /* —— 以下为依据 DFRobot 资料新增的硬件 —— */
     { id: 'tracker', name: '巡线传感器', desc: 'SEN0241 巡线&光感（5 路）', pins: ['P13', 'P14'], cat: 'sensor' },
     { id: 'gravity', name: 'AS7341 颜色', desc: 'SEN0364 可见光颜色（I2C）', pins: ['I2C 5V'], cat: 'sensor' },
@@ -555,6 +681,8 @@
     { id: 'wifi', name: 'WiFi', desc: 'WiFi 网络与热点通信', pins: ['板载'], cat: 'network' },
     { id: 'ntp', name: 'NTP', desc: 'NTP 网络时间同步', pins: ['互联网'], cat: 'network' },
     { id: 'mqtt', name: 'MQTT', desc: 'MQTT 物联网消息通讯', pins: ['互联网'], cat: 'network' },
+    /* 第八十轮：掌控IOT 平台（虚拟仿真里是大卡，支持同一局域网多设备互相传输数据） */
+    { id: 'iot', name: '掌控IOT', desc: '掌控IOT 平台：项目管理 / 主题 / 设备，局域网多设备互传数据', pins: ['互联网'], cat: 'network' },
     { id: 'asr', name: 'WiFi语音识别', desc: '语音识别成文字指令', pins: ['麦克风'], cat: 'network' },
     { id: 'weather', name: '天气', desc: '获取各地实时天气预报', pins: ['互联网'], cat: 'network' },
     /* —— 第二十九轮：八年级新增硬件（对应官方 hunan_* 积木） —— */

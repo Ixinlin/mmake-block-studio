@@ -100,14 +100,14 @@
 
   /* ---------- 颜色 ---------- */
   var C = {
-    /* 第三十五轮：控制模块重新配色。
-       原来「事件」#f2a73b 与「控制」#e8871e 太接近，学生分不清；
-       且 Blockly 内置循环积木（重复执行 / 条件重复）是默认绿色，
-       与本站暖色体系割裂。现在统一成「琥珀 → 赭石」的暖色梯度：
-         事件   #f0a92c  亮琥珀（最醒目，积木顶帽）
-         控制   #e0741c  赭橙（等待 / 打印 / 循环）
-         循环   #c85f16  深赭（Blockly 内置循环积木，稍深以示层级） */
-    event: '#f0a92c', control: '#e0741c', logic: '#3f88e8', math: '#3fae5a',
+    /* 第七十五轮：控制模块改为「以黄色为主」的梯度。
+       内置 controls_if / 循环原本是 Blockly 默认粉紫、绿色，混在控制分类里很跳；
+       现在整组统一成明黄 → 琥珀 → 深琥珀，学生一眼能认出「这是控制类」。
+         事件   #ffd23f  明黄（帽子 / 当点击运行按钮时）
+         控制   #f5ad21  金黄（如果 / 否则 / 等待 / 打印 / 停止）
+         循环   #e08a12  琥珀（重复 / 计数循环，稍深以示层级） */
+    /* 第八十三轮：事件 / 控制 / 循环统一为同一种金黄（与参考图一致） */
+    event: '#f5ad21', control: '#f5ad21', logic: '#3f88e8', math: '#3fae5a',
     text: '#4a5fc1', variable: '#e06a2b', procedure: '#ff6680',
     oled: '#0f9d8e', rgb: '#d63384', key: '#7c5cd6', onboard: '#1e88e5',
     sound: '#57606a', pin: '#c2632c', dht: '#12a8b8', ultra: '#3955b5',
@@ -116,20 +116,24 @@
     mic: '#8e5bbf', light: '#d9a800',
     soil: '#8a6f3a', pm25: '#5b6775', baro: '#3a6ea5', extbtn: '#c2632c', fan: '#5aa8cc',
     net: '#7c5cd6',
+    /* 第八十轮：掌控IOT 平台积木（参考图里的青绿色） */
+    iot: '#2fbf9f',
     /* mPython API 兼容类目 */
     music: '#b4590e', data: '#2a7a4b', file: '#5a6b7a', expboard: '#c2410c',
     /* 高级分组（文本 / 数据集合 / 文件串口 / 自制积木）：灰蓝，避开外观紫 */
     advanced: '#54607a',
     /* DFRobot 新增硬件 */
     analog: '#0f8f8a',
+    /* 第七十二轮：机器学习(ML5) —— 紫色，与 AI 摄像头区分 */
+    ml5: '#d81b60',   /* 第七十三轮：按参考图改成玫红（机器学习专用色） */
     /* 机器人（巡线 / 送餐） */
     robot: '#7048e8',
     /* 第三十轮：舞台运动 / 外观（与板载蓝 #1e88e5、板载灯粉 #d63384 拉开差距） */
     stage_motion: '#1565c0', stage_looks: '#7b1fa2',
     /* 第六十轮：画笔（对齐 Scratch 画笔扩展的绿松石色） */
     pen: '#0fbd8c',
-    /* 第三十五轮：循环积木（Blockly 内置循环块的统一色） */
-    control_loop: '#c85f16',
+    /* 第七十五轮：循环积木 = 深一档的琥珀黄（与金黄的控制块同色系） */
+    control_loop: '#f5ad21',
     /* 第四十七轮：数学类自定义积木（zk_constrain / zk_str2num）的颜色。
        Blockly 内置的数学积木（math_number / math_arithmetic /
        math_random_int / math_constrain …）用的是主题默认的
@@ -235,20 +239,39 @@
     tooltip: '永远循环执行（仿真运行时可点击“停止”结束）'
   });
 
-  /* 第三十五轮：统一 Blockly 内置循环积木的配色。
-     Blockly 自带的「重复执行 N 次」「当条件成立时重复」「计数循环」
-     默认是绿色，与本站暖色控制体系割裂。这里只改颜色，
-     不动其逻辑与 XML 结构（老工程照样能打开）。 */
-  ['controls_repeat_ext', 'controls_repeat', 'controls_whileUntil',
-    'controls_for', 'controls_forEach'].forEach(function (t) {
-    var blk = Blockly.Blocks[t];
-    if (!blk) return;
-    var oldInit = blk.init;
-    blk.init = function () {
+  /* 第七十五轮：统一 Blockly 内置控制积木的配色为黄色系。
+     内置的「如果 / 否则」「跳出循环 / 继续下一轮」是默认粉紫，
+     「重复执行 N 次」「当条件成立时重复」「计数循环」是默认绿色，
+     混在控制分类里很跳。这里只改颜色，不动逻辑与 XML 结构，
+     老工程与官方 mxml 照常打开。 */
+  function tintBuiltin(types, colour) {
+    types.forEach(function (t) {
+      var blk = Blockly.Blocks[t];
+      if (!blk) return;
+      var oldInit = blk.init;
+      blk.init = function () {
+        oldInit.apply(this, arguments);
+        this.setColour(colour);
+      };
+    });
+  }
+  tintBuiltin(['controls_if', 'controls_ifelse', 'controls_flow_statements'], C.control);
+  tintBuiltin(['controls_repeat_ext', 'controls_repeat', 'controls_whileUntil',
+    'controls_for', 'controls_forEach'], C.control_loop);
+
+  /* 第八十七轮：控制 → 循环里的 C 形条件循环，默认改成
+     「重复直到条件满足」（Blockly 的 MODE=UNTIL）。
+     老工程从 XML 载入时，XML 里的 MODE 会覆盖这个默认值，照常打开。 */
+  (function () {
+    var until = Blockly.Blocks.controls_whileUntil;
+    if (!until) return;
+    var oldInit = until.init;
+    until.init = function () {
       oldInit.apply(this, arguments);
-      this.setColour(C.control_loop);
+      var f = this.getField('MODE');
+      if (f) f.setValue('UNTIL');
     };
-  });
+  })();
 
   /* ============================================================
    * 第四十轮 + 第四十一轮：变量积木与列表积木的下拉互不混用
@@ -726,12 +749,12 @@
   def('zk_is_btn', {
     message0: '按键 %1 被按下？',
     args0: [{ type: 'field_dropdown', name: 'BTN', options: ZKB.BTN_OPTIONS }],
-    output: 'Boolean', colour: C.key, tooltip: '按住时为“真”'
+    output: 'Boolean', colour: C.event, tooltip: '按住时为“真”'
   });
   def('zk_is_touch', {
     message0: '触摸 %1 被触摸？',
     args0: [{ type: 'field_dropdown', name: 'PAD', options: ZKB.TOUCH_OPTIONS }],
-    output: 'Boolean', colour: C.key
+    output: 'Boolean', colour: C.event
   });
 
   /* ============================================================
@@ -892,6 +915,38 @@
     args0: [{ type: 'input_value', name: 'A', check: 'Number' }],
     previousStatement: null, nextStatement: null, colour: C.servo, inputsInline: true
   }, function () { this.getInput('A').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">90</field></shadow>')); });
+
+  /* 第八十六轮：educore 官方舵机积木
+     参考 D:/Downloads/舵机积木.mxml 与 刷卡开锁易实现/舵机 学习活动2：
+       educore_servo_init  → sv = servo(1)
+       educore_servo_angle → sv.angle(180)
+     用 input_value 接变量块，官方 mxml 里的 variables_get 可直接导入。 */
+  def('zk_servo_init', {
+    message0: '舵机初始化 %1 引脚 %2 或直接 %3',
+    args0: [
+      { type: 'input_value', name: 'NAME' },
+      { type: 'field_dropdown', name: 'PIN', options: ZKB.PIN_DIGITAL_OPTIONS },
+      { type: 'input_value', name: 'DIRECT', check: 'Number' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.servo, inputsInline: true,
+    tooltip: 'sv = servo(1)：初始化舵机。引脚选 P0~P10，也可在「直接」里填接口编号（默认 1）'
+  }, function () {
+    this.getInput('DIRECT').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">1</field></shadow>'));
+  });
+
+  def('zk_servo_set', {
+    message0: '设置舵机 %1 角度为 %2',
+    args0: [
+      { type: 'input_value', name: 'NAME' },
+      { type: 'input_value', name: 'ANGLE', check: 'Number' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.servo, inputsInline: true,
+    tooltip: 'sv.angle(60)：设置舵机角度，范围 0~180°'
+  }, function () {
+    this.getInput('ANGLE').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">60</field></shadow>'));
+  });
 
   // 红外传感器
   def('zk_ir', {
@@ -1358,6 +1413,18 @@
     args0: [{ type: 'field_variable', name: 'VAR', variable: '列表', variableTypes: ['LIST'], defaultType: 'LIST' }],
     previousStatement: null, nextStatement: null, colour: C.variable, inputsInline: true
   });
+  /* 第八十六轮：教材「刷卡开锁易实现」参考工程里的官方 mpython_return_list
+     兼容块（列表变量赋值）。只在导入官方 mxml 时出现，不进工具箱。 */
+  def('zk_list_return', {
+    message0: '创建列表 %1 内容为 %2',
+    args0: [
+      { type: 'input_value', name: 'LIST_NAME' },
+      { type: 'input_value', name: 'LIST_ITEMS' }
+    ],
+    previousStatement: null, nextStatement: null, colour: '#8e5cd5', inputsInline: true,
+    tooltip: '兼容官方 mpython_return_list：把一组内容赋给列表变量'
+  });
+
   def('zk_list_clear', {
     message0: '删除 %1 的全部项目',
     args0: [{ type: 'input_value', name: 'LIST', check: 'Array' }],
@@ -1499,14 +1566,14 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     this.getInput('PORT').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">1883</field></shadow>'));
   });
   def('zk_mqtt_pub', {
-    message0: 'MQTT 发布 主题 %1 内容 %2',
+    message0: 'MQTT 发送消息 %1 至 %2',
     args0: [
-      { type: 'input_value', name: 'TOPIC' },
-      { type: 'input_value', name: 'MSG' }
+      { type: 'input_value', name: 'MSG' },
+      { type: 'input_value', name: 'TOPIC' }
     ],
     previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true
   }, function () {
-    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">/classroom/light</field></shadow>'));
+    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">classroom/light</field></shadow>'));
     this.getInput('MSG').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">on</field></shadow>'));
   });
   def('zk_when_mqtt', {
@@ -1514,11 +1581,95 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     args0: [{ type: 'input_value', name: 'TOPIC' }],
     nextStatement: null, colour: C.net, hat: 'cap', inputsInline: true
   }, function () {
-    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">/classroom/light</field></shadow>'));
+    this.getInput('TOPIC').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">classroom/light</field></shadow>'));
   });
   def('zk_mqtt_msg', {
     message0: 'MQTT 收到的消息内容',
     args0: [], output: 'String', colour: C.net
+  });
+
+  /* 第七十四轮：打印 MQTT 消息（参考图里「打印 [MQTT消息]」的组合） */
+  def('zk_mqtt_print', {
+    message0: '打印 MQTT 消息 %1',
+    args0: [{ type: 'input_value', name: 'MSG' }],
+    previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true,
+    tooltip: '把 MQTT 收到的消息打印到控制台，口里默认放「MQTT 收到的消息内容」'
+  });
+
+  /* ============================================================
+   * 第八十轮：掌控IOT 平台积木（参考资料/siot/掌控IOT积木参考）
+   *
+   * 官方 mxml 类型：mqtt_labplusiot_setup / mqtt_connect / mqtt_connected /
+   * mqtt_publish / mqtt_received(_from_topic) / mqtt_message /
+   * mqtt_disconnect / mqtt_last_will
+   * 生成代码对齐官方 掌控IOT.py：umqtt.robust.MQTTClient → iot.mpython.cn:1883
+   * ============================================================ */
+  /* 「MQTT 掌控IOT平台」：三行竖排，CLIENT_ID / USER / PASSWORD 各一个值口 */
+  Blockly.Blocks['zk_iot_setup'] = {
+    init: function () {
+      this.setPreviousStatement(true);
+      this.setNextStatement(true);
+      this.setColour(C.iot);
+      this.setInputsInline(false);
+      this.appendDummyInput().appendField('MQTT 掌控IOT平台');
+      this.appendValueInput('CLIENT_ID').appendField('CLIENT_ID');
+      this.appendValueInput('USER').appendField('USER');
+      this.appendValueInput('PASSWORD').appendField('PASSWORD');
+      this.setTooltip('用掌控IOT「设备管理」里自动生成的 client_id / User / Password 连接 iot.mpython.cn');
+      var self = this;
+      setTimeout(function () { try { if (self.rendered) self.render(); } catch (e) { } }, 0);
+    }
+  };
+
+  def('zk_iot_connect', {
+    message0: '连接MQTT', args0: [], previousStatement: null, nextStatement: null,
+    colour: C.iot, tooltip: '向掌控IOT 服务器发起 MQTT 连接'
+  });
+  def('zk_iot_connected', {
+    message0: 'MQTT 连接状态', args0: [], output: 'Boolean', colour: C.iot,
+    tooltip: '返回是否已经连上掌控IOT 服务器'
+  });
+  def('zk_iot_publish', {
+    message0: '发布 %1 至 主题 %2',
+    args0: [
+      { type: 'input_value', name: 'MSG' },
+      { type: 'input_value', name: 'TOPIC' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.iot, inputsInline: true,
+    tooltip: '向指定主题发布一条消息（主题名可在掌控IOT 窗口复制）'
+  });
+  def('zk_iot_received', {
+    message0: '当从主题 %1 接收到消息时',
+    args0: [{ type: 'field_input', name: 'TOPIC', text: 'topic1' }],
+    message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
+    colour: C.iot, hat: 'cap', inputsInline: true,
+    tooltip: '订阅一个主题，服务器发来消息时执行下面的积木'
+  });
+  def('zk_iot_message', {
+    message0: '从 MQTT 收到的消息', args0: [], output: 'String', colour: C.iot,
+    tooltip: '最近一次从 MQTT 主题收到的消息内容'
+  });
+  def('zk_iot_print', {
+    message0: '打印 %1',
+    args0: [{ type: 'input_value', name: 'MSG' }],
+    previousStatement: null, nextStatement: null, colour: C.iot, inputsInline: true,
+    tooltip: '把收到的 MQTT 消息打印到控制台'
+  }, function () {
+    this.getInput('MSG').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">hello</field></shadow>'));
+  });
+  def('zk_iot_disconnect', {
+    message0: 'MQTT 断开连接', args0: [], previousStatement: null, nextStatement: null,
+    colour: C.iot, tooltip: '断开与掌控IOT 服务器的 MQTT 连接'
+  });
+  def('zk_iot_last_will', {
+    message0: '设置 MQTT 主题 %1 离线消息 %2',
+    args0: [
+      { type: 'input_value', name: 'TOPIC' },
+      { type: 'input_value', name: 'MSG' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.iot, inputsInline: true,
+    tooltip: '设置遗嘱消息：设备意外离线时由服务器代发（需在连接前设置）'
   });
 
   /* ============================================================
@@ -1647,6 +1798,15 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   });
 
   // 天气
+  /* 第七十七轮：官方八年级 mxml 里的「心知天气初始化」是语句块，
+     原来错映射成值块 zk_weather（无 previousStatement），导致示例载入失败。
+     单独立一个语句块，保持与官方程序结构一致。 */
+  def('zk_weather_init', {
+    message0: '初始化天气服务',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.net,
+    tooltip: '初始化心知天气服务；网页仿真直接就绪，真机生成对应注释'
+  });
+
   def('zk_weather', {
     message0: '城市 %1 的天气 %2',
     args0: [
@@ -1830,6 +1990,28 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   ZKB.DEVICE_BLOCK_TYPES = {
     /* 第六十二轮：雨滴传感器（模拟量，接 P0，用引脚积木或专用积木读值） */
     rain: ['zk_pin_ain', 'zk_rain_read', 'zk_rain_wet'],
+    /* 第六十八轮：水质监测（模拟量，靠「读取模拟引脚」接线读数） */
+    tds: ['zk_pin_ain', 'zk_tds_read'],
+    oxygen: ['zk_pin_ain', 'zk_oxygen_read'],
+    /* 第七十轮：水位 / 旋钮（模拟量）/ 有源蜂鸣器（数字量） */
+    water: ['zk_pin_ain', 'zk_water_read', 'zk_water_pct'],
+    knob: ['zk_pin_ain', 'zk_knob_read', 'zk_knob_pct'],
+    activeBuzzer: ['zk_pin_dout', 'zk_active_buzzer_on',
+      'zk_active_buzzer_off', 'zk_active_buzzer_state'],
+    /* 第七十二轮：机器学习(ML5) 五类能力 */
+    ml5: ['zk_ml5_cam_show', 'zk_ml5_cam_onoff', 'zk_ml5_cam_select',
+      'zk_ml5_cam_alpha', 'zk_ml5_cam_snap', 'zk_ml5_draw',
+      'zk_ml5_knn_init', 'zk_ml5_knn_tag_cam', 'zk_ml5_knn_tag_files',
+      'zk_ml5_knn_train', 'zk_ml5_knn_detect', 'zk_ml5_knn_result',
+      'zk_ml5_knn_conf', 'zk_ml5_knn_clear_tag', 'zk_ml5_knn_clear',
+      'zk_ml5_knn_load', 'zk_ml5_knn_save',
+      'zk_ml5_face_init', 'zk_ml5_face_mark', 'zk_ml5_face_count',
+      'zk_ml5_face_point',
+      'zk_ml5_rec_init', 'zk_ml5_rec_cam', 'zk_ml5_rec_files',
+      'zk_ml5_rec_once', 'zk_ml5_rec_result', 'zk_ml5_rec_conf',
+      'zk_ml5_pose_init', 'zk_ml5_pose_mark', 'zk_ml5_pose_point',
+      'zk_ml5_obj_init', 'zk_ml5_obj_run', 'zk_ml5_obj_result',
+      'zk_ml5_obj_conf'],
     dht: ['zk_dht_measure', 'zk_dht_val'],
     ultrasonic: ['zk_ultra'],
     servo: ['zk_servo'],
@@ -1873,9 +2055,15 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     mqtt: ['zk_mqtt_connect', 'zk_mqtt_pub', 'zk_when_mqtt', 'zk_mqtt_msg',
       /* 第六十轮：SIoT 全套（湘教版八年级示例） */
       'zk_siot_init', 'zk_mqtt_do_connect', 'zk_mqtt_ok', 'zk_mqtt_sub',
-      'zk_when_mqtt_topic', 'zk_when_mqtt_msg'],
+      'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
+      /* 第七十四轮：打印 MQTT 消息 */
+      'zk_mqtt_print'],
+    /* 第八十轮：掌控IOT 平台积木（拓展库「通讯网络 → 掌控IOT」） */
+    iot: ['zk_iot_setup', 'zk_iot_connect', 'zk_iot_connected',
+      'zk_iot_publish', 'zk_iot_received', 'zk_iot_message',
+      'zk_iot_print', 'zk_iot_disconnect', 'zk_iot_last_will'],
     asr: ['zk_asr_text'],
-    weather: ['zk_weather'],
+    weather: ['zk_weather_init', 'zk_weather'],
     /* 第六十轮：蓝牙（BLE HID，无线，无需接线） */
     ble: ['zk_ble_hid', 'zk_ble_connected', 'zk_ble_key', 'zk_ble_mouse'],
     /* 第六十轮：画笔（非硬件，只提供舞台绘制积木） */
@@ -2996,18 +3184,47 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
      这里拆成两块，与本项目其它传感器保持一致的风格：
        zk_rfid_scan —— 语句积木，读卡（相当于官方积木本体）
        zk_rfid_id   —— 值积木，取最近一次读到的卡号 */
+  /* 第八十六轮：官方 educore.rfid 积木（参考 RFID射频卡积木.mxml / .py）
+       educore_rfid_init           → scan_rfid = rfid(sda=1, scl=0)
+       educore_rfid_scanning       → rfid.scanning()（阻塞 / 非阻塞）
+       educore_rfid_scanning_time  → rfid.scanning(wait=1)
+       educore_rfid_serial_number  → rf.serial_number() */
+  var RFID_PIN_OPTS = [['P1', '1'], ['P0', '0']].concat(
+    ZKB.PIN_DIGITAL_OPTIONS.filter(function (o) { return o[1] !== '0' && o[1] !== '1'; }));
+
+  def('zk_rfid_init', {
+    message0: '初始化 RFID SDA %1 SCL %2',
+    args0: [
+      { type: 'field_dropdown', name: 'SDA', options: RFID_PIN_OPTS },
+      { type: 'field_dropdown', name: 'SCL', options: RFID_PIN_OPTS }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.color, inputsInline: true,
+    tooltip: 'scan_rfid = rfid(sda=1, scl=0)：按 I2C 引脚初始化射频卡模块'
+  });
+
   def('zk_rfid_scan', {
-    message0: '扫描 RFID 卡',
-    args0: [], previousStatement: null, nextStatement: null, colour: C.color,
+    message0: '读取 RFID 卡片信息，以 %1 方式',
+    args0: [{ type: 'field_dropdown', name: 'TYPE', options: [['阻塞', ''], ['非阻塞', 'noblock']] }],
+    previousStatement: null, nextStatement: null, colour: C.color,
     inputsInline: true,
-    tooltip: 'rfid.scanning()：读取射频卡序列号，结果存入卡号。' +
+    tooltip: 'rfid.scanning()：阻塞方式等待读卡，非阻塞方式立即返回。' +
       '仿真中点击卡片面板上的卡A/卡B/卡C即可模拟刷卡'
   });
 
+  def('zk_rfid_scan_wait', {
+    message0: '读取 RFID 卡片信息，等待 %1 秒',
+    args0: [{ type: 'input_value', name: 'SEC', check: 'Number' }],
+    previousStatement: null, nextStatement: null, colour: C.color, inputsInline: true,
+    tooltip: 'rfid.scanning(wait=1)：最多等待指定秒数读取射频卡'
+  }, function () {
+    this.getInput('SEC').connection.setShadowDom(
+      Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">1</field></shadow>'));
+  });
+
   def('zk_rfid_id', {
-    message0: 'RFID 卡号',
+    message0: '获取 RFID 卡片序列号',
     args0: [], output: 'String', colour: C.color,
-    tooltip: '读取最近一次刷到的射频卡编号'
+    tooltip: 'rf.serial_number()：获取最近一次刷到的射频卡编号'
   });
 
   /* ---------- 离线语音识别模块（UART） ---------- */
@@ -3131,11 +3348,13 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
   /* 舞台程序的入口（绿旗）。仿真里与「当掌控板启动」等价，
      但语义上面向舞台：不依赖任何硬件。 */
   def('zk_when_run', {
-    message0: '当点击运行时',
+    /* 第七十一轮：按用户要求改名为「当点击运行按钮时」，并放进控制分类。
+       生成器原本就把它与「当掌控板启动时」一样当作 ▶ 运行入口，无需额外接线。 */
+    message0: '当点击运行按钮时',
     args0: [],
     nextStatement: null, colour: C.event, hat: 'cap',
-    tooltip: '点击右上角「▶ 运行」后从这里开始执行\n' +
-      '画笔、舞台类程序用它当入口，不需要连接掌控板'
+    tooltip: '点击右上角「▶ 运行」按钮后，立刻执行这块积木下面的程序\n' +
+      '不需要连接掌控板；画笔 / 舞台类脚本用它当入口最合适'
   });
 
   /* 颜色参数（与 Scratch 的 COLOR_PARAM 同名同义） */
@@ -3256,51 +3475,106 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
        _siot.set_callback(cb) / _siot.connect() / _siot.getsubscribe(topic) /
        _siot.publish(topic, msg) / _siot.loop()
      WiFi 与 MQTT 都是无线协议：不接线、不弹连接画面。 */
-  def('zk_siot_init', {
-    message0: 'SIoT 初始化 客户端ID %1 服务器 %2 用户名 %3 密码 %4',
-    args0: [
-      { type: 'input_value', name: 'CLIENT_ID' },
-      { type: 'input_value', name: 'SERVER' },
-      { type: 'input_value', name: 'IOT_USER' },
-      { type: 'input_value', name: 'IOT_PWD' }
-    ],
-    previousStatement: null, nextStatement: null, colour: C.net,
-    tooltip: '创建 IoT 客户端：客户端 ID / 服务器地址 / 用户名 / 密码\n' +
-      '示例：userA / 192.168.1.150 / siot / zhangkong'
-  });
+  /* 第七十三轮：按参考图重做「MQTT 初始化参数」—— 四行竖排，
+     前三行是值口 + 文本影子块，拖出来就能直接改。
+     （用 appendDummyInput/appendValueInput 逐行拼，Blockly 才能正确换行） */
+  Blockly.Blocks['zk_siot_init'] = {
+    init: function () {
+      this.setPreviousStatement(true);
+      this.setNextStatement(true);
+      this.setColour(C.net);
+      /* 先关掉 inline，再逐行追加 —— 否则先用 inline 排一遍再改，
+         影子块（文本）挂上后父块宽度不会重新量，右边会被裁掉一截。 */
+      this.setInputsInline(false);
+      this.appendDummyInput().appendField('MQTT 初始化参数');
+      this.appendValueInput('CLIENT_ID').appendField('客户端ID(不可重复)');
+      this.appendValueInput('SERVER').appendField('服务器IP');
+      this.appendValueInput('IOT_USER').appendField('用户');
+      this.appendValueInput('IOT_PWD').appendField('密码');
+      this.setTooltip('创建 MQTT 客户端：客户端ID / 服务器IP / 用户 / 密码\n' +
+        'SIoT 默认账号 siot、密码 dfrobot，服务器填运行 SIoT 的电脑 IP');
+      /* 影子块挂上后（尺寸变化）再重算一次，保证背景包住最后一行输入 */
+      var self = this;
+      setTimeout(function () {
+        try { if (self.rendered) self.render(); } catch (e) { }
+      }, 0);
+    }
+  };
 
   def('zk_mqtt_do_connect', {
-    message0: '连接 MQTT 服务器',
+    message0: 'MQTT 发起连接',
     args0: [], previousStatement: null, nextStatement: null, colour: C.net,
-    tooltip: 'IoT 客户端发起连接（_siot.connect()），连接结果用「MQTT 已连接？」判断'
+    tooltip: '让 MQTT 客户端发起连接（_siot.connect()），结果用「MQTT 连接成功？」判断'
   });
 
   def('zk_mqtt_ok', {
-    message0: 'MQTT 已连接？',
+    message0: 'MQTT 连接成功？',
     args0: [], output: 'Boolean', colour: C.net,
-    tooltip: 'IoT 客户端是否已经连上服务器（与「WiFi 已连接？」是两件事）'
+    tooltip: 'MQTT 客户端是否已经连上服务器（与「WiFi 已连接？」是两件事）'
   });
 
-  /* 订阅主题（1~3 个，mutation 与官方同构）
-     官方 XML：<mutation items="1"/> + <value name="ADD0">… */
+  /* 订阅主题（1~5 个，mutation 与官方同构）
+     官方 XML：<mutation items="1"/> + <value name="ADD0">…
+     第七十四轮：左上角加齿轮「设置」按钮，点开可选 1~5 个主题；
+     右击菜单同样可选，最多 5 个。 */
+  var MQTT_SUB_MAX = 5;
+
+  /* 齿轮图标（SVG data URI，白色，适配积木深色文字） */
+  var GEAR_ICON = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">' +
+    '<path fill="#ffffff" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1' +
+    'l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L5.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4' +
+    '2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h4l.4-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5' +
+    'A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>');
+
+  function subGearField(block) {
+    var img = new Blockly.FieldImage(GEAR_ICON, 16, 16, '设置订阅主题数量', function () {
+      if (ZKB.openMqttSubDialog) ZKB.openMqttSubDialog(block);
+    });
+    if (img.setOnClickHandler) {
+      img.setOnClickHandler(function () {
+        if (ZKB.openMqttSubDialog) ZKB.openMqttSubDialog(block);
+      });
+    }
+    return img;
+  }
+
   function rebuildSub(block, n) {
-    n = Math.max(1, Math.min(3, Number(n) || 1));
+    n = Math.max(1, Math.min(MQTT_SUB_MAX, Number(n) || 1));
+    /* 先记下已填好的主题块，重建后再接回去（改主题个数不丢内容） */
+    var saved = [];
+    block.inputList.forEach(function (inp) {
+      var m = /^ADD(\d+)$/.exec(inp.name);
+      if (!m || !inp.connection) return;
+      var tb = inp.connection.targetBlock();
+      if (tb) saved[Number(m[1])] = tb;
+    });
     while (block.inputList.length) block.removeInput(block.inputList[0].name);
-    block.appendDummyInput('HEAD').appendField('订阅 MQTT 主题');
+    var head = block.appendDummyInput('HEAD');
+    try { head.appendField(subGearField(block)); } catch (e) { }
+    head.appendField('MQTT 订阅');
     for (var i = 0; i < n; i++) {
       block.appendValueInput('ADD' + i);
     }
     block.appendDummyInput('TAIL');
     block.setInputsInline(true);
     block.subN_ = n;
+    saved.forEach(function (tb, i) {
+      if (i >= n || !tb) return;
+      var inp = block.getInput('ADD' + i);
+      if (inp && !inp.connection.isConnected()) {
+        try { inp.connection.connect(tb.outputConnection); } catch (e) { }
+      }
+    });
   }
+
   Blockly.Blocks['zk_mqtt_sub'] = {
     init: function () {
       this.setPreviousStatement(true);
       this.setNextStatement(true);
       this.setColour(C.net);
       rebuildSub(this, 1);
-      this.setTooltip('订阅一个或多个主题，最多 3 个（右击可改主题个数）');
+      this.setTooltip('订阅 1~5 个主题：点左上角齿轮（或右击）修改主题个数');
     },
     mutationToDom: function () {
       var el = Blockly.utils.xml.createElement('mutation');
@@ -3312,35 +3586,43 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     },
     customContextMenu: function (options) {
       var self = this;
-      [1, 2, 3].forEach(function (n) {
-        options.push({
-          text: '订阅 ' + n + ' 个主题',
-          enabled: n !== (self.subN_ || 1),
-          callback: function () {
-            self.subN_ = n;
-            rebuildSub(self, n);
-            if (self.workspace) self.workspace.fireChangeListener(new Blockly.Events.BlockChange(
-              self, 'mutation', null, '', String(n)));
-          }
-        });
-      });
+      for (var n = 1; n <= MQTT_SUB_MAX; n++) {
+        (function (n) {
+          options.push({
+            text: '订阅 ' + n + ' 个主题',
+            enabled: n !== (self.subN_ || 1),
+            callback: function () { ZKB.rebuildMqttSub(self, n); }
+          });
+        })(n);
+      }
     }
+  };
+
+  ZKB.rebuildMqttSub = function (block, n) {
+    if (!block) return;
+    rebuildSub(block, n);
+    try {
+      if (block.workspace) {
+        block.workspace.fireChangeListener(new Blockly.Events.BlockChange(
+          block, 'mutation', null, '', String(block.subN_)));
+      }
+    } catch (e) { }
   };
 
   /* 当 MQTT 主题（自由文本）收到消息时 —— 对应官方 hunan_mpython3_siot_receive_from，
      官方的 TOPIC 是 field（不是值口），所以单独做一块 field_input 版。 */
   def('zk_when_mqtt_topic', {
-    message0: '当 MQTT 主题 %1 收到消息时',
-    args0: [{ type: 'field_input', name: 'TOPIC', text: '共享单车/方向' }],
+    message0: '当接收到 %1 的MQTT消息',
+    args0: [{ type: 'field_input', name: 'TOPIC', text: 'my_topic' }],
     nextStatement: null, colour: C.net, hat: 'cap', inputsInline: true,
-    tooltip: '订阅并等待：主题名可自己输入（如 求助/1）'
+    tooltip: '订阅并等待：主题名可自己输入（如 my_topic、DFRobot/Seifer）'
   });
 
   /* 当主题收到「指定内容」的消息时 —— 官方 hunan_mpython3_siot_receive_msg */
   def('zk_when_mqtt_msg', {
-    message0: '当主题 %1 收到消息 %2 时',
+    message0: '当接收到 %1 的消息为 %2',
     args0: [
-      { type: 'field_input', name: 'TOPIC', text: '灾害/滑坡' },
+      { type: 'field_input', name: 'TOPIC', text: 'my_topic' },
       { type: 'input_value', name: 'MSG' }
     ],
     nextStatement: null, colour: C.net, hat: 'cap', inputsInline: true,
@@ -3488,6 +3770,365 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     args0: [], output: 'String', colour: C.net,
     tooltip: 'radio.receive()：取走队列里的一条消息；没有新消息时返回空文本。' +
       '配合「无线广播频道设为」和「无线广播发送」做电报机实验'
+  });
+
+  /* ============================================================
+   * 第六十八轮：水质 / 溶解氧传感器
+   *
+   * 两块都是「值积木」，带引脚下拉（默认 TDS=P0、溶解氧=P1），
+   * 真机按掌控板 ADC（0~4095 / 3.3V）把模拟值换算成 ppm / mg/L：
+   *   TDS  ppm = adc * 3.3 / 4095 / 2.3 * 1000      （0~2.3V ↔ 0~1000ppm）
+   *   DO   mg/L = adc * 3300 / 4095 * 8.25 / 1600    （25℃ 单点校准 1600mV）
+   * 仿真里直接读设备卡片 / 舞台元素上的数值，引脚积木也能按接线读到
+   * 换算后的 ADC 值（见 sim-engine.pinAin）。
+   * ============================================================ */
+  var ANALOG_PINS = [['P0', '0'], ['P1', '1'], ['P2', '2'], ['P3', '3'], ['P4', '4']];
+  def('zk_tds_read', {
+    message0: '水质 TDS 值 %1 (ppm)',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ANALOG_PINS }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读 TDS 总溶解固体值（0~1000ppm），默认 AO 接 P0；' +
+      '也可以在「引脚」分类里用「读取模拟引脚」拿原始 ADC 值'
+  });
+  def('zk_oxygen_read', {
+    message0: '溶解氧值 %1 (mg/L)',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ANALOG_PINS.slice(1, 5) }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读水中溶解氧含量（0~20mg/L），默认 AO 接 P1；' +
+      '教材示例常用「读取模拟引脚 P1 ≥ 阈值」判断是否缺氧'
+  });
+
+  /* ============================================================
+   * 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器
+   *
+   * 参考程序：参考资料/参考/{水位传感器,旋钮电位器,有源蜂鸣器}.mxml + .py
+   *   官方类型  mpython_bluebit_read_analog_WATER / _RotateDimmer
+   *             LeDong_Active_buzzer_set_true / _set_false
+   *   真机写法  p0 = MPythonPin(0, PinMode.ANALOG); p0.read_analog()
+   *             p0 = MPythonPin(0, PinMode.OUT);  p0.write_digital(0/1)
+   *
+   * 引脚下拉按参考图：模拟量 P0 / P1 / P2 / P3(EXT)；
+   * 蜂鸣器给出掌控板全部可用数字口（含板载复用口的别名标注）。
+   * ============================================================ */
+  var BLUEBIT_ANALOG_PINS = [
+    ['P0', '0'], ['P1', '1'], ['P2', '2'], ['P3(EXT)', '3']
+  ];
+  var ACTIVE_BUZZER_PINS = [
+    ['P0', '0'], ['P1', '1'], ['P2', '2'],
+    ['P5(button_A)', '5'], ['P6(buzzer)', '6'], ['P7(RGB)', '7'],
+    ['P8', '8'], ['P9', '9'], ['P10', '10'], ['P11(button_B)', '11'],
+    ['P13', '13'], ['P14', '14'], ['P15', '15'], ['P16', '16']
+  ];
+  def('zk_water_read', {
+    message0: '水位传感器 模拟值 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: BLUEBIT_ANALOG_PINS }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读取水位传感器 AO 的模拟值（0~4095），水位越高数值越大；' +
+      '默认接 P0。仿真里可在卡片或舞台元素下方拖动「水位」'
+  });
+  def('zk_water_pct', {
+    message0: '水位传感器 水位百分比',
+    args0: [], output: 'Number', colour: C.analog,
+    tooltip: '把模拟值换算成 0~100% 的水位，方便直接做「水位 ≥ 80% 就报警」'
+  });
+  def('zk_knob_read', {
+    message0: '旋钮电位器 模拟值 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: BLUEBIT_ANALOG_PINS }],
+    output: 'Number', colour: C.analog, inputsInline: true,
+    tooltip: '读取旋钮电位器 AO 的模拟值（0~4095），旋到底约 4095；' +
+      '默认接 P0。仿真里可在卡片或舞台元素下方拖动「旋钮位置」'
+  });
+  def('zk_knob_pct', {
+    message0: '旋钮电位器 位置百分比',
+    args0: [], output: 'Number', colour: C.analog,
+    tooltip: '把模拟值换算成 0~100% 的旋钮位置，可用来调音量、亮度、速度'
+  });
+  def('zk_active_buzzer_on', {
+    message0: '打开 有源蜂鸣器 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ACTIVE_BUZZER_PINS }],
+    previousStatement: null, nextStatement: null, colour: C.key, inputsInline: true,
+    tooltip: '给数字引脚写高电平，有源蜂鸣器持续响（内部自带振荡，不需要给频率）'
+  });
+  def('zk_active_buzzer_off', {
+    message0: '关闭 有源蜂鸣器 引脚 %1',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ACTIVE_BUZZER_PINS }],
+    previousStatement: null, nextStatement: null, colour: C.key, inputsInline: true,
+    tooltip: '给数字引脚写低电平，蜂鸣器停止发声'
+  });
+  def('zk_active_buzzer_state', {
+    message0: '有源蜂鸣器 引脚 %1 正在响？',
+    args0: [{ type: 'field_dropdown', name: 'PIN', options: ACTIVE_BUZZER_PINS }],
+    output: 'Boolean', colour: C.key, inputsInline: true,
+    tooltip: '读回数字引脚电平判断是否还在响（仿真里跟随「打开 / 关闭」积木）'
+  });
+
+  /* ============================================================
+   * 第七十三轮：机器学习(ML5) —— 摄像头 + KNN + FaceAPI + PoseNet + mobileNet
+   *
+   * 积木命名沿用 Mind+「机器学习」的课堂叫法：
+   *   摄像头控制 / KNN 物体分类 / FaceAPI 人脸追踪 / FaceAPI 人脸识别
+   *   / PoseNet 姿态追踪 / mobileNet 物体识别
+   * 网页仿真见 js/ml5.js（真实摄像头 + 画面特征训练），
+   * 真机侧 gen-python.js 生成 ml5.js 代码注释。
+   * ============================================================ */
+  var ML5_VIEW = [['弹窗', 'popup'], ['舞台', 'stage']];
+  var ML5_ONOFF = [['开启', 'on'], ['关闭', 'off']];
+  var ML5_START = [['开始', 'on'], ['停止', 'off']];
+  var ML5_CAMS = [['默认摄像头', '0'], ['摄像头 1', '1'],
+    ['摄像头 2', '2'], ['摄像头 3', '3']];
+  var ML5_FOLDERS = [['图片文件夹', '图片文件夹'], ['桌面', '桌面'],
+    ['电脑本地文件夹', '本地文件夹']];
+  var ML5_FACE_PARTS = [
+    ['左眼眉', 'leftBrow'], ['右眼眉', 'rightBrow'],
+    ['左眼', 'leftEye'], ['右眼', 'rightEye'],
+    ['鼻子', 'nose'], ['嘴巴', 'mouth'], ['下巴', 'chin'],
+    ['左耳', 'leftEar'], ['右耳', 'rightEar']
+  ];
+  var ML5_AXIS = [['X', 'x'], ['Y', 'y']];
+  /* 姿态 17 个关键点（COCO 顺序，与 MoveNet 一致） */
+  var BODY_PART_OPTIONS = [
+    ['鼻子', 'nose'], ['左眼', 'leftEye'], ['右眼', 'rightEye'],
+    ['左耳', 'leftEar'], ['右耳', 'rightEar'],
+    ['左肩', 'leftShoulder'], ['右肩', 'rightShoulder'],
+    ['左手肘', 'leftElbow'], ['右手肘', 'rightElbow'],
+    ['左手腕', 'leftWrist'], ['右手腕', 'rightWrist'],
+    ['左髋', 'leftHip'], ['右髋', 'rightHip'],
+    ['左膝', 'leftKnee'], ['右膝', 'rightKnee'],
+    ['左脚踝', 'leftAnkle'], ['右脚踝', 'rightAnkle']
+  ];
+
+  /* ---------- 摄像头 ---------- */
+  def('zk_ml5_cam_show', {
+    message0: '使用 %1 显示摄像头画面',
+    args0: [{ type: 'field_dropdown', name: 'MODE', options: ML5_VIEW }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '把摄像头画面显示在弹窗或舞台上（网页端会真的申请摄像头权限）'
+  });
+  def('zk_ml5_cam_onoff', {
+    message0: '%1 摄像头',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_ONOFF }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启 / 关闭电脑摄像头'
+  });
+  def('zk_ml5_cam_select', {
+    message0: '切换至摄像头 %1',
+    args0: [{ type: 'field_dropdown', name: 'CAM', options: ML5_CAMS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '电脑接了多个摄像头时切换；摄像头窗口里也能直接选设备名'
+  });
+  def('zk_ml5_cam_alpha', {
+    message0: '将视频透明度设为 %1',
+    args0: [{ type: 'input_value', name: 'V', check: 'Number' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '0 为不透明，100 为完全透明（方便把识别结果叠在背景上）'
+  }, function () {
+    this.getInput('V').connection.setShadowDom(Blockly.utils.xml.textToDom(
+      '<shadow type="math_number"><field name="NUM">0</field></shadow>'));
+  });
+  def('zk_ml5_cam_snap', {
+    message0: '电脑摄像头拍照一张保存到本地文件夹 %1',
+    args0: [{ type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '按下时把当前画面存成 PNG（浏览器会下载到默认下载目录）'
+  });
+  def('zk_ml5_draw', {
+    message0: '%1 绘制识别结果',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_ONOFF }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '在摄像头画面上叠加人脸框、关键点、姿态骨架、识别标签'
+  });
+
+  /* ---------- KNN 物体分类 ---------- */
+  def('zk_ml5_knn_init', {
+    message0: '初始化 KNN 分类器',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.featureExtractor("MobileNet") + KNN：清空旧样本，准备采集'
+  });
+  def('zk_ml5_knn_tag_cam', {
+    message0: 'KNN将摄像头画面分类为 %1',
+    args0: [{ type: 'field_input', name: 'LABEL', text: 'tag1' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '采集当前摄像头画面作为这个类别的一个样本（每类建议 5~10 次）'
+  });
+  def('zk_ml5_knn_tag_files', {
+    message0: 'KNN将本地文件夹图片 %1 分类为 %2',
+    args0: [
+      { type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS },
+      { type: 'field_input', name: 'LABEL', text: 'tag1' }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '弹窗选择多张图片，全部按同一个标签训练'
+  });
+  def('zk_ml5_knn_train', {
+    message0: 'KNN开始分类训练',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '把已采集的样本训练成 KNN 分类模型'
+  });
+  def('zk_ml5_knn_detect', {
+    message0: 'KNN %1 识别摄像头画面分类',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后持续识别当前画面，结果用「KNN识别分类结果」读取'
+  });
+  def('zk_ml5_knn_result', {
+    message0: 'KNN识别分类结果',
+    args0: [], output: 'String', colour: C.ml5,
+    tooltip: 'KNN 给出的分类标签'
+  });
+  def('zk_ml5_knn_conf', {
+    message0: 'KNN识别可信度',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: 'KNN 分类结果的可信度（0~1）'
+  });
+  def('zk_ml5_knn_clear_tag', {
+    message0: 'KNN清除标签 %1',
+    args0: [{ type: 'field_input', name: 'LABEL', text: 'tag1' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '只删掉这个标签的样本，其它类别保留'
+  });
+  def('zk_ml5_knn_clear', {
+    message0: 'KNN清除分类模型数据',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '清空所有样本与识别结果'
+  });
+  def('zk_ml5_knn_load', {
+    message0: 'KNN从 %1 加载电脑端分类模型',
+    args0: [{ type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '选择之前「KNN保存分类模型」导出的 .json 模型文件'
+  });
+  def('zk_ml5_knn_save', {
+    message0: 'KNN保存分类模型',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '把当前样本导出成 .json，换台电脑也能继续用'
+  });
+
+  /* ---------- FaceAPI 人脸追踪 ---------- */
+  def('zk_ml5_face_init', {
+    message0: 'FaceAPI初始化人脸追踪',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.faceMesh：准备检测人脸关键点'
+  });
+  def('zk_ml5_face_mark', {
+    message0: 'FaceAPI %1 标记人脸关键点',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后持续在画面上标出人脸关键点'
+  });
+  def('zk_ml5_face_count', {
+    message0: 'FaceAPI人脸数目',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: '画面里检测到几张脸'
+  });
+  def('zk_ml5_face_point', {
+    message0: 'FaceAPI获取第 %1 个人脸的 %2 坐标 %3',
+    args0: [
+      { type: 'input_value', name: 'IDX', check: 'Number' },
+      { type: 'field_dropdown', name: 'PART', options: ML5_FACE_PARTS },
+      { type: 'field_dropdown', name: 'AXIS', options: ML5_AXIS }
+    ],
+    output: 'Number', colour: C.ml5, inputsInline: true,
+    tooltip: '读取某张人脸某个关键点的坐标'
+  }, function () {
+    this.getInput('IDX').connection.setShadowDom(Blockly.utils.xml.textToDom(
+      '<shadow type="math_number"><field name="NUM">1</field></shadow>'));
+  });
+
+  /* ---------- FaceAPI 特定人脸识别 ---------- */
+  def('zk_ml5_rec_init', {
+    message0: 'FaceAPI初始化特定人脸识别',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '准备训练「谁是谁」：采集每个人的人脸样本'
+  });
+  def('zk_ml5_rec_cam', {
+    message0: 'FaceAPI从摄像头采集人脸数据标记为 %1',
+    args0: [{ type: 'field_input', name: 'LABEL', text: '老师' }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '对着摄像头采集一张，标成这个名字（每人采 5~10 张）'
+  });
+  def('zk_ml5_rec_files', {
+    message0: 'FaceAPI从本地文件夹 %1 采集人脸数据以文件夹名标记',
+    args0: [{ type: 'field_dropdown', name: 'FOLDER', options: ML5_FOLDERS }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '批量选择某个人的照片，用文件名（去掉编号）当标签'
+  });
+  def('zk_ml5_rec_once', {
+    message0: 'FaceAPI识别一次摄像头中的人脸',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: '识别当前画面里的人是谁，结果用「FaceAPI人脸识别结果」读取'
+  });
+  def('zk_ml5_rec_result', {
+    message0: 'FaceAPI人脸识别结果',
+    args0: [], output: 'String', colour: C.ml5,
+    tooltip: '识别到的姓名 / 标签，没采过样时为「未知人脸」'
+  });
+  def('zk_ml5_rec_conf', {
+    message0: 'FaceAPI人脸识别结果可信度',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: '人脸识别结果的可信度（0~1）'
+  });
+
+  /* ---------- PoseNet 姿态追踪 ---------- */
+  def('zk_ml5_pose_init', {
+    message0: 'PoseNet初始化姿态追踪',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.bodyPose（MoveNet）：准备检测 17 个姿态关键点'
+  });
+  def('zk_ml5_pose_mark', {
+    message0: 'PoseNet %1 标记姿态关键点',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后在画面上画出人体骨架'
+  });
+  def('zk_ml5_pose_point', {
+    message0: 'PoseNet获取第 %1 个姿态的 %2 坐标 %3',
+    args0: [
+      { type: 'input_value', name: 'IDX', check: 'Number' },
+      { type: 'field_dropdown', name: 'PART', options: BODY_PART_OPTIONS },
+      { type: 'field_dropdown', name: 'AXIS', options: ML5_AXIS }
+    ],
+    output: 'Number', colour: C.ml5, inputsInline: true,
+    tooltip: '读取某个姿态关键点的坐标'
+  }, function () {
+    this.getInput('IDX').connection.setShadowDom(Blockly.utils.xml.textToDom(
+      '<shadow type="math_number"><field name="NUM">1</field></shadow>'));
+  });
+
+  /* ---------- mobileNet 物体识别 ---------- */
+  def('zk_ml5_obj_init', {
+    message0: '初始化物体识别图像分类器(mobileNet)',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.ml5,
+    tooltip: 'ml5.imageClassifier("MobileNet")：识别上千种常见物体'
+  });
+  def('zk_ml5_obj_run', {
+    message0: '%1 物体识别图像分类器 实时识别',
+    args0: [{ type: 'field_dropdown', name: 'ONOFF', options: ML5_START }],
+    previousStatement: null, nextStatement: null, colour: C.ml5, inputsInline: true,
+    tooltip: '开启后持续识别画面里的物体'
+  });
+  def('zk_ml5_obj_result', {
+    message0: '物体识别识别结果',
+    args0: [], output: 'String', colour: C.ml5,
+    tooltip: 'MobileNet 给出的物体名称'
+  });
+  def('zk_ml5_obj_conf', {
+    message0: '物体识别识别可信度',
+    args0: [], output: 'Number', colour: C.ml5,
+    tooltip: '物体识别结果的可信度（0~1）'
+  });
+
+  /* ============================================================
+   * 第六十八轮：MQTT 输出积木
+   * 参考图里「输出 [MQTT 收到的消息内容]」接在收到消息的帽子下面。
+   * 这块积木除了写控制台，还会在右下角弹出消息卡片（主题 / 内容 / 时间），
+   * 课堂上不用盯着日志也能看到收到什么。
+   * ============================================================ */
+  def('zk_mqtt_output', {
+    message0: '弹窗输出 MQTT 消息 %1',
+    args0: [{ type: 'input_value', name: 'MSG' }],
+    previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true,
+    tooltip: '把 MQTT 消息弹窗显示出来（含主题、内容、时间），同时在控制台打印。' +
+      '常接在「当 MQTT 主题…收到消息时」下面，口里默认放「MQTT 收到的消息内容」'
   });
 
 })(window);

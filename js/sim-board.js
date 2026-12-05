@@ -31,8 +31,16 @@
       ntp: { synced: false },
       mqtt: {
         connected: false, host: '', lastTopic: '', lastMsg: '',
-        clientId: '', user: '', pwd: '', wsUrl: ''
+        clientId: '', user: '', pwd: '', wsUrl: '',
+        /* 第八十一轮：卡片下拉当前主题（自动同步积木订阅） */
+        topic: 'classroom/light',
+        /* 第八十二轮：卡片下拉里保留的主题（可手动删除 / 由积木订阅自动添加） */
+        topicOptions: ['DFRobot/Seifer', 'classroom/light'],
+        /* 第七十六轮：订阅清单与收发记录 */
+        subs: [], history: []
       },
+      /* 第八十轮：掌控IOT 大卡（同一局域网多设备互传数据） */
+      iot: { name: '掌控板A', topic: '', history: [], peers: [] },
       /* 第六十轮：蓝牙（BLE HID，无线） */
       ble: { on: false, name: '', connected: false, keys: [] },
       asr: { text: '开灯' },
@@ -59,6 +67,10 @@
       soil: { v: 2000 },
       /* 第六十二轮：雨滴传感器雨量（0~100%），AO 模拟值 = wet/100*4095 */
       rain: { wet: 20 },
+      /* 第六十八轮：水质 TDS(ppm) / 溶解氧(mg/L) 仿真初值 */
+      tds: { ppm: 120 }, oxygen: { mg: 8.2 },
+      /* 第七十轮：水位 / 旋钮（0~100%）、有源蜂鸣器开关 */
+      water: { pct: 35 }, knob: { pct: 50 }, activeBuzzer: { on: false },
       pm25: { v: 35 },
       baro: { p: 1013 },
       button: { on: false },
@@ -194,9 +206,12 @@
     var board = document.getElementById('b3-board-wrap');
     if (!panel || !board) return;
     var bb = board.getBoundingClientRect();
-    var pw = panel.offsetWidth || 252;
-    var ph = panel.offsetHeight || 240;
-    var gap = 12;
+    /* 第六十九轮：主界面可整体缩放，板子实测坐标是「视觉像素」，
+       offsetWidth 是「布局像素」，写入 fixed 的 left/top 又要换回布局像素。 */
+    var uz = (ZKB.getUiScale && ZKB.getUiScale()) || 1;
+    var pw = (panel.offsetWidth || 252) * uz;
+    var ph = (panel.offsetHeight || 240) * uz;
+    var gap = 12 * uz;
     var left = bb.left - pw - gap;
     /* 左侧空间不足时改浮到右侧；再不行就压住板子左侧内缘，保证一定可见 */
     if (left < 8) {
@@ -206,8 +221,8 @@
     /* 垂直居中对齐板子（小圆点就在板子屏幕下方，视觉上更连贯） */
     var top = bb.top + bb.height / 2 - ph / 2;
     top = Math.max(8, Math.min(top, window.innerHeight - ph - 8));
-    panel.style.left = Math.round(left) + 'px';
-    panel.style.top = Math.round(top) + 'px';
+    panel.style.left = Math.round(left / uz) + 'px';
+    panel.style.top = Math.round(top / uz) + 'px';
   }
   function closeVoicePanel() {
     var panel = document.getElementById('voice-panel');
@@ -263,16 +278,23 @@
     car: 1, rgbStrip: 1, traceCar: 1, remote: 1, weather: 1, camera: 1,
     ledModule: 1, relay: 1, pir: 1, fan: 1, angle: 1,
     tracker: 1, powerMeter: 1, gravity: 1,
+    ml5: 1,   /* 第七十二轮：ML5 取景框 + 五个能力按钮，宽卡才放得下 */
     /* 第六十一轮：MQTT 有几个输入框 + 两个通道按钮，窄卡片挤成一列很难看；
        画笔要放色块 + 粗细读数，也给它两格宽。 */
-    mqtt: 1, pen: 1
+    mqtt: 1, pen: 1,
+    /* 第八十轮：掌控IOT 用「大卡」—— 局域网设备列表 + 收发记录都放得下 */
+    iot: 1
   };
   /* 这些卡片的控件区自带「设备仿真画面」（灯珠 / 雷达 / 表盘 / 探针…），
      已经能说明这是什么设备，不必再并排一个 64/88px 的静态图标。
      留着反而会挤掉控件宽度，还出现「卡片里有两个灯珠」的重复感。 */
   var SIM_VISUAL = {
     ledModule: 1, relay: 1, pir: 1, fan: 1, motor: 1,
-    servo: 1, angle: 1, tracker: 1
+    servo: 1, angle: 1, tracker: 1,
+    ml5: 1,    /* 第七十二轮：ML5 卡片自带取景框 */
+    iot: 1,    /* 第八十轮：掌控IOT 大卡自带标题 + 设备列表，不再并排大图标 */
+    /* 第八十一轮：MQTT 卡片改为「左上角小图标 + 下方功能」，类似数字继电器 */
+    mqtt: 1
     /* powerMeter / gravity 没有图形化画面（只有读数、滑杆和色块），
        隐藏图标反而让卡片失去主视觉，所以它们保留静态图标。 */
   };
@@ -358,6 +380,46 @@
         return '<div class="val">模拟值 <b id="v-rain-val">819</b> / 4095</div>' +
           '<div class="val">雨量 <b id="v-rain-wet">20</b> %</div>' +
           slider('rain', '雨量（0 无雨 · 100 暴雨）', 0, 100, 20);
+      /* 第六十八轮：水质监测两件套 —— 拖滑杆造数据，引脚积木按接线读 ADC */
+      case 'tds':
+        return '<div class="val">TDS <b id="v-tds-ppm">120</b> ppm</div>' +
+          '<div class="val">模拟值 <b id="v-tds-adc">342</b> / 4095</div>' +
+          slider('tds', 'TDS 浓度（0 纯净水 · 1000 高溶解物）', 0, 1000, 120);
+      case 'oxygen':
+        return '<div class="val">溶解氧 <b id="v-oxygen-mg">8.2</b> mg/L</div>' +
+          '<div class="val">模拟值 <b id="v-oxygen-adc">1973</b> / 4095</div>' +
+          slider('oxygen', '溶解氧（0 缺氧 · 15 饱和）', 0, 15, 8.2, 0.1);
+      /* 第七十轮：水位 / 旋钮拖滑杆造模拟量；蜂鸣器可手动开关试听 */
+      case 'water':
+        return '<div class="val">水位 <b id="v-water-pct">35</b> %</div>' +
+          '<div class="val">模拟值 <b id="v-water-adc">1433</b> / 4095</div>' +
+          slider('water', '水位（0 无水 · 100 满水）', 0, 100, 35);
+      case 'knob':
+        /* 第七十五轮：仿真卡片也用同一张矢量图（与硬件连接面板一致） */
+        return '<div class="knob-card-vec">' +
+          ((ZKB.devMeta3D && ZKB.devMeta3D.knob && ZKB.devMeta3D.knob.thumb) ?
+            ZKB.devMeta3D.knob.thumb() : '') + '</div>' +
+          '<div class="val">旋钮位置 <b id="v-knob-pct">50</b> %</div>' +
+          '<div class="val">模拟值 <b id="v-knob-adc">2048</b> / 4095</div>' +
+          slider('knob', '旋钮位置（0 最小 · 100 最大）', 0, 100, 50);
+      case 'activeBuzzer':
+        return '<div class="val">状态 <b id="v-abuzzer">关闭</b>　' +
+          '（高电平响 · 低电平停）</div>' +
+          '<div class="chip-row"><span class="chip-btn" data-abuzzer="1">🔔 打开</span>' +
+          '<span class="chip-btn" data-abuzzer="0">关闭</span></div>';
+      /* 第七十三轮：机器学习(ML5) —— 真实摄像头取景框 + 训练面板入口 */
+      case 'ml5':
+        return '<div class="ml5-card-view ml5-view"><canvas class="ml5-card-canvas" ' +
+          'width="220" height="124"></canvas>' +
+          '<span class="ml5-card-badge">ML5</span></div>' +
+          '<div class="val">识别结果 <b id="v-ml5-result">（点「训练面板」采集样本）</b></div>' +
+          '<div class="chip-row">' +
+          '<span class="chip-btn" data-ml5="panel">训练面板</span>' +
+          '<span class="chip-btn" data-ml5="cam">摄像头</span>' +
+          '<span class="chip-btn" data-ml5="knn">KNN</span>' +
+          '<span class="chip-btn" data-ml5="face">人脸</span>' +
+          '<span class="chip-btn" data-ml5="pose">姿态</span>' +
+          '<span class="chip-btn" data-ml5="obj">物体</span></div>';
       case 'ultrasonic':
         return '<div class="val">距离 <b id="v-ultra">30</b> cm</div>' +
           slider('ultra', '障碍物距离', 2, 200, 30);
@@ -375,6 +437,7 @@
           '<circle cx="30" cy="20" r="3.2" fill="#c9d4de"/>' +
           '</svg></div>' +
           '<div class="val">角度 <b id="v-servo">90</b>°</div>' +
+          '<div class="val" id="v-servo-pin" style="font-size:10px;color:#9aa3af">引脚：P1（servo(1)）</div>' +
           '<div class="chip-row"><span class="chip-btn" data-servo="0">0°</span><span class="chip-btn" data-servo="90">90°</span>' +
           '<span class="chip-btn" data-servo="180">180°</span></div>';
       case 'ir':
@@ -384,25 +447,30 @@
         return '<div class="val">功率 <b id="v-heater">0</b>%</div>' + slider('heater', '加热功率', 0, 100, 0);
       case 'car':
         return '<canvas id="car-map" width="150" height="92" style="width:100%;max-width:150px;aspect-ratio:150/92;border:1px solid #dfe4ea;border-radius:6px;background:#f3faf5;cursor:crosshair" title="点击地图放置障碍物，右键障碍物移除"></canvas>' +
-          '<div class="val">左轮 <b id="v-car-l">0</b>　右轮 <b id="v-car-r">0</b></div>' +
+          '<div class="val">状态 <b id="v-car-state">停止</b>　左轮 <b id="v-car-l">0</b>　右轮 <b id="v-car-r">0</b>　方向 <b id="v-car-deg">90</b>°</div>' +
+          '<div class="chip-row">' +
+          [['f', '前进'], ['b', '后退'], ['l', '左转'], ['r', '右转'], ['s', '停止']].map(function (d) {
+            return '<span class="chip-btn' + (d[0] === 's' ? ' on' : '') + '" data-car-dir="' + d[0] + '">' + d[1] + '</span>';
+          }).join('') + '</div>' +
+          slider('car', '车速', 0, 100, 60) +
           '<div class="chip-row"><span class="chip-btn" id="car-clear-obs">清除障碍物</span>' +
           '<span class="chip-btn" id="car-reset-pos">复位小车</span></div>' +
-          '<div class="val" style="font-size:10px;color:#9aa3af">左键放障碍物 / 右键移除 / 前方障碍 <b id="v-car-dist">--</b> cm</div>';
+          '<div class="val" style="font-size:10px;color:#9aa3af">左键放障碍物 / 右键移除 / 障碍 <b id="v-car-obs">0</b> 个 / 前方 <b id="v-car-dist">--</b> cm</div>';
       case 'motor':
         return '<div class="rotor-wrap"><svg viewBox="0 0 66 46" width="66" height="46">' +
           '<rect x="4" y="14" width="30" height="24" rx="5" fill="#5a6672"/>' +
           '<rect x="4" y="14" width="7" height="24" rx="3" fill="#48525c"/>' +
           '<rect x="34" y="23" width="10" height="5" fill="#9aa6b0"/>' +
           '<g transform="translate(50,25)">' +
-          '<g class="spin motor-spin">' +
+          '<g class="motor-spin">' +
           [0, 90, 180, 270].map(function (a) {
             return '<path d="M0,0 Q9,-7 15,-2 Q9,4 0,0Z" fill="#8ecae6" transform="rotate(' + a + ')"/>';
           }).join('') +
           '</g><circle r="3.4" fill="#4a5560"/></g>' +
           '</svg></div>' +
-          '<div class="val">转速 <b id="v-motor">0</b></div>' +
+          '<div class="val">状态 <b id="v-motor-state">停止</b>　转速 <b id="v-motor">0</b></div>' +
           '<div class="chip-row"><span class="chip-btn" data-motor="60">正转</span><span class="chip-btn" data-motor="-60">反转</span>' +
-          '<span class="chip-btn" data-motor="0">停止</span></div>';
+          '<span class="chip-btn on" data-motor="0">停止</span></div>';
       case 'pump':
         return '<div class="val">状态 <b id="v-pump">关闭</b>　功率 <b id="v-pump-p">0</b>%</div>' +
           slider('pump', '水泵功率', 0, 100, 0);
@@ -500,7 +568,9 @@
           '<div class="fan-wrap"><svg viewBox="0 0 64 64" width="76" height="76">' +
           '<circle cx="32" cy="32" r="29" fill="none" stroke="#8794a3" stroke-width="2"/>' +
           '<circle cx="32" cy="32" r="20" fill="none" stroke="#a6b2c0" stroke-width="1.4"/>' +
-          '<g transform="translate(32,32)"><g class="spin fan-spin">' +
+          /* 第八十七轮：功率 0 时扇叶必须静止，初始不挂 spin，
+             由 paintFan 按功率决定是否添加动画类 */
+          '<g transform="translate(32,32)"><g class="fan-spin">' +
           [0, 120, 240].map(function (a) {
             return '<path d="M0,0 C0,-15 9,-21 13,-13 C16,-7 6,-2 0,0Z" fill="#5fb3d4" ' +
               'transform="rotate(' + a + ')"/>';
@@ -525,22 +595,84 @@
         return '<div class="val">对时：<b id="v-ntp">未同步</b></div>' +
           '<div class="val" id="v-ntp-time" style="font-size:13px">— —</div>' +
           '<div class="chip-row"><span class="chip-btn" id="ntp-test">模拟对时成功</span></div>';
-      case 'mqtt':
-        /* 第六十一轮：MQTT 改成两格宽卡片后，内容按两列排，
-           不再一根一根往下堆（否则卡片比屏幕还高，下面几行要滚动才看得到）。 */
-        return '<div class="mqtt-grid">' +
+      case 'mqtt': {
+        /* 第八十二轮：下拉只保留常用主题，可手动删除，积木订阅时自动追加，
+           不再把 SIoT 全部主题一股脑塞进来。 */
+        var mqttTopics = (state.net.mqtt.topicOptions ||
+          ['DFRobot/Seifer', 'classroom/light']).slice();
+        var curTopic = state.net.mqtt.topic || 'classroom/light';
+        if (mqttTopics.indexOf(curTopic) < 0) mqttTopics.unshift(curTopic);
+        var mqttOpts = mqttTopics.map(function (t) {
+          var v = String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+          return '<option value="' + v + '"' + (t === curTopic ? ' selected' : '') + '>' + v + '</option>';
+        }).join('');
+        /* 第八十一轮：布局改为「图标在左上角（card-head 小图标），功能全在下方」 */
+        return '<div class="mqtt-top">' +
           '<div class="val">状态：<b id="v-mqtt">未连接</b></div>' +
+          '<div class="val mqtt-lan">在线通道：<b id="v-mqtt-lan">本地模式</b></div>' +
+          /* R82：客户端 / 订阅主题与下方参数重复，视觉上去掉；DOM 保留供旧脚本读取 */
+          '<div class="mqtt-top-extra hidden">' +
           '<div class="val" id="v-mqtt-cid">客户端：—</div>' +
-          '</div>' +
+          '<div class="val mqtt-subs">订阅主题：<b id="v-mqtt-subs">—</b></div></div>' +
+          '<div class="mqtt-log" id="v-mqtt-log"></div></div>' +
           '<div class="mqtt-grid">' +
-          '<label class="mqtt-field">主题<input type="text" id="mqtt-topic" value="/classroom/light"></label>' +
+          '<label class="mqtt-field">客户端ID<input type="text" id="mqtt-client" ' +
+          'value="' + String(state.net.mqtt.clientId || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">服务器IP<input type="text" id="mqtt-server" ' +
+          'placeholder="ws://… 或 127.0.0.1" value="' +
+          String(state.net.mqtt.host || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">用户名<input type="text" id="mqtt-user" value="' +
+          String(state.net.mqtt.user || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">密码<input type="text" id="mqtt-pwd" value="' +
+          String(state.net.mqtt.pwd || '').replace(/"/g, '&quot;') + '"></label>' +
+          '<label class="mqtt-field">主题<select id="mqtt-topic">' + mqttOpts + '</select>' +
+          '<span class="mqtt-topic-del" id="mqtt-topic-del" title="删除当前主题">×</span></label>' +
           '<label class="mqtt-field">消息<input type="text" id="mqtt-msg" value="on"></label>' +
           '</div>' +
-          '<div class="chip-row"><span class="chip-btn" id="mqtt-inject">模拟服务器下发消息</span>' +
-          '<span class="chip-btn" id="mqtt-real">连接真实服务器</span>' +
-          '<span class="chip-btn" id="mqtt-virtual">仅虚拟通道</span></div>' +
-          '<label class="mqtt-field wide">真实服务器（可留空）' +
-          '<input type="text" id="mqtt-ws" placeholder="ws://broker.emqx.io:8083/mqtt"></label>';
+          '<div class="chip-row"><span class="chip-btn" id="mqtt-publish">▶ 发送消息</span>' +
+          '<span class="chip-btn" id="mqtt-inject">↓ 模拟下发</span>' +
+          '<span class="chip-btn" id="mqtt-save">保存参数</span>' +
+          '<span class="chip-btn" id="mqtt-connect">连接</span>' +
+          '<span class="chip-btn" id="mqtt-disconnect">断开</span>' +
+          '<span class="chip-btn" id="mqtt-clear">清空记录</span></div>' +
+          '<div class="mqtt-btn-tip">▶ 发送消息＝本板发布，同主题订阅者（含其它标签页）都能收到；' +
+          '↓ 模拟下发＝外部服务器推一条消息给本板。两者方向相反，不会重复。<br>' +
+          '同一 WiFi 下多台设备：填相同客户端ID / 服务器IP / 用户名 / 密码与主题，即可互发互收。</div>';
+      }
+      /* 第八十轮：掌控IOT 大卡 —— 同一局域网多个设备互传数据 */
+      case 'iot': {
+        /* 第八十一轮：主题名自动同步为「项目名称/设备名称」（如 DFRobot/Seifer） */
+        var iotTopics = [];
+        try {
+          if (ZKB.SIoTConfig && ZKB.SIoTConfig.topicsOf) {
+            iotTopics = ZKB.SIoTConfig.topicsOf().filter(function (t) { return t.indexOf('/') >= 0; });
+          }
+        } catch (e) { }
+        if (state.net.iot && state.net.iot.topic && iotTopics.indexOf(state.net.iot.topic) < 0) {
+          iotTopics.unshift(state.net.iot.topic);
+        }
+        if (!iotTopics.length) iotTopics = ['classroom/light'];
+        var defTopic = iotTopics[0];
+        var iotOpts = iotTopics.map(function (t) {
+          var v = String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+          return '<option value="' + v + '">' + v + '</option>';
+        }).join('');
+        return '<div class="iot-sim-head"><b>掌控IOT · 局域网数据互通</b>' +
+          '<span class="iot-lan">在线通道：<b id="v-iot-lan">本地模式</b></span>' +
+          '<span id="v-iot-count">设备 1 台</span></div>' +
+          '<div class="iot-sim-peers" id="v-iot-peers"></div>' +
+          '<div class="mqtt-grid">' +
+          '<label class="mqtt-field">设备名<input type="text" id="iot-sim-name" value="掌控板A"></label>' +
+          '<label class="mqtt-field">主题<select id="iot-sim-topic">' + iotOpts + '</select></label>' +
+          '<label class="mqtt-field">消息<input type="text" id="iot-sim-msg" value="on"></label>' +
+          '</div>' +
+          '<div class="chip-row"><span class="chip-btn" id="iot-sim-send">发送给局域网设备</span>' +
+          '<span class="chip-btn" id="iot-sim-clear">清空记录</span></div>' +
+          '<div class="mqtt-log" id="v-iot-log"></div>' +
+          '<div class="val" style="font-size:10px;color:#9aa3af">' +
+          '主题自动同步为「项目名称/设备名称」；同一 WiFi 下多台设备填相同 client_id / user / password ' +
+          '并订阅同一主题，即可互发互收（在线通道自动连接，断网时本机标签页仍可互通）</div>';
+      }
       /* 第六十一轮：画笔卡片 —— 实时显示「颜色 / 粗细 / 落笔状态」 */
       case 'pen':
         return '<div class="pen-state">' +
@@ -625,6 +757,7 @@
           '「用电脑定位」需用 http://localhost 打开页面并允许定位权限。</div>';
       case 'rfid':
         return '<div class="val">已读卡号：<b id="v-rfid">—</b></div>' +
+          '<div class="val" id="v-rfid-pins" style="font-size:10px;color:#9aa3af">SDA=P1　SCL=P0</div>' +
           '<div class="chip-row" id="rfid-cards">' +
           [['1380013800', '卡A'], ['1380013801', '卡B'], ['1380013802', '卡C']]
             .map(function (p) { return '<span class="chip-btn" data-rfid="' + p[0] + '">' + p[1] + '</span>'; }).join('') +
@@ -774,9 +907,32 @@
     var el = card.querySelector('#' + id);
     if (el) el.textContent = v;
   }
-  function slider(id, label, min, max, val) {
+  /* 第七十三轮：ML5 卡片只负责结果文字 —— 取景框由 js/ml5.js 直接画 */
+  function paintMl5Card(card) {
+    if (!ZKB.Ml5 || !card) return;
+    var s = ZKB.Ml5._state(1) || {};
+    var txt = '（未启动）';
+    if (s.knn && s.knn.running && s.knn.label) {
+      txt = 'KNN：' + s.knn.label + '（' + s.knn.conf + '）';
+    } else if (s.rec && s.rec.name) {
+      txt = '人脸：' + s.rec.name + '（' + s.rec.conf + '）';
+    } else if (s.knn && s.knn.samples && s.knn.samples.length) {
+      txt = 'KNN 已采集 ' + s.knn.samples.length + ' 个样本';
+    } else if (s.obj && s.obj.on && s.obj.label) {
+      txt = '物体：' + s.obj.label;
+    } else if (s.pose && s.pose.on) {
+      txt = '姿态追踪中（17 个关键点）';
+    } else if (s.face && s.face.on) {
+      txt = '检测到 ' + ((s.face.faces || []).length) + ' 张脸';
+    }
+    setTxt(card, 'v-ml5-result', txt);
+    try { if (ZKB.Ml5._paintCard) ZKB.Ml5._paintCard(); } catch (e) { }
+  }
+  /* 第六十八轮：step 可选，溶解氧需要 0.1 mg/L 的小数精度 */
+  function slider(id, label, min, max, val, step) {
     return '<label style="font-size:10px;color:#9aa3af">' + label +
-      '<input type="range" id="sl-' + id + '" min="' + min + '" max="' + max + '" value="' + val + '"></label>';
+      '<input type="range" id="sl-' + id + '" min="' + min + '" max="' + max +
+      '" step="' + (step || 1) + '" value="' + val + '"></label>';
   }
 
   /* ---------------- 颜色卡片预设 ---------------- */
@@ -789,6 +945,9 @@
     white: { r: 250, g: 250, b: 250, c: 760, label: '白色' },
     black: { r: 15, g: 15, b: 18, c: 25, label: '黑色' }
   };
+  /* 第八十九轮：颜色预设供舞台模式的颜色传感器参数卡复用，
+     保证虚拟仿真与舞台点选的是同一套红/绿/蓝/黄/紫/白/黑。 */
+  ZKB.COLOR_PRESETS = COLOR_PRESETS;
   var CAM_TARGETS = [['face', '人脸'], ['person', '行人'], ['object', '物体'], ['color', '颜色'], ['qrcode', '二维码']];
 
   /* ---------- AI 摄像头辅助 ---------- */
@@ -1601,6 +1760,89 @@
     state.added.forEach(bindCardEvents);
   }
 
+  /* ============================================================
+   * 第八十轮：掌控IOT 大卡 —— 同一局域网多个设备传输数据
+   * 设备发现走 MqttBus 的 BroadcastChannel 心跳；消息收发走 publish/onMessage。
+   * ============================================================ */
+  var iotBound = false;
+  function iotState() {
+    if (!state.net.iot) {
+      state.net.iot = { name: '掌控板A', topic: 'classroom/light', history: [], peers: [] };
+    }
+    return state.net.iot;
+  }
+  function iotPush(dir, topic, msg, who) {
+    var s = iotState();
+    s.history = s.history || [];
+    /* 同一时刻发出的同一条消息只显示一行：
+       本地页内回环 + 其它窗口回显会各来一次，合并成「↕ 自发自收」。 */
+    var last = s.history[s.history.length - 1];
+    if (last && last.topic === String(topic) && last.msg === String(msg) &&
+        (Date.now() - (last.at || 0)) < 1200) {
+      if (last.dir !== dir) last.both = true;
+      return;
+    }
+    s.history.push({ dir: dir, topic: String(topic), msg: String(msg),
+      who: who || '', at: Date.now() });
+    if (s.history.length > 40) s.history = s.history.slice(-40);
+  }
+  function bindIotBus() {
+    if (iotBound || !ZKB.MqttBus) return;
+    iotBound = true;
+    if (ZKB.MqttBus.onPeers) {
+      ZKB.MqttBus.onPeers(function (list) {
+        iotState().peers = list || [];
+        refreshNetUI();
+      });
+    }
+    ZKB.MqttBus.onMessage(function (topic, msg, via) {
+      if (via === 'local') return;   /* 本地 publish 已由按钮记过一行 */
+      iotPush('in', topic, msg,
+        via === 'virtual' ? '局域网设备' : (via === 'real' ? '服务器' : '设备'));
+      refreshNetUI();
+    });
+  }
+  function bindIotCard(card) {
+    bindIotBus();
+    var s = iotState();
+    var nameIn = card.querySelector('#iot-sim-name');
+    var topicIn = card.querySelector('#iot-sim-topic');
+    var msgIn = card.querySelector('#iot-sim-msg');
+    if (nameIn) {
+      nameIn.value = s.name || (ZKB.MqttBus && ZKB.MqttBus.localName ?
+        ZKB.MqttBus.localName() : '掌控板A');
+      nameIn.addEventListener('change', function () {
+        s.name = nameIn.value.trim() || '掌控板A';
+        if (ZKB.MqttBus && ZKB.MqttBus.setPeerName) ZKB.MqttBus.setPeerName(s.name);
+      });
+    }
+    if (topicIn) {
+      var has = Array.prototype.some.call(topicIn.options, function (o) { return o.value === s.topic; });
+      if (!has) s.topic = (topicIn.options[0] && topicIn.options[0].value) || 'classroom/light';
+      topicIn.value = s.topic;
+    }
+    var send = card.querySelector('#iot-sim-send');
+    if (send) send.addEventListener('click', function () {
+      var topic = (topicIn && topicIn.value || '').trim() || 'classroom/light';
+      var msg = msgIn ? msgIn.value : '';
+      s.topic = topic;
+      if (ZKB.MqttBus) {
+        if (ZKB.MqttBus.setPeerName) ZKB.MqttBus.setPeerName(s.name || '掌控板A');
+        iotPush('out', topic, msg, s.name || '本机');
+        ZKB.MqttBus.publish(topic, msg);
+      }
+      refreshNetUI();
+      if (ZKB.toast) ZKB.toast('已发送给局域网设备：' + topic);
+    });
+    var clear = card.querySelector('#iot-sim-clear');
+    if (clear) clear.addEventListener('click', function () {
+      s.history = [];
+      refreshNetUI();
+    });
+    if (ZKB.MqttBus && ZKB.MqttBus.setPeerName && s.name) ZKB.MqttBus.setPeerName(s.name);
+    refreshNetUI();
+  }
+
   /* ---------------- 卡片内控件（实例感知：DV 为该实例的独立状态） ---------------- */
   function bindCardEvents(id) {
     var card = document.getElementById('card-' + id);
@@ -1676,6 +1918,73 @@
         setTxt(card, 'v-rain-val', Math.round(x / 100 * 4095));
       });
     }
+    if (base === 'tds') {
+      bindSl('sl-tds', function (x) {
+        DV.ppm = x;
+        setTxt(card, 'v-tds-ppm', x);
+        setTxt(card, 'v-tds-adc', Math.round(x * 2.3 / 3.3 * 4095 / 1000));
+      });
+    }
+    if (base === 'oxygen') {
+      bindSl('sl-oxygen', function (x) {
+        DV.mg = x;
+        setTxt(card, 'v-oxygen-mg', x);
+        setTxt(card, 'v-oxygen-adc', Math.round(x * 1600 / 8.25 * 4095 / 3300));
+      });
+    }
+    /* 第七十轮：水位 / 旋钮滑杆 + 蜂鸣器手动开关 */
+    if (base === 'water') {
+      bindSl('sl-water', function (x) {
+        DV.pct = x;
+        setTxt(card, 'v-water-pct', x);
+        setTxt(card, 'v-water-adc', Math.round(x / 100 * 4095));
+      });
+    }
+    if (base === 'knob') {
+      bindSl('sl-knob', function (x) {
+        DV.pct = x;
+        setTxt(card, 'v-knob-pct', x);
+        setTxt(card, 'v-knob-adc', Math.round(x / 100 * 4095));
+      });
+    }
+    if (base === 'activeBuzzer') {
+      card.querySelectorAll('[data-abuzzer]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var v = Number(btn.getAttribute('data-abuzzer'));
+          DV.on = !!v;
+          setTxt(card, 'v-abuzzer', v ? '响（高电平）' : '关闭（低电平）');
+          /* 运行过一次后 runtime() 可用，顺带真的发出 / 停止提示音 */
+          try {
+            var rt = ZKB.SimEngine && ZKB.SimEngine.runtime && ZKB.SimEngine.runtime();
+            if (rt && rt.activeBuzzer) rt.activeBuzzer(0, v);
+          } catch (e) { }
+          bus.emit('activeBuzzer', v);
+        });
+      });
+    }
+    /* 第七十三轮：ML5 快捷入口（训练面板 / 摄像头 / KNN / 人脸 / 姿态 / 物体） */
+    if (base === 'ml5') {
+      card.querySelectorAll('[data-ml5]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var act = btn.getAttribute('data-ml5'), M = ZKB.Ml5;
+          if (!M) return;
+          var s = M._state(1);
+          try {
+            if (act === 'panel') M.openPanel();
+            else if (act === 'cam') M.setCamOn(!(s.cam && s.cam.on));
+            else if (act === 'knn') {
+              if (s.knn && s.knn.running) M.knnDetect(1, 'off');
+              else if (s.knn && s.knn.samples.length) M.knnDetect(1, 'on');
+              else { M.openPanel(); ZKB.toast && ZKB.toast('先在训练面板采集样本'); }
+            } else if (act === 'face') M.faceMark(1, s.face && s.face.on ? 'off' : 'on');
+            else if (act === 'pose') M.poseMark(1, s.pose && s.pose.on ? 'off' : 'on');
+            else if (act === 'obj') M.objRun(1, s.obj && s.obj.on ? 'off' : 'on');
+          } catch (e) { }
+          paintMl5Card(card);
+        });
+      });
+      paintMl5Card(card);
+    }
     if (base === 'servo') {
       card.querySelectorAll('[data-servo]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1712,19 +2021,10 @@
     if (base === 'motor') {
       card.querySelectorAll('[data-motor]').forEach(function (b) {
         b.addEventListener('click', function () {
-          var vv = parseInt(b.getAttribute('data-motor'), 10);
-          DV.vel = vv;
-          card.querySelector('#v-motor').textContent = vv;
-          card.classList.toggle('running', vv !== 0);
-          var blade = card.querySelector('.motor-spin');
-          if (blade) {
-            if (vv === 0) blade.classList.remove('spin');
-            else {
-              blade.classList.add('spin');
-              blade.style.setProperty('--spin-dur', Math.max(0.08, 0.9 - Math.abs(vv) / 100 * 0.8) + 's');
-              blade.style.animationDirection = vv > 0 ? 'normal' : 'reverse';
-            }
-          }
+          DV.vel = parseInt(b.getAttribute('data-motor'), 10);
+          /* 第九十轮：统一走 painter，卡片与舞台元素显示同一套状态 */
+          if (painters[id]) painters[id]();
+          bus.emit('sensor-change', { dev: 'motor' });
         });
       });
     }
@@ -2278,13 +2578,30 @@
       painters[id] = paintFan;
     }
 
+    /* 第八十九轮：舞台模式切换颜色后，仿真卡片的识别结果与按钮高亮同步 */
+    if (base === 'color') {
+      var paintColor = function () {
+        var nm = DV.name || 'red';
+        var pre = COLOR_PRESETS[nm];
+        var v = card.querySelector('#v-color');
+        if (v && pre) v.textContent = pre.label;
+        card.querySelectorAll('[data-color]').forEach(function (b) {
+          b.classList.toggle('on', b.getAttribute('data-color') === nm);
+        });
+      };
+      painters[id] = paintColor;
+    }
+
     if (base === 'motor') {
       var paintMotor = function () {
         var vv = Number(DV.vel) || 0;
         var v = card.querySelector('#v-motor');
         if (v) v.textContent = vv;
+        var st = card.querySelector('#v-motor-state');
+        if (st) st.textContent = vv === 0 ? '停止' : (vv > 0 ? '正转' : '反转');
         var blade = card.querySelector('.motor-spin');
         if (blade) {
+          /* 第九十轮：默认不挂 .spin，点正转 / 反转或程序驱动后才开始转 */
           if (vv === 0) blade.classList.remove('spin');
           else {
             blade.classList.add('spin');
@@ -2293,6 +2610,10 @@
           }
         }
         card.classList.toggle('running', vv !== 0);
+        card.querySelectorAll('[data-motor]').forEach(function (b) {
+          var bv = parseInt(b.getAttribute('data-motor'), 10);
+          b.classList.toggle('on', bv === 0 ? vv === 0 : (vv !== 0 && (bv > 0) === (vv > 0)));
+        });
       };
       painters[id] = paintMotor;
       paintMotor();
@@ -2339,9 +2660,34 @@
       };
     }
 
-    /* —— 小车：点击地图放置障碍物，右键移除 —— */
+    /* —— 小车：点击地图放置障碍物，右键移除；方向 / 车速 / 状态实时回显 —— */
     if (base === 'car') {
       bindCarMap(card, DV);
+      painters[id] = function () {
+        var deg = card.querySelector('#v-car-deg');
+        if (deg) deg.textContent = Math.round(DV.deg || 0);
+        var obs = card.querySelector('#v-car-obs');
+        if (obs) obs.textContent = (DV.obstacles || []).length;
+        var moving = (DV.l || 0) !== 0 || (DV.r || 0) !== 0;
+        var sv = card.querySelector('#v-car-state');
+        if (sv) {
+          if (!moving) sv.textContent = '停止';
+          else if (DV._stopped) sv.textContent = '避障停车';
+          else if (DV._dist != null && DV._dist < 30) sv.textContent = '前方障碍';
+          else sv.textContent = ['f', 'b', 'l', 'r'].indexOf(DV._dir) >= 0
+            ? ({ f: '前进', b: '后退', l: '左转', r: '右转' }[DV._dir]) : '行驶中';
+        }
+        var dir = DV._dir;
+        if (!dir || (dir !== 's' && !moving)) dir = 's';
+        card.querySelectorAll('[data-car-dir]').forEach(function (b) {
+          b.classList.toggle('on', b.getAttribute('data-car-dir') === dir);
+        });
+        var sl = card.querySelector('#sl-car');
+        if (sl && document.activeElement !== sl && moving) {
+          sl.value = Math.round(Math.abs((DV.l || 0) + (DV.r || 0)) / 2);
+        }
+      };
+      painters[id]();
     }
 
     /* —— 通讯网络卡片 —— */
@@ -2365,41 +2711,109 @@
       });
     }
     if (base === 'mqtt') {
+      var mqttRuntime = function () {
+        return (ZKB.SimEngine && ZKB.SimEngine.runtime) ? ZKB.SimEngine.runtime() : null;
+      };
       card.querySelector('#mqtt-inject').addEventListener('click', function () {
-        var topic = card.querySelector('#mqtt-topic').value || '';
+        var topic = (card.querySelector('#mqtt-topic').value || '').trim();
         var msg = card.querySelector('#mqtt-msg').value || '';
+        if (!topic) { if (ZKB.toast) ZKB.toast('请先填写主题'); return; }
         state.net.mqtt.connected = true;
-        if (ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg);
+        if (ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg, 'manual');
+        refreshNetUI();
       });
-      /* 第六十轮：真实服务器（MQTT over WebSocket）通道 */
-      var wsIn = card.querySelector('#mqtt-ws');
-      if (wsIn) wsIn.value = state.net.mqtt.wsUrl || '';
-      card.querySelector('#mqtt-real').addEventListener('click', function () {
-        var url = (wsIn.value || '').trim();
-        if (!url) { if (ZKB.toast) ZKB.toast('请先填写 WebSocket 地址'); return; }
-        state.net.mqtt.wsUrl = url;
-        if (ZKB.MqttBus) {
+      /* 第七十六轮：连接 / 断开 / 清空，直接驱动仿真运行时 */
+      var connBtn = card.querySelector('#mqtt-connect');
+      if (connBtn) connBtn.addEventListener('click', function () {
+        var rt = mqttRuntime();
+        if (rt && rt.mqttDoConnect) rt.mqttDoConnect();
+        else {
+          state.net.mqtt.connected = true;
+          if (ZKB.toast) ZKB.toast('MQTT 虚拟通道已连接');
+          refreshNetUI();
+        }
+      });
+      var disBtn = card.querySelector('#mqtt-disconnect');
+      if (disBtn) disBtn.addEventListener('click', function () {
+        var rt = mqttRuntime();
+        if (rt && rt.mqttDisconnect) rt.mqttDisconnect();
+        else {
+          state.net.mqtt.connected = false;
+          if (ZKB.MqttBus && ZKB.MqttBus.close) ZKB.MqttBus.close();
+          refreshNetUI();
+        }
+      });
+      var clearBtn = card.querySelector('#mqtt-clear');
+      if (clearBtn) clearBtn.addEventListener('click', function () {
+        var rt = mqttRuntime();
+        if (rt && rt.mqttClearHistory) rt.mqttClearHistory();
+        else { state.net.mqtt.history = []; refreshNetUI(); }
+      });
+      /* 第八十一轮：客户端ID / 服务器IP / 用户名 / 密码可直接设置并保存 */
+      var saveBtn = card.querySelector('#mqtt-save');
+      if (saveBtn) saveBtn.addEventListener('click', function () {
+        var g = function (id) { var e = card.querySelector('#' + id); return e ? e.value : ''; };
+        state.net.mqtt.clientId = (g('mqtt-client') || '').trim();
+        state.net.mqtt.host = (g('mqtt-server') || '').trim();
+        /* 第八十五轮：填 ws:// / wss:// 直接作为在线通道地址；填 IP 自动拼局域网端口 */
+        state.net.mqtt.wsUrl = /^wss?:\/\//i.test(state.net.mqtt.host) ? state.net.mqtt.host : '';
+        state.net.mqtt.user = (g('mqtt-user') || '').trim();
+        state.net.mqtt.pwd = g('mqtt-pwd') || '';
+        state.net.mqtt.topic = g('mqtt-topic') || 'classroom/light';
+        refreshNetUI();
+        if (ZKB.toast) ZKB.toast('MQTT 连接参数已保存');
+      });
+      var topicSel = card.querySelector('#mqtt-topic');
+      if (topicSel) topicSel.addEventListener('change', function () {
+        state.net.mqtt.topic = topicSel.value;
+      });
+      /* 第八十五轮：连接按钮统一打开在线通道。
+         留空 / 127.0.0.1 用公共在线代理，填 ws:// 或局域网 IP 用自建 broker。 */
+      if (connBtn) connBtn.addEventListener('click', function () {
+        var host = state.net.mqtt.host || '';
+        if (ZKB.MqttBus && ZKB.MqttBus.open) {
           ZKB.MqttBus.open({
-            wsUrl: url,
-            clientId: state.net.mqtt.clientId || ('zkb_' + Math.random().toString(36).slice(2, 8)),
+            wsUrl: state.net.mqtt.wsUrl || '',
+            host: host,
+            clientId: state.net.mqtt.clientId,
             user: state.net.mqtt.user, pwd: state.net.mqtt.pwd
           });
-          /* 让引擎把收到的真实消息派发给订阅者 */
-          if (!ZKB.MqttBus._zkbBound) {
-            ZKB.MqttBus._zkbBound = true;
-            ZKB.MqttBus.onMessage(function (topic, msg) {
-              if (ZKB.SimEngine && ZKB.SimEngine.injectMqtt) ZKB.SimEngine.injectMqtt(topic, msg);
-            });
-          }
+          state.net.mqtt.connected = true;
+          var info = ZKB.MqttBus.lanStatus ? ZKB.MqttBus.lanStatus() : null;
+          if (ZKB.toast) ZKB.toast('正在连接在线 MQTT 通道：' + (info ? info.url : host));
+          refreshNetUI();
         }
-        if (ZKB.toast) ZKB.toast('正在连接真实 MQTT 服务器…');
       });
-      card.querySelector('#mqtt-virtual').addEventListener('click', function () {
-        state.net.mqtt.wsUrl = '';
-        if (ZKB.MqttBus) ZKB.MqttBus.close();
-        if (wsIn) wsIn.value = '';
-        if (ZKB.toast) ZKB.toast('已切回虚拟仿真通道');
+      /* 第八十二轮：手动删除当前主题（至少保留一个） */
+      var delTopic = card.querySelector('#mqtt-topic-del');
+      if (delTopic) delTopic.addEventListener('click', function () {
+        var sel = card.querySelector('#mqtt-topic');
+        var cur = sel ? sel.value : '';
+        var arr = (state.net.mqtt.topicOptions || []).filter(function (t) { return t !== cur; });
+        if (!arr.length) arr = ['classroom/light'];
+        state.net.mqtt.topicOptions = arr;
+        state.net.mqtt.topic = arr[0];
+        if (ZKB.SimBoard && ZKB.SimBoard.rerenderCards) ZKB.SimBoard.rerenderCards();
+        if (ZKB.toast) ZKB.toast('已删除主题「' + cur + '」');
       });
+      /* 第八十二轮：模拟「发送消息」（与「模拟服务器下发」的接收方向相反） */
+      var pubBtn = card.querySelector('#mqtt-publish');
+      if (pubBtn) pubBtn.addEventListener('click', function () {
+        var sel = card.querySelector('#mqtt-topic');
+        var topic = sel ? sel.value : '';
+        var msgEl = card.querySelector('#mqtt-msg');
+        var msg = msgEl ? msgEl.value : '';
+        if (!topic) { if (ZKB.toast) ZKB.toast('请先选择主题'); return; }
+        state.net.mqtt.connected = true;
+        var rt = mqttRuntime();
+        if (rt && rt.mqttPub) rt.mqttPub(topic, msg);
+        else if (ZKB.MqttBus) ZKB.MqttBus.publish(topic, msg);
+        refreshNetUI();
+      });
+    }
+    /* 第八十轮：掌控IOT 大卡 —— 局域网设备发现 + 收发 */
+    if (base === 'iot') {
+      bindIotCard(card);
     }
     /* 第六十轮：蓝牙卡片 —— 模拟「电脑已连上这块板子」 */
     if (base === 'ble') {
@@ -2862,11 +3276,124 @@
       set('v-ntp-time', d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
         ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
     }
+    /* 第八十六轮：舵机引脚 / RFID SDA·SCL 随官方积木初始化同步 */
+    var rt86 = (ZKB.SimEngine && ZKB.SimEngine.runtime) ? ZKB.SimEngine.runtime() : null;
+    if (rt86 && rt86.rfid) set('v-rfid-pins', 'SDA=P' + rt86.rfid.sda + '　SCL=P' + rt86.rfid.scl);
+    var sd86 = (ZKB.state && ZKB.state.devices && ZKB.state.devices.servo)
+      ? (ZKB.state.devices.servo[1] || {}) : null;
+    if (sd86) set('v-servo-pin', '引脚：P' + (sd86.pinLabel || sd86.pin || '1') +
+      '（servo(' + (sd86.pin || '1') + ')）');
     set('v-mqtt', n.mqtt.connected
       ? '已连接 ' + (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '真实服务器 ' : '') + (n.mqtt.host || '')
       : '未连接');
     set('v-mqtt-cid', '客户端：' + (n.mqtt.clientId || '—') +
       (ZKB.MqttBus && ZKB.MqttBus.isReal() ? '（真实通道）' : '（虚拟通道）'));
+    /* 第八十五轮：在线通道状态（同一 WiFi 多设备互通），MQTT 与掌控IOT 两张卡片共享 */
+    var lan = (ZKB.MqttBus && ZKB.MqttBus.lanStatus) ? ZKB.MqttBus.lanStatus() : null;
+    var lanTxt = !lan ? '本地模式' :
+      (lan.state === 'online' ? '已连接 · 多设备互通' :
+        lan.state === 'connecting' ? '连接中…' :
+          lan.state === 'offline' ? '离线 · 本地可用' : '本地模式');
+    set('v-mqtt-lan', lanTxt);
+    set('v-iot-lan', lanTxt);
+    ['v-mqtt-lan', 'v-iot-lan'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) e.className = 'lan-' + (lan ? lan.state : 'local');
+    });
+    /* 第七十六轮：订阅主题 + 最近收发记录 */
+    var mSubs = n.mqtt.subs || [];
+    set('v-mqtt-subs', mSubs.length ? mSubs.join(' · ') : '—');
+    var logBox = document.getElementById('v-mqtt-log');
+    if (logBox) {
+      logBox.textContent = '';
+      /* 第八十轮：同一时间发送的同一条消息（本地回环 + 服务器回显）
+         在卡片上折叠成一行显示 ↕，数据层历史仍完整保留。 */
+      var rawHist = (n.mqtt.history || []).slice(-10).reverse();
+      var hist = [];
+      rawHist.forEach(function (h) {
+        var cp = { dir: h.dir, topic: h.topic, msg: h.msg, at: h.at };
+        var prev = hist[hist.length - 1];
+        if (prev && prev.topic === cp.topic && prev.msg === cp.msg &&
+            Math.abs((prev.at || 0) - (cp.at || 0)) < 1200 && prev.dir !== cp.dir) {
+          prev.both = true;
+          return;
+        }
+        hist.push(cp);
+      });
+      hist = hist.slice(0, 5);
+      if (!hist.length) {
+        var empty = document.createElement('div');
+        empty.className = 'mqtt-log-empty';
+        empty.textContent = '暂无收发记录：点「模拟服务器下发」或运行订阅积木';
+        logBox.appendChild(empty);
+      } else {
+        hist.forEach(function (h) {
+          var row = document.createElement('div');
+          row.className = 'mqtt-log-row ' + (h.dir === 'out' ? 'out' : 'in');
+          var dir = document.createElement('span');
+          dir.className = 'mqtt-dir';
+          dir.textContent = h.both ? '↕' : (h.dir === 'out' ? '↑' : '↓');
+          var tp = document.createElement('span');
+          tp.className = 'mqtt-topic';
+          tp.textContent = h.topic || '—';
+          var tx = document.createElement('span');
+          tx.className = 'mqtt-msgtext';
+          tx.textContent = h.msg;
+          var d = new Date(h.at || Date.now());
+          var pad = function (x) { return (x < 10 ? '0' : '') + x; };
+          var tm = document.createElement('time');
+          tm.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+          row.appendChild(dir); row.appendChild(tp); row.appendChild(tx); row.appendChild(tm);
+          logBox.appendChild(row);
+        });
+      }
+    }
+    /* 第八十轮：掌控IOT 大卡 —— 在线设备 + 局域网收发记录 */
+    var iotPeersBox = document.getElementById('v-iot-peers');
+    if (iotPeersBox) {
+      var is = iotState();
+      var pl = (is.peers && is.peers.length) ? is.peers :
+        (ZKB.MqttBus && ZKB.MqttBus.peers ? ZKB.MqttBus.peers() :
+          [{ id: 'self', name: is.name, self: true }]);
+      is.peers = pl;
+      iotPeersBox.textContent = '';
+      pl.forEach(function (p) {
+        var sp = document.createElement('span');
+        sp.className = 'iot-peer' + (p.self ? ' self' : '');
+        sp.textContent = (p.self ? '● 本机 · ' : '● ') + (p.name || p.id);
+        iotPeersBox.appendChild(sp);
+      });
+      set('v-iot-count', '设备 ' + pl.length + ' 台');
+    }
+    var iotLog = document.getElementById('v-iot-log');
+    if (iotLog) {
+      iotLog.textContent = '';
+      var ih = (iotState().history || []).slice(-6).reverse();
+      if (!ih.length) {
+        var iempty = document.createElement('div');
+        iempty.className = 'mqtt-log-empty';
+        iempty.textContent = '暂无数据：填好主题和消息后点「发送给局域网设备」';
+        iotLog.appendChild(iempty);
+      } else {
+        ih.forEach(function (h) {
+          var row = document.createElement('div');
+          row.className = 'mqtt-log-row ' + (h.dir === 'out' ? 'out' : 'in');
+          var dir = document.createElement('span');
+          dir.className = 'mqtt-dir';
+          dir.textContent = h.both ? '↕' : (h.dir === 'out' ? '↑' : '↓');
+          var tp = document.createElement('span');
+          tp.className = 'mqtt-topic';
+          tp.textContent = h.topic || '—';
+          var tx = document.createElement('span');
+          tx.className = 'mqtt-msgtext';
+          tx.textContent = h.msg;
+          var who = document.createElement('time');
+          who.textContent = h.who || '';
+          row.appendChild(dir); row.appendChild(tp); row.appendChild(tx); row.appendChild(who);
+          iotLog.appendChild(row);
+        });
+      }
+    }
     /* 第六十一轮：画笔状态（颜色 / 粗细 / 落笔） */
     refreshPenCard();
     /* 第六十轮：蓝牙状态 */
@@ -2925,11 +3452,38 @@
       var idx = nearObs(pt(e));
       if (idx >= 0) c.obstacles.splice(idx, 1);
     });
+    /* 第九十轮：卡片直接控制小车方向 / 车速，和「小车 前进/后退…」积木等效 */
+    function applyDir(dir) {
+      var sl = card.querySelector('#sl-car');
+      var spd = Math.max(0, Math.min(100, Number(sl && sl.value) || 60));
+      var m = {
+        f: [spd, spd], b: [-spd, -spd], l: [-spd, spd], r: [spd, -spd], s: [0, 0]
+      };
+      var pair = m[dir] || m.s;
+      c.l = pair[0]; c.r = pair[1]; c._dir = dir;
+      card.querySelectorAll('[data-car-dir]').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-car-dir') === dir);
+      });
+      if (ZKB.SimEngine && ZKB.SimEngine.runtime) {
+        /* 让仿真引擎的卡片数字与日志同步（不重复写状态） */
+        try { ZKB.SimEngine.runtime().car('car', dir, spd); } catch (e) { }
+      }
+      bus.emit('sensor-change', { dev: 'car' });
+    }
+    card.querySelectorAll('[data-car-dir]').forEach(function (b) {
+      b.addEventListener('click', function () { applyDir(b.getAttribute('data-car-dir')); });
+    });
+    var carSl = card.querySelector('#sl-car');
+    if (carSl) carSl.addEventListener('input', function () {
+      applyDir(c._dir || 's');
+    });
     card.querySelector('#car-clear-obs').addEventListener('click', function () {
       c.obstacles.length = 0;
+      if (painters[id]) painters[id]();
     });
     card.querySelector('#car-reset-pos').addEventListener('click', function () {
-      c.x = 40; c.y = 50; c.deg = 90;
+      c.x = 40; c.y = 50; c.deg = 90; c._sx = 60; c._sy = 250;
+      applyDir('s');
     });
   }
 
@@ -3054,6 +3608,36 @@
             var sl = card.querySelector('#sl-rain');
             if (sl && sl.value !== String(d.rain.wet)) sl.value = d.rain.wet;
           }
+          if (d.tds) {
+            set('v-tds-ppm', d.tds.ppm);
+            set('v-tds-adc', Math.round(d.tds.ppm * 2.3 / 3.3 * 4095 / 1000));
+            var slT = card.querySelector('#sl-tds');
+            if (slT && slT.value !== String(d.tds.ppm)) slT.value = d.tds.ppm;
+          }
+          if (d.oxygen) {
+            set('v-oxygen-mg', d.oxygen.mg);
+            set('v-oxygen-adc', Math.round(d.oxygen.mg * 1600 / 8.25 * 4095 / 3300));
+            var slO = card.querySelector('#sl-oxygen');
+            if (slO && slO.value !== String(d.oxygen.mg)) slO.value = d.oxygen.mg;
+          }
+          /* 第七十轮：舞台元素下方拖滑杆 / 程序打开蜂鸣器后，卡片数字同步 */
+          if (d.water) {
+            set('v-water-pct', d.water.pct);
+            set('v-water-adc', Math.round(d.water.pct / 100 * 4095));
+            var slW = card.querySelector('#sl-water');
+            if (slW && slW.value !== String(d.water.pct)) slW.value = d.water.pct;
+          }
+          if (d.knob) {
+            set('v-knob-pct', d.knob.pct);
+            set('v-knob-adc', Math.round(d.knob.pct / 100 * 4095));
+            var slK = card.querySelector('#sl-knob');
+            if (slK && slK.value !== String(d.knob.pct)) slK.value = d.knob.pct;
+          }
+          if (d.activeBuzzer) {
+            set('v-abuzzer', d.activeBuzzer.on ? '响（高电平）' : '关闭（低电平）');
+          }
+          /* 第七十二轮：程序里的 ML5 积木启动识别后，卡片取景框同步刷新 */
+          if (card.getAttribute('data-dev') === 'ml5') paintMl5Card(card);
         });
       } catch (e) { }
     },
@@ -3137,5 +3721,12 @@
       if (ZKB.Board3D) ZKB.Board3D.renderDevices();
     }
   };
+
+  /* 第八十五轮：在线通道连接 / 断开 / 重连时实时刷新两张卡片的状态徽标 */
+  if (ZKB.MqttBus && ZKB.MqttBus.onLanStatus) {
+    ZKB.MqttBus.onLanStatus(function () {
+      try { refreshNetUI(); } catch (e) { }
+    });
+  }
 
 })(window);

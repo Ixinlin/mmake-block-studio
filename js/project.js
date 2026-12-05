@@ -373,7 +373,7 @@
     'uart_tx_pin': 'math_number',
     /* 天气与输入类：官方用输入框 / 城市下拉，本项目用统一的天气积木，
        城市下拉作为影子丢弃即可 */
-    'hunan_seniverse_weather_custom_init': 'zk_weather',
+    'hunan_seniverse_weather_custom_init': 'zk_weather_init',
     'hunan_mpython_get_seniverse_weather_info2': 'zk_weather',
     'china_city': 'text',
     'hunan_input': 'zk_ask',
@@ -397,6 +397,27 @@
     'hunan_ledon_m1m2_Forward_mPython': 'zk_parrot_speed',
     'hunan_ledon_m1m2_off_mPython': 'zk_parrot_stop',
     'hunan_LeDong_servo': 'zk_servo',
+    /* 第八十六轮：educore 官方舵机 / RFID（D:/Downloads 参考程序） */
+    'educore_servo_init': 'zk_servo_init',
+    'educore_servo_angle': 'zk_servo_set',
+    'educore_servo': 'zk_servo_set',
+    'educore_rfid_init': 'zk_rfid_init',
+    'educore_rfid_scanning': 'zk_rfid_scan',
+    'educore_rfid_scanning_time': 'zk_rfid_scan_wait',
+    'educore_rfid_serial_number': 'zk_rfid_id',
+    /* 官方引脚 shadow 值块 → 本项目数字块 */
+    'ledong_v2_all': 'math_number',
+    'mpython_v3_all': 'math_number',
+    /* 教材「刷卡开锁易实现」里的官方列表/字典块（兼容导入，不进工具箱） */
+    'mpython_return_list': 'zk_list_return',
+    'text_list': 'text', 'text_dict': 'text',
+    /* 教材里的列表/字典判断块，映射到本项目已有的「包含？」积木 */
+    'list_item_exist': 'zk_list_contains', 'dict_key_exist': 'zk_list_contains',
+    'dict_create_with': 'zk_list_return',
+    'dict_create_with_items_insert': 'lists_create_with',
+    'dict_key_value': 'lists_getIndex',
+    /* 教材里的「等待 N 秒」官方块 */
+    'mpython_sleep_ms': 'zk_wait_sec',
     /* 无线 */
     'hunan_mpython_radio_send': 'zk_radio_send',
     /* 第四十五轮：官方「收到的广播内容」是**语句型**（带 next），
@@ -522,7 +543,24 @@
     'mpython_AIcamera_sensor_camera_snapshot': 'zk_camera_result',
     'mpython_AIcamera_kpu_load': 'zk_camera_seen',
     'mpython_AIcamera_kpu_initialize_yolo2': 'zk_camera_seen',
-    'mpython_AIcamera_kpu_run_yolo2': 'zk_vision_obj_start'
+    'mpython_AIcamera_kpu_run_yolo2': 'zk_vision_obj_start',
+    /* 第七十轮：参考资料/参考/ 里三个官方示例程序的积木类型。
+       导入时把引脚 shadow（read_analog_P / set_digital_P）里的值
+       提升为块级 PIN 字段，见 SHADOW_LIFT。 */
+    'mpython_bluebit_read_analog_WATER': 'zk_water_read',
+    'mpython_bluebit_read_analog_RotateDimmer': 'zk_knob_read',
+    'LeDong_Active_buzzer_set_true': 'zk_active_buzzer_on',
+    'LeDong_Active_buzzer_set_false': 'zk_active_buzzer_off',
+    /* 第八十轮：参考资料/siot/掌控IOT积木参考/掌控IOT.mxml 的官方积木 */
+    'mqtt_labplusiot_setup': 'zk_iot_setup',
+    'mqtt_connect': 'zk_iot_connect',
+    'mqtt_connected': 'zk_iot_connected',
+    'mqtt_publish': 'zk_iot_publish',
+    'mqtt_received': 'zk_iot_received',
+    'mqtt_received_from_topic': 'zk_iot_received',
+    'mqtt_message': 'zk_iot_message',
+    'mqtt_disconnect': 'zk_iot_disconnect',
+    'mqtt_last_will': 'zk_iot_last_will'
   });
 
   /* ============================================================
@@ -652,6 +690,27 @@
     hunan_mpython_bluebit_ATGM336H_init: [
       { v: 'tx', map: { uart_tx_pin: 'TX' } },
       { v: 'rx', map: { uart_rx_pin: 'RX' } }
+    ],
+    /* 第七十轮：官方 Bluebit 模拟量 / 乐动蜂鸣器的引脚都在 value 的 shadow 里，
+       本项目用块级 PIN 下拉。导入后若不提升，引脚会被 alignInputNames 删掉。 */
+    'mpython_bluebit_read_analog_WATER': [
+      { v: 'read_analog_P', map: { read_analog_pin: 'PIN' } }
+    ],
+    'mpython_bluebit_read_analog_RotateDimmer': [
+      { v: 'read_analog_P', map: { read_analog_pin: 'PIN' } }
+    ],
+    'LeDong_Active_buzzer_set_true': [
+      { v: 'set_digital_P', map: { set_digital: 'PIN' } }
+    ],
+    'LeDong_Active_buzzer_set_false': [
+      { v: 'set_digital_P', map: { set_digital: 'PIN' } }
+    ],
+    /* 第八十六轮：educore_rfid_init 的 SDA/SCL 官方写在 value 的 shadow 里，
+       本项目是块级下拉字段；必须提升，否则 alignInputNames 会把值口删掉，
+       引脚退回默认的 P1/P1（正确应为 P1/P0）。 */
+    'educore_rfid_init': [
+      { v: 'sda', map: { NUM: 'SDA', mpython_v3_all: 'SDA', ledong_v2_all: 'SDA' } },
+      { v: 'scl', map: { NUM: 'SCL', mpython_v3_all: 'SCL', ledong_v2_all: 'SCL' } }
     ]
   };
 
@@ -770,8 +829,32 @@
       if (split) to = split(el);
       /* 先用「原始官方类型」查逆向表翻输入名，再改类型。
          顺序不能反：改了类型就找不到对应的名字表了。 */
+      /* 教材 mpython_sleep_ms 的秒数口叫 duration，本项目等待块叫 SEC */
+      if (t === 'mpython_sleep_ms') {
+        var dvs = el.childNodes;
+        for (var di = 0; di < dvs.length; di++) {
+          if (dvs[di].nodeType === 1 && dvs[di].nodeName === 'value' &&
+            dvs[di].getAttribute('name') === 'duration') dvs[di].setAttribute('name', 'SEC');
+        }
+      }
       var r = REV[t] || REV[to];
       if (r) renameChildren(el, r);
+      /* 第八十六轮：官方引脚 shadow（ledong_v2_all / mpython_v3_all）改成
+         math_number 后，内部字段名也要从原类型名改成 NUM，否则读数恒为 0。 */
+      if ((t === 'ledong_v2_all' || t === 'mpython_v3_all') && to === 'math_number') {
+        var pf = el.getElementsByTagName('field')[0];
+        if (pf) pf.setAttribute('name', 'NUM');
+      }
+      /* educore_rfid_scanning 的 type 字段 → 本项目 TYPE（阻塞 / 非阻塞） */
+      if (t === 'educore_rfid_scanning' && to === 'zk_rfid_scan') {
+        var tf = el.getElementsByTagName('field')[0];
+        if (tf) tf.setAttribute('name', 'TYPE');
+      }
+      /* 教材列表 / 字典 shadow → 文本块时同步改字段名 */
+      if ((t === 'text_list' || t === 'text_dict') && to === 'text') {
+        var tf2 = el.getElementsByTagName('field')[0];
+        if (tf2) tf2.setAttribute('name', 'TEXT');
+      }
       /* 第六十轮：官方多口积木的口名结构转换（拼接文本） */
       fixTextJoin(el, t);
       if (to) el.setAttribute('type', to);
@@ -1167,6 +1250,16 @@
     'zk_gps_ready': { type: 'zk_gps_ready' },
     'zk_oled_show': { type: 'mpython_display_Show' },
     'zk_servo': { type: 'hunan_LeDong_servo', v: { A: 'servo_angle' } },
+    /* 第八十六轮：官方 educore 积木的导出映射（与 TYPE_ALIAS 互逆） */
+    'zk_servo_init': { type: 'educore_servo_init', v: { NAME: 'name', DIRECT: 'pin' } },
+    'zk_servo_set': { type: 'educore_servo_angle', v: { NAME: 'name', ANGLE: 'angle' } },
+    'zk_rfid_init': { type: 'educore_rfid_init', v: { SDA: 'sda', SCL: 'scl' } },
+    'zk_rfid_scan_wait': { type: 'educore_rfid_scanning_time', v: { SEC: 'time' } },
+    'zk_list_return': { type: 'mpython_return_list',
+      v: { LIST_NAME: 'list_name', LIST_ITEMS: 'list_items' } },
+    'zk_list_contains': { type: 'list_item_exist',
+      v: { LIST: 'list_name', ITEM: 'list_item' } },
+    /* zk_rfid_id 继续导出为教材里的 hunan_mpython_bluebit_newrfid_getserial */
     'zk_music_stop': { type: 'hunan_microbit_music_stop' },
 
     /* ---------- 无线 ---------- */
@@ -1190,11 +1283,18 @@
     'zk_when_mqtt_msg': { type: 'hunan_mpython3_siot_receive_msg', v: { MSG: 'msg' } },
     'zk_mqtt_pub': { type: 'hunan_mpython_siot_publish_to', v: { TOPIC: 'TOPIC', MSG: 'MESSAGE' } },
     'zk_mqtt_msg': { type: 'hunan_mpython_siot_message' },
+    /* 第八十轮：掌控IOT 平台积木（与官方 mxml 双向，口名由 revNames 反推） */
+    'zk_iot_setup': { type: 'mqtt_labplusiot_setup',
+      v: { CLIENT_ID: 'client_id', USER: 'user', PASSWORD: 'password' } },
+    'zk_iot_publish': { type: 'mqtt_publish', v: { MSG: 'msg', TOPIC: 'topic' } },
+    'zk_iot_received': { type: 'mqtt_received_from_topic', f: { TOPIC: 'topic' } },
+    'zk_iot_last_will': { type: 'mqtt_last_will', v: { TOPIC: 'topic', MSG: 'msg' } },
     'zk_radio_on': { type: 'hunan_mpython_radio_on_off', f: { ON: 'on_off' } },
     'zk_ask': { type: 'hunan_input', v: { V: 'text' } },
     'zk_answer': { type: 'hunan_input_res' },
     'zk_music_melody': { type: 'hunan_microbit_music_play_built_in', f: { NAME: 'melody', MODE: 'REPEAT_MODE' } },
     'zk_weather': { type: 'hunan_mpython_get_seniverse_weather_info2', v: { CITY: 'location' }, f: { K: 'type' } },
+    'zk_weather_init': { type: 'hunan_seniverse_weather_custom_init' },
     'zk_pin_ain': { type: 'hunan_python_conn_read_analog', f: { PIN: 'pin' } },
     'zk_ultra_init': { type: 'hunan_mpython_bluebit_ultrasonic_init' },
     'zk_mqtt_msg_do': { type: 'hunan_mpython3_siot_receive_msg', v: { MSG: 'msg' } },
@@ -1220,7 +1320,15 @@
     'zk_speech2_init': { type: 'hunan_mpython_bluebit_ledong_speech_recognition_init', f: { COM: 'COMNUM' }, v: { TX: 'tx', RX: 'rx' } },
     'zk_speech2_result': { type: 'hunan_mpython_bluebit_ledong_speech_recognition_result' },
     'zk_str2num': { type: 'hunan_string_to_number', v: { S: 'TEXT' } },
-    'zk_oled_line5': { type: 'hunan_mpython_display_DispChar_5lines', v: { T: 'message', LINE: 'DispChar_5lines' } }
+    'zk_oled_line5': { type: 'hunan_mpython_display_DispChar_5lines', v: { T: 'message', LINE: 'DispChar_5lines' } },
+    /* 第七十轮：导出的工程用官方 bluebit / LeDong 积木类型，
+       引脚由 EXPORT_HOOKS 还原成官方的 value+shadow 结构。 */
+    'zk_water_read': { type: 'mpython_bluebit_read_analog_WATER' },
+    'zk_water_pct': { type: 'mpython_bluebit_read_analog_WATER' },
+    'zk_knob_read': { type: 'mpython_bluebit_read_analog_RotateDimmer' },
+    'zk_knob_pct': { type: 'mpython_bluebit_read_analog_RotateDimmer' },
+    'zk_active_buzzer_on': { type: 'LeDong_Active_buzzer_set_true' },
+    'zk_active_buzzer_off': { type: 'LeDong_Active_buzzer_set_false' }
   };
 
   /* 反查：官方类型 → 本项目类型（EXPORT_MAP 的逆，用于判断能否双向） */
@@ -1246,6 +1354,32 @@
    *   导出时把 COLOR 拆成 R/G/B 三个 <value> + math_number 影子块，
    *   已经存在的口不动（不覆盖学生自己填的数）。
    * ------------------------------------------------------------ */
+  /* 第七十轮：官方 bluebit / LeDong 的引脚放在 value 的 shadow 里，
+     本项目是块级 PIN 字段。导出时还原成官方结构，官方 mPython 才能读到引脚。 */
+  function bluebitShadowHook(valueName, shadowType, fieldName) {
+    return function (el, doc) {
+      var pin = '', pinNode = null, i, c;
+      for (i = 0; i < el.childNodes.length; i++) {
+        c = el.childNodes[i];
+        if (c.nodeType === 1 && c.nodeName === 'field' && c.getAttribute('name') === 'PIN') {
+          pin = String(c.textContent || '').trim();
+          pinNode = c;
+        }
+        if (c.nodeType === 1 && c.nodeName === 'value' &&
+            c.getAttribute('name') === valueName) return;   /* 已有口就不动 */
+      }
+      if (pinNode) el.removeChild(pinNode);
+      var v = doc.createElement('value');
+      v.setAttribute('name', valueName);
+      var sh = doc.createElement('shadow');
+      sh.setAttribute('type', shadowType);
+      var fd = doc.createElement('field');
+      fd.setAttribute('name', fieldName);
+      fd.textContent = pin || '0';
+      sh.appendChild(fd); v.appendChild(sh); el.appendChild(v);
+    };
+  }
+
   var EXPORT_HOOKS = {
     zk_rgb_one: function (el, doc) {
       var hex = '';
@@ -1278,6 +1412,15 @@
       });
     }
   };
+  ['zk_water_read', 'zk_water_pct'].forEach(function (k) {
+    EXPORT_HOOKS[k] = bluebitShadowHook('read_analog_P', 'read_analog_pin', 'read_analog_pin');
+  });
+  ['zk_knob_read', 'zk_knob_pct'].forEach(function (k) {
+    EXPORT_HOOKS[k] = bluebitShadowHook('read_analog_P', 'read_analog_pin', 'read_analog_pin');
+  });
+  ['zk_active_buzzer_on', 'zk_active_buzzer_off'].forEach(function (k) {
+    EXPORT_HOOKS[k] = bluebitShadowHook('set_digital_P', 'set_digital', 'set_digital');
+  });
 
   /* ------------------------------------------------------------
    * 把 XML 文本按 EXPORT_MAP 改写成官方类型

@@ -345,6 +345,14 @@
       inner + '</div>';
   }
 
+  /* 第七十四轮：纯矢量缩略图（SVG 内联，缩放不失真）。
+     雨滴 / 水位 / 水质 / 溶解氧 / 有源蜂鸣器 / ML5 六款硬件用它，
+     在「硬件连接」面板与拓展库里都是同一张矢量图。 */
+  function vec(inner, vb) {
+    return '<div class="m3d m3d-vec"><svg viewBox="' + (vb || '0 0 64 58') +
+      '" preserveAspectRatio="xMidYMid meet">' + inner + '</svg></div>';
+  }
+
   MODELS.traceCar = {
     label: '巡线小车', kind: 'pwm', size: 116,
     thumb: function () {
@@ -486,6 +494,152 @@
         '<div class="m3d-chip" style="left:34px;top:12px"></div>' +
         '<div class="m3d-led on" style="left:52px;top:14px"></div>' +
         '<div class="m3d-hdr m3d-4pin"></div>');
+    }
+  };
+
+  /* ---- 第七十五轮：旋钮电位器矢量图 ----
+     Bluebit 旋钮模块：红色底板 + 灰色面板 + 带指针的旋钮 + 刻度 + G/V/S 引脚 */
+  MODELS.knob = {
+    label: '旋钮电位器', kind: 'analog', size: 92,
+    thumb: function () {
+      var ticks = '';
+      for (var i = 0; i < 9; i++) {
+        var a = (-140 + i * 35) * Math.PI / 180;
+        var x1 = 32 + Math.cos(a) * 12.6, y1 = 33 + Math.sin(a) * 12.6;
+        var x2 = 32 + Math.cos(a) * 15.2, y2 = 33 + Math.sin(a) * 15.2;
+        ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) +
+          '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) +
+          '" stroke="#c9d2dc" stroke-width="1.3" stroke-linecap="round"/>';
+      }
+      return vec(
+        '<rect x="6" y="10" width="52" height="36" rx="5" fill="#b52f2a" ' +
+        'stroke="#7d1f1b" stroke-width="1.2"/>' +
+        '<rect x="6" y="6" width="52" height="36" rx="5" fill="#7e858e" ' +
+        'stroke="#4d535a" stroke-width="1.2"/>' +
+        '<rect x="9" y="9" width="46" height="30" rx="3" fill="#a9b0b8" opacity=".55"/>' +
+        ticks +
+        '<circle cx="32" cy="33" r="10.6" fill="#262b31" stroke="#111418" stroke-width="1.3"/>' +
+        '<circle cx="32" cy="33" r="8.1" fill="#343b43"/>' +
+        '<line x1="32" y1="33" x2="26.4" y2="26.4" stroke="#f2f5f8" ' +
+        'stroke-width="2.4" stroke-linecap="round"/>' +
+        '<circle cx="32" cy="33" r="2.6" fill="#8d97a2"/>' +
+        '<g font-family="Arial,sans-serif" font-size="4.6" fill="#eaf0f6" ' +
+        'text-anchor="middle"><text x="15" y="38">G</text>' +
+        '<text x="49" y="38">V</text></g>' +
+        '<text x="32" y="47" font-family="Arial,sans-serif" font-size="4.6" ' +
+        'fill="#eaf0f6" text-anchor="middle">S / AO</text>' +
+        '<g fill="#d9a441"><rect x="13" y="44" width="4" height="9" rx="1"/>' +
+        '<rect x="30" y="44" width="4" height="9" rx="1"/>' +
+        '<rect x="47" y="44" width="4" height="9" rx="1"/></g>' +
+        '<circle cx="13" cy="52" r="1.4" fill="#f0d489"/>' +
+        '<circle cx="47" cy="52" r="1.4" fill="#f0d489"/>');
+    }
+  };
+
+  /* ---- 第七十四轮：六款新硬件的矢量模型 ---- */
+
+  /* 雨滴传感器：深蓝感应板 + 梳状电极 + 雨滴 */
+  MODELS.rain = {
+    label: '雨滴传感器', kind: 'analog', size: 84,
+    thumb: function () {
+      return vec(
+        '<rect x="5" y="7" width="54" height="42" rx="6" fill="#123a5f" stroke="#2f6ea8" stroke-width="1.2"/>' +
+        '<g stroke="#79b8ea" stroke-width="2" stroke-linecap="round">' +
+        '<path d="M12 14h14M12 20h14M12 26h14M12 32h14"/></g>' +
+        '<path d="M45 12c-3.4 5.2-5 7.9-5 10.2a5 5 0 0 0 10 0c0-2.3-1.6-5-5-10.2z" fill="#4aa3e8"/>' +
+        '<circle cx="45" cy="22" r="1.4" fill="#cdeaff" opacity=".9"/>' +
+        '<rect x="12" y="38" width="40" height="1.6" rx=".8" fill="#2f6ea8" opacity=".7"/>' +
+        '<g fill="#c9a23c"><rect x="12" y="49" width="4" height="7" rx="1"/>' +
+        '<rect x="24" y="49" width="4" height="7" rx="1"/>' +
+        '<rect x="36" y="49" width="4" height="7" rx="1"/></g>' +
+        '<circle cx="14" cy="12" r="1.6" fill="#4aa3e8" opacity=".8"/>');
+    }
+  };
+
+  /* 水位传感器：白色长条板 + 水位面 + 梳齿电极 */
+  MODELS.water = {
+    label: '水位传感器', kind: 'analog', size: 88,
+    thumb: function () {
+      return vec(
+        '<rect x="8" y="5" width="48" height="38" rx="4" fill="#f4f8f2" stroke="#b6cfae" stroke-width="1.2"/>' +
+        '<path d="M8 24h48v15a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#5cc6d8" opacity=".9"/>' +
+        '<path d="M8 24c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0" fill="none" ' +
+        'stroke="#2f9fbc" stroke-width="1.6"/>' +
+        '<g stroke="#8fb98a" stroke-width="1"><path d="M15 9v11M23 9v11M31 9v11M39 9v11M47 9v11"/></g>' +
+        '<g stroke="#7fbf8a" stroke-width="1.4"><path d="M15 31v8M23 31v8M31 31v8M39 31v8M47 31v8"/></g>' +
+        '<g fill="#c9a23c"><rect x="20" y="44" width="4" height="9" rx="1"/>' +
+        '<rect x="30" y="44" width="4" height="9" rx="1"/>' +
+        '<rect x="40" y="44" width="4" height="9" rx="1"/></g>');
+    }
+  };
+
+  /* TDS 水质传感器：蓝色主板 + 两根金属探针 */
+  MODELS.tds = {
+    label: 'TDS 水质', kind: 'analog', size: 92,
+    thumb: function () {
+      return vec(
+        '<rect x="5" y="8" width="30" height="40" rx="4" fill="#0e3a5e" stroke="#2a6f9e" stroke-width="1.2"/>' +
+        '<circle cx="15" cy="17" r="3" fill="#4aa3e8"/>' +
+        '<circle cx="25" cy="17" r="3" fill="#4aa3e8"/>' +
+        '<rect x="10" y="26" width="20" height="7" rx="2" fill="#1b5a86"/>' +
+        '<path d="M12 38h16M12 42h10" stroke="#3f86b5" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<rect x="40" y="9" width="5" height="38" rx="2.4" fill="#d3dbe4" stroke="#9aa8b8"/>' +
+        '<rect x="50" y="9" width="5" height="38" rx="2.4" fill="#d3dbe4" stroke="#9aa8b8"/>' +
+        '<path d="M42.5 47v5M52.5 47v5" stroke="#8fa3b8" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="53" cy="31" r="1.6" fill="#eaf6ff" opacity=".9"/>');
+    }
+  };
+
+  /* 溶解氧传感器：圆形探头 + 线缆 */
+  MODELS.oxygen = {
+    label: '溶解氧', kind: 'analog', size: 88,
+    thumb: function () {
+      return vec(
+        '<path d="M18 27H9a5 5 0 0 0-5 5v14" fill="none" stroke="#39485a" ' +
+        'stroke-width="3.4" stroke-linecap="round"/>' +
+        '<circle cx="36" cy="26" r="16" fill="#e9f0f7" stroke="#9fb4c8" stroke-width="2"/>' +
+        '<circle cx="36" cy="26" r="10" fill="#2f80c9"/>' +
+        '<circle cx="36" cy="26" r="4.6" fill="#eaf6ff" opacity=".9"/>' +
+        '<path d="M26 15a14 14 0 0 1 8-3" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>' +
+        '<g fill="#c9a23c"><rect x="30" y="42" width="4" height="9" rx="1"/>' +
+        '<rect x="38" y="42" width="4" height="9" rx="1"/></g>');
+    }
+  };
+
+  /* 有源蜂鸣器：圆柱外壳 + 顶部出音孔 + 声波 */
+  MODELS.activeBuzzer = {
+    label: '有源蜂鸣器', kind: 'digital', size: 78,
+    thumb: function () {
+      return vec(
+        '<path d="M14 12q-5 7 0 14M50 12q5 7 0 14" stroke="#e8c24a" stroke-width="1.8" ' +
+        'fill="none" stroke-linecap="round" opacity=".9"/>' +
+        '<rect x="18" y="16" width="28" height="28" rx="4" fill="#1b1f24"/>' +
+        '<ellipse cx="32" cy="17" rx="14" ry="6" fill="#2b3138"/>' +
+        '<ellipse cx="32" cy="17" rx="14" ry="6" fill="none" stroke="#111418" stroke-width="1"/>' +
+        '<circle cx="32" cy="17" r="2.4" fill="#0a0c0e"/>' +
+        '<g fill="#454c54"><circle cx="27" cy="15" r="1"/><circle cx="37" cy="15" r="1"/>' +
+        '<circle cx="32" cy="21" r="1"/></g>' +
+        '<rect x="22" y="43" width="4" height="10" rx="1" fill="#c9a23c"/>' +
+        '<rect x="30" y="43" width="4" height="10" rx="1" fill="#c9a23c"/>' +
+        '<rect x="38" y="43" width="4" height="10" rx="1" fill="#c9a23c"/>');
+    }
+  };
+
+  /* 机器学习(ML5)：玫红卡片 + 摄像头镜头 + AI */
+  MODELS.ml5 = {
+    label: '机器学习(ML5)', kind: 'none', size: 96,
+    thumb: function () {
+      return vec(
+        '<rect x="4" y="6" width="56" height="44" rx="9" fill="#fff2f7" ' +
+        'stroke="#e6357a" stroke-width="1.8"/>' +
+        '<circle cx="23" cy="27" r="11" fill="#2b2f36"/>' +
+        '<circle cx="23" cy="27" r="6.4" fill="#0e2a33"/>' +
+        '<circle cx="23" cy="27" r="3" fill="#63f5ff"/>' +
+        '<circle cx="20.6" cy="24.6" r="1.3" fill="#eafcff" opacity=".9"/>' +
+        '<text x="45" y="32" font-size="12" font-weight="bold" fill="#d81b60" ' +
+        'text-anchor="middle" font-family="Arial, sans-serif">AI</text>' +
+        '<rect x="9" y="40" width="10" height="3" rx="1.5" fill="#f8bbd0"/>' +
+        '<circle cx="54" cy="13" r="2" fill="#63f5ff"/>');
     }
   };
 

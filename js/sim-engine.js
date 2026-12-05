@@ -12,6 +12,30 @@
   /* 日志（app.js 提供 ZKB.log） */
   function log(v, cls, group) { (ZKB.log || console.log)(v, cls || 'log-sim', group); }
 
+  /* 第七十六轮：MQTT 仿真记录（订阅清单 + 最近 50 条收发），卡片直接读它 */
+  function rememberMqttSub(topic) {
+    if (!st || !st.net || !st.net.mqtt) return;
+    var m = st.net.mqtt;
+    if (!Array.isArray(m.subs)) m.subs = [];
+    if (m.subs.indexOf(String(topic)) < 0) m.subs.push(String(topic));
+    /* 第八十一轮：积木订阅了哪个主题，仿真卡片下拉就自动同步到它 */
+    m.topic = String(topic);
+    /* 第八十二轮：订阅过的主题自动加入卡片下拉，用户可在卡片上手动删除 */
+    if (!Array.isArray(m.topicOptions)) m.topicOptions = ['DFRobot/Seifer', 'classroom/light'];
+    if (m.topicOptions.indexOf(String(topic)) < 0) m.topicOptions.push(String(topic));
+    setTimeout(function () {
+      if (ZKB.SimBoard && ZKB.SimBoard.rerenderCards) ZKB.SimBoard.rerenderCards();
+    }, 0);
+  }
+  function recordMqtt(dir, topic, msg) {
+    if (!st || !st.net || !st.net.mqtt) return;
+    var m = st.net.mqtt;
+    if (!Array.isArray(m.history)) m.history = [];
+    m.history.push({ dir: dir, topic: String(topic), msg: String(msg), at: Date.now() });
+    if (m.history.length > 50) m.history = m.history.slice(-50);
+    if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
+  }
+
   /* 音符频率 */
   var NOTE_FREQ = {
     C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494,
@@ -589,7 +613,12 @@
     var c = known || { name: String(city || '北京') };
     var m = Math.max(1, Math.min(12, month || new Date().getMonth() + 1));
     var row = (WEATHER_MONTHS[c.name] || WEATHER_MONTHS['北京'])[m - 1];
-    var jitter = function (v) { return Math.round(v + (Math.random() - 0.5) * 6); };
+    /* 第九十轮：高低温用同一个随机偏移，避免出现「高温 9℃ / 低温 9℃」
+       甚至低温反超高温（独立抖动 ±3℃ 时相邻月份小温差会翻转）。 */
+    var shift = Math.round((Math.random() - 0.5) * 6);
+    var hi = Math.max(-19, Math.min(50, Math.round(row[0] + shift)));
+    var lo = Math.max(-20, Math.min(hi - 1, Math.round(row[1] + shift)));
+    if (hi - lo < 1) hi = lo + 1;
     var kinds = ['晴', '多云', '阴', '阵雨', '雷阵雨'];
     /* 月份越冷，风通常越大；给出稳定的风向与风力（离线也要能查得到） */
     var windDirDeg = [0, 45, 90, 135, 180, 225, 270, 315][
@@ -597,7 +626,7 @@
     var windKmh = Math.round((c.lat || 30) > 35 ? 12 + Math.random() * 14 : 6 + Math.random() * 12);
     return {
       city: c.name, text: row[2],
-      high: jitter(row[0]), low: jitter(row[1]),
+      high: hi, low: lo,
       humidity: Math.max(25, Math.min(95, Math.round(55 + (row[0] - 18) * 1.6 + (Math.random() - 0.5) * 20))),
       wind: windDirText(windDirDeg),
       windDirDeg: windDirDeg,
@@ -783,7 +812,12 @@
         st.net.ntp.synced = false;
         st.net.mqtt = {
           connected: false, host: '', lastTopic: '', lastMsg: '',
-          clientId: '', user: '', pwd: '', wsUrl: st.net.mqtt && st.net.mqtt.wsUrl || ''
+          clientId: '', user: '', pwd: '', wsUrl: st.net.mqtt && st.net.mqtt.wsUrl || '',
+          topic: (st.net.mqtt && st.net.mqtt.topic) || 'classroom/light',
+          topicOptions: (st.net.mqtt && st.net.mqtt.topicOptions) ||
+            ['DFRobot/Seifer', 'classroom/light'],
+          /* 第七十六轮：订阅主题与收发记录，供 MQTT 仿真卡片显示 */
+          subs: [], history: []
         };
         /* 第六十轮：蓝牙复位（连接状态保留用户手动设置，键盘名与按键记录清空） */
         st.net.ble = {
@@ -1298,10 +1332,23 @@
         }
       },
       /* RFID 刷卡：仿真里由虚拟面板上的「刷卡」按钮触发 */
+      /* 第八十六轮：educore.rfid 官方积木的仿真实现
+         SDA/SCL 只记入卡片显示；刷卡按钮通过 bus 写入 last。
+         阻塞/非阻塞在仿真里都不真的等待，非阻塞没卡时返回空串。 */
       rfid: {
-        last: '',
-        scan: function () {
-          /* 没刷卡时返回空串，刷卡后返回卡号并保持 */
+        last: '', sda: '1', scl: '0',
+        setup: function (sda, scl) {
+          this.sda = String(sda == null ? this.sda : sda);
+          this.scl = String(scl == null ? this.scl : scl);
+          log('RFID 已初始化：SDA=P' + this.sda + ' SCL=P' + this.scl, 'log-sim');
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('rfid');
+        },
+        scan: function (type) {
+          if (type === 'noblock' && !this.last) return '';
+          return this.last;
+        },
+        scanWait: function (sec) {
+          log('RFID 读卡：最多等待 ' + (sec || 1) + ' 秒', 'log-sim');
           return this.last;
         }
       },
@@ -1386,7 +1433,27 @@
       },
       stopMusic: function () { audio.stop(); },
 
-      pinOut: function (p, v) { st.pins['pin_' + p] = v; },
+      pinOut: function (p, v) {
+        st.pins['pin_' + p] = v;
+        /* 第七十轮：接了有源蜂鸣器的口，用通用「设置数字引脚」积木也能响 / 停。
+           学生按参考程序写 write_digital(1) 时，卡片和声音要同步变化。 */
+        try {
+          var pin = 'P' + String(p), conn = (st && st.connected) || {}, hit = false;
+          Object.keys(conn).forEach(function (id) {
+            var base = ZKB.baseOf ? ZKB.baseOf(id) : id;
+            var port = String(conn[id] || '');
+            if (base === 'activeBuzzer' && (port === pin || port === String(p) ||
+                port.indexOf(pin + '/') === 0)) hit = true;
+          });
+          /* 没接线但已添加设备时，按默认引脚 P0 兜底 */
+          if (!hit && st && st.added && st.added.length && String(p) === '0') {
+            hit = st.added.some(function (id) {
+              return (ZKB.baseOf ? ZKB.baseOf(id) : id) === 'activeBuzzer';
+            });
+          }
+          if (hit) S.activeBuzzer(p, v);
+        } catch (e) { }
+      },
       pwm: function (p, v) { st.pins['pin_' + p] = v; },
       pinDin: function () { return 1; },
       /* ============================================================
@@ -1402,15 +1469,29 @@
         var pin = 'P' + String(p == null ? '' : p);
         var conn = (st && st.connected) || {};
         var devId = null;
+        /* 第七十轮：同一个口上可能还接着执行器（如 P0 同时接水位传感器和
+           有源蜂鸣器）。反查时必须只认「能输出模拟量」的设备，
+           否则最后一个设备会把传感器覆盖掉，读数退回随机数。 */
+        var ANALOG_DEVS = {
+          rain: 1, tds: 1, oxygen: 1, soil: 1, lightExt: 1,
+          angle: 1, mic: 1, water: 1, knob: 1
+        };
         Object.keys(conn).forEach(function (id) {
+          var base = ZKB.baseOf ? ZKB.baseOf(id) : id;
+          if (!ANALOG_DEVS[base]) return;
           var port = String(conn[id] || '');
           if (port === pin || port === String(p) || port.indexOf(pin + '/') === 0) devId = id;
         });
-        /* 没接线时退一步：只在 P0（雨滴传感器教材默认口）上兜底，
-           不能让 P1/P2… 也返回雨量，否则学生换引脚接线会读到假数据。 */
-        if (!devId && pin === 'P0' && st && st.added && st.added.length) {
+        /* 没接线时退一步：按各传感器的**默认引脚**兜底
+           （rain/tds → P0，oxygen → P1），不能让别的引脚也返回同一设备的值。
+           第六十八轮：水质 / 溶解氧也是模拟传感器，一并登记。 */
+        if (!devId && st && st.added && st.added.length) {
+          /* 第七十轮：水位 / 旋钮默认也接 P0（官方参考积木默认引脚） */
+          var defPin = { rain: 'P0', tds: 'P0', oxygen: 'P1',
+            water: 'P0', knob: 'P0' };
           var cand = st.added.filter(function (id) {
-            return ZKB.baseOf && ZKB.baseOf(id) === 'rain';
+            var base = ZKB.baseOf ? ZKB.baseOf(id) : id;
+            return defPin[base] === pin;
           });
           if (cand.length) devId = cand[0];
         }
@@ -1419,6 +1500,15 @@
         switch (base) {
           case 'rain':
             return S.rainValue();
+          case 'tds':
+            return S.tdsAdc();
+          case 'oxygen':
+            return S.oxygenAdc();
+          /* 第七十轮：水位 / 旋钮接到模拟口时，引脚积木直接读到换算后的 ADC */
+          case 'water':
+            return S.waterAdc();
+          case 'knob':
+            return S.knobAdc();
           case 'soil':
             return Math.max(0, Math.min(4095, Math.round(d.v != null ? d.v : 2000)));
           case 'lightExt':
@@ -1440,6 +1530,104 @@
         return Math.round(wet / 100 * 4095);
       },
       rainWet: function () { return S.rainValue() >= 200; },
+
+      /* ============================================================
+       * 第六十八轮：水质 TDS / 溶解氧
+       *   掌控板 ADC：0~4095 对应 0~3.3V
+       *   TDS 信号板 0~2.3V ↔ 0~1000ppm
+       *   DO  信号板 0~3.0V，25℃ 单点校准 1600mV ↔ 8.25mg/L
+       *   卡片 / 舞台元素上调的是物理量，pinAin 返回反算的 ADC，
+       *   这样「读取模拟引脚 P0 / P1 ≥ 阈值」在仿真里也会跟着变。
+       * ============================================================ */
+      tdsPpm: function () {
+        var d = (st.devices && st.devices.tds) || { ppm: 120 };
+        return Math.round((Number(d.ppm) || 0) * 10) / 10;
+      },
+      tdsAdc: function () {
+        return Math.max(0, Math.min(4095,
+          Math.round(S.tdsPpm() * 2.3 / 3.3 * 4095 / 1000)));
+      },
+      oxygenMg: function () {
+        var d = (st.devices && st.devices.oxygen) || { mg: 8.2 };
+        return Math.round((Number(d.mg) || 0) * 100) / 100;
+      },
+      oxygenAdc: function () {
+        return Math.max(0, Math.min(4095,
+          Math.round(S.oxygenMg() * 1600 / 8.25 * 4095 / 3300)));
+      },
+
+      /* ============================================================
+       * 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器
+       *   · 卡片与舞台元素上调的是 0~100% 物理量，
+       *     pinAin 返回反算的 ADC（0~4095），两者始终一致；
+       *   · 有源蜂鸣器是高/低电平开关，仿真里真的发出提示音，
+       *     点「停止」时 stop() 会 audio.stop() 静音。
+       * ============================================================ */
+      waterPct: function () {
+        var d = (st.devices && st.devices.water) || { pct: 35 };
+        return Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
+      },
+      waterAdc: function () { return Math.round(S.waterPct() / 100 * 4095); },
+      knobPct: function () {
+        var d = (st.devices && st.devices.knob) || { pct: 50 };
+        return Math.max(0, Math.min(100, Math.round(Number(d.pct) || 0)));
+      },
+      knobAdc: function () { return Math.round(S.knobPct() / 100 * 4095); },
+      activeBuzzer: function (p, on) {
+        var d = (st.devices && st.devices.activeBuzzer) || null;
+        var isOn = !!Number(on);
+        if (d) d.on = isOn;
+        st.pins['pin_' + p] = isOn ? 1 : 0;
+        if (isOn) audio.tone(2093); else audio.stop();
+        log('有源蜂鸣器（P' + p + '）' + (isOn ? '响' : '停'), 'log-sim');
+        try {
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) {
+            ZKB.SimBoard.refreshCards('activeBuzzer');
+          }
+        } catch (e) { }
+      },
+      activeBuzzerOn: function (p) {
+        if (p != null && st.pins['pin_' + p] != null) return !!st.pins['pin_' + p];
+        var d = (st.devices && st.devices.activeBuzzer) || {};
+        return !!d.on;
+      },
+
+      /* 第七十三轮：机器学习(ML5)，全部转给 ZKB.Ml5（js/ml5.js）。
+         开摄像头 / 选文件这类动作返回 Promise，gen-sim.js 已统一 await。 */
+      ml5CamShow: function (i, mode) { return ZKB.Ml5.camShow(i, mode); },
+      ml5CamOn: function (i, onoff) { return ZKB.Ml5.camOn(i, onoff); },
+      ml5CamSelect: function (i, cam) { return ZKB.Ml5.camSelect(i, cam); },
+      ml5CamAlpha: function (i, a) { return ZKB.Ml5.camAlpha(i, a); },
+      ml5CamSnap: function (i, folder) { return ZKB.Ml5.camSnap(i, folder); },
+      ml5Draw: function (i, onoff) { return ZKB.Ml5.drawResult(i, onoff); },
+      ml5KnnInit: function (i) { return ZKB.Ml5.knnInit(i); },
+      ml5KnnTagCam: function (i, label) { return ZKB.Ml5.knnTagCam(i, label); },
+      ml5KnnTagFiles: function (i, folder, label) { return ZKB.Ml5.knnTagFiles(i, folder, label); },
+      ml5KnnTrain: function (i) { return ZKB.Ml5.knnTrain(i); },
+      ml5KnnDetect: function (i, onoff) { return ZKB.Ml5.knnDetect(i, onoff); },
+      ml5KnnResult: function (i) { return ZKB.Ml5.knnResult(i); },
+      ml5KnnConf: function (i) { return ZKB.Ml5.knnConf(i); },
+      ml5KnnClearTag: function (i, label) { return ZKB.Ml5.knnClearTag(i, label); },
+      ml5KnnClear: function (i) { return ZKB.Ml5.knnClear(i); },
+      ml5KnnLoad: function (i, folder) { return ZKB.Ml5.knnLoad(i, folder); },
+      ml5KnnSave: function (i) { return ZKB.Ml5.knnSave(i); },
+      ml5FaceInit: function (i) { return ZKB.Ml5.faceInit(i); },
+      ml5FaceMark: function (i, onoff) { return ZKB.Ml5.faceMark(i, onoff); },
+      ml5FaceCount: function (i) { return ZKB.Ml5.faceCount(i); },
+      ml5FacePoint: function (i, idx, part, axis) { return ZKB.Ml5.facePoint(i, idx, part, axis); },
+      ml5RecInit: function (i) { return ZKB.Ml5.recInit(i); },
+      ml5RecTagCam: function (i, label) { return ZKB.Ml5.recTagCam(i, label); },
+      ml5RecTagFiles: function (i, folder) { return ZKB.Ml5.recTagFiles(i, folder); },
+      ml5RecOnce: function (i) { return ZKB.Ml5.recOnce(i); },
+      ml5RecResult: function (i) { return ZKB.Ml5.recResult(i); },
+      ml5RecConf: function (i) { return ZKB.Ml5.recConf(i); },
+      ml5PoseInit: function (i) { return ZKB.Ml5.poseInit(i); },
+      ml5PoseMark: function (i, onoff) { return ZKB.Ml5.poseMark(i, onoff); },
+      ml5PosePoint: function (i, idx, part, axis) { return ZKB.Ml5.posePoint(i, idx, part, axis); },
+      ml5ObjInit: function (i) { return ZKB.Ml5.objInit(i); },
+      ml5ObjRun: function (i, onoff) { return ZKB.Ml5.objRun(i, onoff); },
+      ml5ObjResult: function (i) { return ZKB.Ml5.objResult(i); },
+      ml5ObjConf: function (i) { return ZKB.Ml5.objConf(i); },
 
       dhtMeasure: function (inst) { devOf('dht', inst); },
       dht: function (inst, k) { var dd = devOf('dht', inst); return k === 't' ? dd.t : dd.h; },
@@ -1513,6 +1701,14 @@
       },
 
       /* ---- 舵机 ---- */
+      /* 第八十六轮：官方 servo(pin) 初始化，引脚记入仿真卡片 */
+      servoInit: function (pin, pinLabel) {
+        var d = devOf('servo', 1);
+        d.pin = String(pin == null ? '1' : pin);
+        d.pinLabel = String(pinLabel == null ? d.pin : pinLabel);
+        log('舵机已初始化：P' + d.pinLabel + '（servo(' + d.pin + ')）', 'log-sim');
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('servo');
+      },
       servoGet: function (inst) { return devOf('servo', inst).angle || 90; },
       servoOff: function (inst) { devOf('servo', inst).angle = devOf('servo', inst).angle || 90; },
 
@@ -2223,6 +2419,7 @@
       mqttPub: function (topic, msg) {
         log('MQTT 发布 [' + topic + '] ' + msg, 'log-sim');
         var self = this;
+        recordMqtt('out', topic, msg);
         if (ZKB.MqttBus) {
           /* 第六十轮：走双通道总线（页内回环 + 跨标签页 + 可选真实服务器） */
           ZKB.MqttBus.publish(String(topic), String(msg));
@@ -2237,13 +2434,30 @@
       _deliverMqtt: function (topic, msg) {
         st.net.mqtt.lastTopic = topic;
         st.net.mqtt.lastMsg = msg;
+        recordMqtt('in', topic, msg);
+        /* 第六十八轮：模拟服务器下发消息时也弹一次窗，课堂演示不用盯日志 */
+        if (ZKB.showMqttMessage) ZKB.showMqttMessage(topic, msg, '收到');
         if (ZKB.Stage) ZKB.Stage.netEvent('mqtt');
+        /* 第七十四轮：把收到的消息记进 SIoT 设备消息列表（消息监控可查） */
+        try {
+          if (ZKB.SIoTConfig && ZKB.SIoTConfig.recordIncoming) {
+            ZKB.SIoTConfig.recordIncoming(String(topic), String(msg));
+          }
+        } catch (e) { }
         var fns = this.mqttSubs[topic] || [];
         fns.forEach(function (fn) {
           Promise.resolve().then(fn).catch(function (e) { log('MQTT 事件错误：' + e.message, 'log-err'); });
         });
       },
       mqttMsg: function () { return st.net.mqtt.lastMsg || ''; },
+      mqttTopic: function () { return st.net.mqtt.lastTopic || ''; },
+      /* 第六十八轮：「弹窗输出 MQTT 消息」积木 —— 控制台 + 右下角消息卡片 */
+      mqttOutput: function (msg) {
+        var topic = st.net.mqtt.lastTopic || '';
+        var text = String(msg == null ? '' : msg);
+        log('MQTT 输出 [' + (topic || '未指定主题') + '] ' + text, 'log-sim');
+        if (ZKB.showMqttMessage) ZKB.showMqttMessage(topic, text, '输出');
+      },
 
       /* ============================================================
        * 第六十轮：SIoT（掌控板 3.0 官方 iot 接口）
@@ -2253,45 +2467,86 @@
        * 学生开两个标签页就能演「主控板 A / 主控板 B」。
        * ============================================================ */
       mqttSetup: function (cid, server, user, pwd) {
-        st.net.mqtt.clientId = String(cid == null ? '' : cid);
-        st.net.mqtt.host = String(server == null ? '' : server);
-        st.net.mqtt.user = String(user == null ? '' : user);
-        st.net.mqtt.pwd = String(pwd == null ? '' : pwd);
+        /* 第七十二轮：积木里留空的参数自动取顶栏「☁ SIoT」设置，
+           这样学生只在弹窗里填一次，所有 MQTT 积木都跟着用。 */
+        var cfg = (ZKB.SIoTConfig && ZKB.SIoTConfig.get) ? ZKB.SIoTConfig.get() : null;
+        var pick = function (v, d) {
+          return (v == null || String(v).trim() === '') ? (d || '') : String(v);
+        };
+        st.net.mqtt.clientId = pick(cid, cfg && cfg.clientId);
+        st.net.mqtt.host = pick(server, cfg && cfg.server);
+        st.net.mqtt.user = pick(user, cfg && cfg.user);
+        st.net.mqtt.pwd = pick(pwd, cfg && cfg.pwd);
+        /* 第八十五轮：服务器填 ws:// / wss:// 时直接作为在线通道地址 */
+        if (/^wss?:\/\//i.test(st.net.mqtt.host)) st.net.mqtt.wsUrl = st.net.mqtt.host;
         log('SIoT 客户端已创建：' + (st.net.mqtt.clientId || '(无ID)') +
           ' @ ' + (st.net.mqtt.host || '(未填服务器)'), 'log-sim');
+        /* 第八十二轮：积木「MQTT 初始化参数」一运行，仿真卡片立即显示新参数 */
+        setTimeout(function () {
+          if (ZKB.SimBoard && ZKB.SimBoard.rerenderCards) ZKB.SimBoard.rerenderCards();
+        }, 0);
         return '';
       },
       mqttDoConnect: function () {
         var self = this;
+        /* 没放「初始化」积木时，也用 SIoT 设置里的服务器 / 账号连接 */
+        if (!st.net.mqtt.host && ZKB.SIoTConfig && ZKB.SIoTConfig.get) {
+          var cfg0 = ZKB.SIoTConfig.get();
+          st.net.mqtt.host = cfg0.server || '';
+          st.net.mqtt.clientId = st.net.mqtt.clientId || cfg0.clientId || '';
+          st.net.mqtt.user = st.net.mqtt.user || cfg0.user || '';
+          st.net.mqtt.pwd = st.net.mqtt.pwd || cfg0.pwd || '';
+        }
         log('正在连接 MQTT 服务器 ' + (st.net.mqtt.host || '') + ' …', 'log-sim');
         if (ZKB.MqttBus) {
+          /* 第八十五轮：open 会同时打开本地虚拟通道与在线 MQTT 通道。
+             同一 client_id / user / password + 同一主题的多台设备（同一 WiFi）
+             由此可以互发互收；本地多标签页 / 断网时仍走 BroadcastChannel。 */
           ZKB.MqttBus.open({
             clientId: st.net.mqtt.clientId || ('zkb_' + Math.random().toString(36).slice(2, 8)),
             user: st.net.mqtt.user, pwd: st.net.mqtt.pwd,
-            wsUrl: st.net.mqtt.wsUrl || ''
+            wsUrl: st.net.mqtt.wsUrl || '',
+            host: st.net.mqtt.host || ''
           });
-          if (!ZKB.MqttBus._zkbBound) {
-            ZKB.MqttBus._zkbBound = true;
-            ZKB.MqttBus.onMessage(function (topic, msg) {
-              if (!running) return;
-              S._deliverMqtt(topic, msg);
-            });
-          }
         }
         return this.sleep(500).then(function () {
           st.net.mqtt.connected = true;
           log('MQTT 已连接 ✓' + (ZKB.MqttBus && ZKB.MqttBus.isReal()
-            ? '（真实服务器）' : '（虚拟仿真通道）'), 'log-sim');
+            ? '（在线通道 / 真实服务器）' : '（虚拟仿真通道，可跨标签页）'), 'log-sim');
           if (ZKB.Stage) ZKB.Stage.netEvent('mqtt', true);
+          if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
         });
       },
       mqttOk: function () { return !!st.net.mqtt.connected; },
+      /* 第七十六轮：仿真里可主动断开 / 清空记录 / 读快照 */
+      mqttDisconnect: function () {
+        st.net.mqtt.connected = false;
+        if (ZKB.MqttBus && ZKB.MqttBus.close) ZKB.MqttBus.close();
+        log('MQTT 已断开', 'log-sim');
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
+      },
+      mqttClearHistory: function () {
+        st.net.mqtt.history = [];
+        log('MQTT 收发记录已清空', 'log-sim');
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
+      },
+      mqttInfo: function () {
+        var m = st.net.mqtt;
+        return {
+          connected: !!m.connected, host: m.host || '', clientId: m.clientId || '',
+          mode: (ZKB.MqttBus && ZKB.MqttBus.isReal && ZKB.MqttBus.isReal()) ? 'real' : 'virtual',
+          subs: (m.subs || []).slice(), history: (m.history || []).slice(-50),
+          lastTopic: m.lastTopic || '', lastMsg: m.lastMsg || ''
+        };
+      },
       mqttSub: function (topic) {
         var key = String(topic == null ? '' : topic);
         if (!key) return '';
         (this.mqttSubs[key] || (this.mqttSubs[key] = [])).push(function () { });
+        rememberMqttSub(key);
         log('已订阅主题：' + key, 'log-sim');
         if (ZKB.MqttBus) ZKB.MqttBus.subscribe(key);
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
         return '';
       },
       onMqttMsg: function (topic, want, fn) {
@@ -2300,8 +2555,10 @@
         (this.mqttSubs[key] || (this.mqttSubs[key] = [])).push(function () {
           if (String(st.net.mqtt.lastMsg) === String(want)) return fn();
         });
+        rememberMqttSub(key);
         log('已订阅主题：' + key + '（仅当内容为「' + want + '」时执行）', 'log-sim');
         if (ZKB.MqttBus) ZKB.MqttBus.subscribe(key);
+        if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('mqtt');
       },
       radioOn: function (v) {
         st.net.radio.on = (String(v) !== 'off');
@@ -2400,6 +2657,10 @@
         });
       },
 
+      weatherInit: function () {
+        log('天气服务已初始化（网页仿真使用内置 / 联网天气数据）', 'log-sim');
+        return this.tick();
+      },
       weather: function (city, k) {
         /* 未收录城市也能查询：weatherNow 内部会先地理编码、必要时模拟 */
         var known = weatherCity(city);
@@ -2485,6 +2746,8 @@
     zk_wifi_connect: 'wifi', zk_wifi_ok: 'wifi',
     zk_radio_group: 'radio', zk_radio_send: 'radio',
     zk_when_radio: 'radio', zk_radio_msg: 'radio',
+    zk_mqtt_output: 'mqtt',   /* 第六十八轮：弹窗输出 MQTT 消息 */
+    zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
     /* 第六十六轮：广播指定消息帽子 / 读取一条消息；停止全部脚本不对应硬件 */
     zk_when_radio_msg: 'radio', zk_radio_receive: 'radio',
     zk_ntp_sync: 'ntp', zk_time_now: 'ntp',
@@ -2649,8 +2912,26 @@
     isRunning: function () { return running; },
     setOnHalt: function (fn) { onHalt = fn; },
     /* 设备卡片：模拟 MQTT 服务器下发消息 */
-    injectMqtt: function (topic, msg) {
-      if (S && running) S._deliverMqtt(String(topic), String(msg));
+    injectMqtt: function (topic, msg, via) {
+      var t = String(topic == null ? '' : topic), m = String(msg == null ? '' : msg);
+      if (S && running) {
+        S._deliverMqtt(t, m);
+        return;
+      }
+      /* 第七十六轮：没点「运行」时，模拟下发也要在卡片上留下记录，
+         方便先讲订阅 / 主题再运行程序；同时广播给其它标签页。 */
+      st = st || ZKB.state;
+      if (st && st.net && st.net.mqtt) {
+        st.net.mqtt.connected = true;
+        st.net.mqtt.lastTopic = t;
+        st.net.mqtt.lastMsg = m;
+        recordMqtt('in', t, m);
+      }
+      /* 第七十九轮：真实服务器 / 虚拟通道来的消息不能再 publish 回去，
+         否则会自己触发自己形成回环；只有卡片手动下发才广播。 */
+      if ((!via || via === 'manual') && ZKB.MqttBus && ZKB.MqttBus.publish) {
+        ZKB.MqttBus.publish(t, m);
+      }
     },
     /* 舞台监视器数据 */
     getMonitors: function () {
@@ -2686,5 +2967,17 @@
       qrcode: function (str, x, y) { oled.init(); return oled.qrcode(str, x, y); }
     }
   };
+
+  /* 第七十九轮：所有 MQTT 消息（虚拟通道 / 跨标签页 / 真实服务器）
+     统一送到 injectMqtt：运行时派发给已订阅的积木，未运行时也记进仿真卡片。
+     在引擎加载时就注册一次，避免「先连真实服务器、后运行程序」收不到消息。 */
+  if (ZKB.MqttBus && ZKB.MqttBus.onMessage && !ZKB.MqttBus._zkbBound) {
+    ZKB.MqttBus._zkbBound = true;
+    ZKB.MqttBus.onMessage(function (topic, msg, via) {
+      if (ZKB.SimEngine && ZKB.SimEngine.injectMqtt) {
+        ZKB.SimEngine.injectMqtt(topic, msg, via);
+      }
+    });
+  }
 
 })(window);
