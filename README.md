@@ -7,7 +7,7 @@
 
 > 纯前端、单页、免安装；数据保存在浏览器本地，不上传服务器。
 
-**在线体验：<https://9b27la.gicp.fun>**　|　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
+**在线体验：<https://mmake4.kicp.fun/>**　|　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
 
 ---
 
