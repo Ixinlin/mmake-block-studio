@@ -316,6 +316,9 @@
   F['zk_bg_preset'] = function (b) {
     return 'S.stage.setBackgroundPreset(' + JSON.stringify(b.getFieldValue('BG') || 'white') + ');\n';
   };
+  F['zk_bg_image'] = function (b) {
+    return 'S.stage.setBackgroundImage(' + JSON.stringify(b.getFieldValue('IMG') || '') + ');\n';
+  };
   F['zk_rain_read'] = function () { return ['S.rainValue()', ATOM]; };
   F['zk_rain_wet'] = function () { return ['S.rainWet()', ATOM]; };
   /* 第六十八轮：水质 / 溶解氧（引脚只影响真机侧，仿真读设备状态） */

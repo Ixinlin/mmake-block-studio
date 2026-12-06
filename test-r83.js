@@ -60,13 +60,13 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ================= B. 示例7移除 ================= */
   section('B. 入门示例去掉 MQTT 物联灯');
-  check('★ 入门示例剩 7 个且不再有「⑦ MQTT 物联灯」',
-    Z.EXAMPLES.length === 7 &&
+  check('★ 入门示例 8 个且不再有「⑦ MQTT 物联灯」',
+    Z.EXAMPLES.length === 8 &&
     !Z.EXAMPLES.some(e => /MQTT 物联灯/.test(e.name)) &&
     Z.EXAMPLES.some(e => /⑦ 天气播报站/.test(e.name)),
     Z.EXAMPLES.map(e => e.name).join(' / '));
-  check('★ 菜单为 11 项 / 3 分组',
-    qa('#examples-menu .menu-item[data-i]').length === 11 &&
+  check('★ 菜单为 12 项 / 3 分组',
+    qa('#examples-menu .menu-item[data-i]').length === 12 &&
     qa('#examples-menu .menu-head').length === 3);
   check('★ MQTT 物联灯收发两个独立示例仍在',
     Z.MQTT_EXAMPLES.length === 2);

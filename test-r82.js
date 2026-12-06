@@ -126,7 +126,7 @@ function section(t) { console.log('\n【' + t + '】'); }
   }
   const exMenu = doc.getElementById('examples-menu');
   check('★ 菜单 11 项、3 分组，教材 35 个仍隐藏但数据保留',
-    qa('#examples-menu .menu-item[data-i]').length === 11 &&
+    qa('#examples-menu .menu-item[data-i]').length === 12 &&
     qa('#examples-menu .menu-head').length === 3 &&
     Z.GRADE8_EXAMPLES.length === 35 &&
     exMenu.innerHTML.indexOf('八年级') < 0);

@@ -7,6 +7,12 @@
   var ZKB = global.ZKB;
   var PY = Blockly.Python;
   var O = PY.ORDER_NONE;
+  /* 第九十一轮：上传到真机时是否附带状态回传（__ZKB_HW__ 串口行）。
+     仅上传 / REPL 临时运行时打开，下载的 .py 保持干净。 */
+  var hwSync = false;
+  function hw(dev, val) {
+    return hwSync ? '_zk_hw(' + JSON.stringify(dev) + ', ' + val + ')\n' : '';
+  }
 
   /* ============================================================
    * 统一缩进单位 = 4 空格
@@ -315,6 +321,15 @@
     var k = b.getFieldValue('BG') || 'white';
     return simComment('将舞台背景设为 ' + (CN[k] || k) + '（背景只在网页舞台生效）');
   };
+  PY.forBlock['zk_bg_image'] = function (b) {
+    var id = b.getFieldValue('IMG') || '';
+    var nm = id;
+    if (ZKB.MatLib && ZKB.MatLib.backgrounds) {
+      var hit = ZKB.MatLib.backgrounds().filter(function (x) { return x.id === id; })[0];
+      if (hit) nm = hit.name;
+    }
+    return simComment('切换舞台背景为图片 ' + nm + '（背景只在网页舞台生效）');
+  };
   /* ---- 第六十二轮：雨滴传感器（AO 接 P0） ---- */
   PY.forBlock['zk_rain_read'] = function () { return ['pin_0.read_analog()', O]; };
   PY.forBlock['zk_rain_wet'] = function () { return ['(pin_0.read_analog() >= 200)', O]; };
@@ -492,19 +507,25 @@
   PY.forBlock['zk_heat_power'] = function (b) {
     return '_heater.write_analog(int((' + v(b, 'V', '50') + ') / 100 * 1023))\n';
   };
-  PY.forBlock['zk_pump'] = function (b) { return '_pump.write_analog(' + (b.getFieldValue('V') === '1' ? '1023' : '0') + ')\n'; };
+  PY.forBlock['zk_pump'] = function (b) {
+    var on = b.getFieldValue('V') === '1';
+    return '_pump.write_analog(' + (on ? '1023' : '0') + ')\n' + hw('pump', on ? 100 : 0);
+  };
   PY.forBlock['zk_pump_power'] = function (b) {
-    return '_pump.write_analog(int((' + v(b, 'V', '80') + ') / 100 * 1023))\n';
+    var p = v(b, 'V', '80');
+    return '_pump.write_analog(int((' + p + ') / 100 * 1023))\n' + hw('pump', p);
   };
   PY.forBlock['zk_motor'] = function (b) {
     var d = b.getFieldValue('DIR'), s = v(b, 'S', '60');
     var vel = d === 'f' ? s : d === 'b' ? '-(' + s + ')' : '0';
-    return '_motor_drive(' + vel + ')\n';
+    return '_motor_drive(' + vel + ')\n' + hw('motor', vel);
   };
   PY.forBlock['zk_car'] = function (b) {
     var d = b.getFieldValue('DIR'), s = v(b, 'S', '60');
     var map = { f: [s, s], b: ['-( ' + s + ')', '-(' + s + ')'], l: ['-(' + s + ')', s], r: [s, '-(' + s + ')'], s: ['0', '0'] };
-    return '_car_drive(' + map[d][0] + ', ' + map[d][1] + ')\n';
+    var pair = map[d] || map.s;
+    return '_car_drive(' + pair[0] + ', ' + pair[1] + ')\n' +
+      hw('carL', pair[0]) + hw('carR', pair[1]);
   };
   PY.forBlock['zk_car_wheels'] = function (b) {
     return '_car_drive(' + v(b, 'L', '0') + ', ' + v(b, 'R', '0') + ')\n';
@@ -609,10 +630,13 @@
   PY.forBlock['zk_altitude'] = function () { return ['_baro.altitude()', O]; };
   PY.forBlock['zk_ext_btn'] = function () { return ['(_ext_btn.read_digital() == 1)', O]; };
   PY.forBlock['zk_fan'] = function (b) {
-    return '_fan.write_analog(' + (b.getFieldValue('V') === '1' ? '1023' : '0') + ')\n';
+    var on = b.getFieldValue('V') === '1';
+    return '_fan.write_analog(' + (on ? '1023' : '0') + ')\n' +
+      hw('fan', on ? 100 : 0);
   };
   PY.forBlock['zk_fan_power'] = function (b) {
-    return '_fan.write_analog(int((' + v(b, 'V', '60') + ') / 100 * 1023))\n';
+    var p = v(b, 'V', '60');
+    return '_fan.write_analog(int((' + p + ') / 100 * 1023))\n' + hw('fan', p);
   };
 
   /* ============================================================
@@ -1010,6 +1034,11 @@
     L.push('#  硬件：掌控板（mpython 固件）+ 拓展设备');
     L.push('# ==========================================');
     L.push('from mpython import *');
+    if (hwSync) {
+      L.push('# 真机状态回传：浏览器串口解析 __ZKB_HW__ 行，同步舞台 / 虚拟仿真');
+      L.push('def _zk_hw(dev, val):');
+      L.push('    print("__ZKB_HW__|" + str(dev) + "|" + str(val))');
+    }
 
     if (flags.music) L.push('import music');
     /* 第六十六轮：「停止全部脚本」用 sys.exit() */
@@ -2365,7 +2394,9 @@
 
     if (type === 'zk_when_btn') {
       var btn = block.getFieldValue('BTN').toLowerCase();
-      return 'def _' + uid + '(_pin):\n' + body + '\n' +
+      var notify = hw('button' + btn.toUpperCase(), 1);
+      return 'def _' + uid + '(_pin):\n' +
+        (notify ? indent(notify) : '') + body + '\n' +
         'button_' + btn + '.event_pressed = _' + uid + '\n';
     }
     if (type === 'zk_when_touch') {
@@ -2460,7 +2491,8 @@
   /* ============================================================
    * 主入口
    * ============================================================ */
-  ZKB.genPython = function (workspace) {
+  ZKB.genPython = function (workspace, opts) {
+    hwSync = !!(opts && opts.hwSync);
     /* 初始化生成器（变量名表、函数定义收集等） */
     PY.init(workspace);
     /* 扫描全部积木，确定依赖 */

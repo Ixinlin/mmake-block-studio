@@ -179,7 +179,7 @@ function check(name, ok, detail) {
     mqtt: window.ZKB.MQTT_EXAMPLES.length
   }));
   check('★ 11 项 / 3 分组，含 MQTT 物联灯，教材 35 个隐藏但数据保留',
-    menu.items === 11 && menu.groups.length === 3 && menu.data === 35 && menu.mqtt === 2,
+    menu.items === 12 && menu.groups.length === 3 && menu.data === 35 && menu.mqtt === 2,
     JSON.stringify(menu));
   check('★ 桌面页没有 JS 运行时错误', errors.length === 0, errors.join(' | '));
 

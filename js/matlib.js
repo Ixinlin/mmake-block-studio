@@ -5,7 +5,8 @@
  *   1. 上传图片 → 像素化为 128×64 单色位图 → 预览 / 显示到掌控板屏幕
  *   2. 内置表情（喜怒哀乐等），一键显示
  *   3. 上传元素素材（PNG/JPG/SVG…，超尺寸自动缩小）→ 放入舞台可拖动
- *   4. 情景：查看内置情景元素、新建情景、保存当前舞台为情景
+ *   4. 背景图片（第九十一轮）：上传后铺满舞台，外观积木可选用
+ *   5. 情景：查看内置情景元素、新建情景、保存当前舞台为情景
  * 所有素材持久化到 IndexedDB（ZKB.Store），清理浏览器缓存前一直可用。
  * ============================================================ */
 (function (global) {
@@ -48,6 +49,7 @@
       p.classList.toggle('active', p.getAttribute('data-mp') === name);
     });
     if (name === 'element') renderElements();
+    if (name === 'background') renderBgs();
     if (name === 'scene') renderScenes();
   }
 
@@ -55,6 +57,7 @@
     renderImages();
     renderFaces();
     renderElements();
+    renderBgs();
     renderMusic();
     renderScenes();
   }
@@ -565,6 +568,109 @@
   }
 
   /* ============================================================
+   * 4.5 背景图片素材（第九十一轮）
+   *   元数据（含缩略图）存 localStorage，原图存 IndexedDB，
+   *   上传后既可在素材库点击应用，也能在外观积木里按名字选用。
+   * ============================================================ */
+  var BG_MAX = 3 * 1024 * 1024;
+  var BG_MAX_DIM = 1600;
+  function bgStore() { return ZKB.Store.getLocal('zkb_backgrounds_v1') || []; }
+  function setBgStore(list) { return ZKB.Store.setLocal('zkb_backgrounds_v1', list); }
+  function backgrounds() { return bgStore().slice(); }
+  function backgroundUrl(id) {
+    if (!id) return Promise.resolve('');
+    return ZKB.Store.loadImage(id).then(function (r) { return r ? r.url : ''; });
+  }
+  function renderBgs() {
+    var box = $('mat-bg-list');
+    if (!box) return;
+    var list = bgStore();
+    if (!list.length) {
+      box.innerHTML = '<div class="empty-hint">还没有上传背景图片，可上传 PNG / JPG / WebP 等</div>';
+      return;
+    }
+    box.innerHTML = list.map(function (b) {
+      return '<div class="mat-cell mat-bg-cell" data-bg="' + b.id + '" title="点击应用到舞台">' +
+        '<div class="mat-del" data-del-bg="' + b.id + '" title="删除">×</div>' +
+        '<img src="' + (b.thumb || '') + '" alt="">' +
+        '<span>' + escapeHtml(b.name) + '</span></div>';
+    }).join('');
+    box.querySelectorAll('[data-bg]').forEach(function (c) {
+      c.addEventListener('click', function (e) {
+        if (e.target.getAttribute('data-del-bg')) return;
+        var id = c.getAttribute('data-bg');
+        if (ZKB.Stage && ZKB.Stage.setBackgroundImage) {
+          ZKB.Stage.setBackgroundImage(id);
+          ZKB.toast('舞台背景已切换，可在外观积木里选用');
+        }
+      });
+    });
+    box.querySelectorAll('[data-del-bg]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        deleteBackground(b.getAttribute('data-del-bg'));
+      });
+    });
+  }
+  function deleteBackground(id) {
+    if (!confirm('确定删除这张背景图片吗？')) return;
+    setBgStore(bgStore().filter(function (b) { return b.id !== id; }));
+    if (ZKB.Store.deleteImage) ZKB.Store.deleteImage(id);
+    renderBgs();
+    if (ZKB.rebuildToolbox) ZKB.rebuildToolbox();
+  }
+  function onUploadBackground(file) {
+    var tip = $('mat-bg-tip');
+    var okType = IMG_ALLOW.indexOf(file.type) >= 0 ||
+      /\.(png|jpe?g|gif|bmp|webp)$/i.test(file.name);
+    if (!okType) {
+      msg(tip, '✕ 不支持的格式：' + (file.type || '未知') + '。仅支持 PNG/JPG/GIF/BMP/WebP', true);
+      return;
+    }
+    if (file.size > BG_MAX) {
+      msg(tip, '✕ 图片过大（' + (file.size / 1024 / 1024).toFixed(1) + 'MB），上限 3MB', true);
+      return;
+    }
+    var fr = new FileReader();
+    fr.onerror = function () { msg(tip, '✕ 文件读取失败', true); };
+    fr.onload = function () {
+      var img = new Image();
+      img.onerror = function () { msg(tip, '✕ 图片解码失败，请换一张', true); };
+      img.onload = function () {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        var sc = Math.min(1, BG_MAX_DIM / Math.max(w, h));
+        var dw = Math.max(1, Math.round(w * sc)), dh = Math.max(1, Math.round(h * sc));
+        var cv = document.createElement('canvas');
+        cv.width = dw; cv.height = dh;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, dw, dh);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, dw, dh);
+        var url = cv.toDataURL('image/jpeg', 0.86);
+        var tw = Math.min(160, dw), th = Math.max(1, Math.round(dh * tw / dw));
+        var tc = document.createElement('canvas');
+        tc.width = tw; tc.height = th;
+        tc.getContext('2d').drawImage(cv, 0, 0, tw, th);
+        var rec = {
+          id: 'bg_' + Date.now().toString(36),
+          name: file.name.replace(/\.[^.]+$/, ''),
+          url: url, thumb: tc.toDataURL('image/jpeg', 0.7), w: dw, h: dh
+        };
+        var list = bgStore();
+        list.push(rec);
+        setBgStore(list);
+        if (ZKB.Store.saveImage) ZKB.Store.saveImage({ id: rec.id, url: url });
+        msg(tip, '✓ 已添加背景「' + rec.name + '」（' + dw + '×' + dh + '）', false);
+        renderBgs();
+        if (ZKB.rebuildToolbox) ZKB.rebuildToolbox();  /* 让外观积木的下拉立刻出现新背景 */
+        ZKB.toast('背景图片已上传，可在外观积木里选用');
+      };
+      img.src = String(fr.result);
+    };
+    fr.readAsDataURL(file);
+  }
+
+  /* ============================================================
    * 工具
    * ============================================================ */
   function fitToScreen(bits, sw, sh) {
@@ -614,6 +720,13 @@
       this.value = '';
     });
 
+    var bf = $('mat-bg-file');
+    if (bf) bf.addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (file) onUploadBackground(file);
+      this.value = '';
+    });
+
     var mf = $('mat-mus-file');
     if (mf) mf.addEventListener('change', function () {
       var file = this.files && this.files[0];
@@ -630,6 +743,10 @@
     if (ZKB.OledImage) ZKB.OledImage.restore();
   }
 
-  ZKB.MatLib = { init: init, show: show, hide: hide };
+  ZKB.MatLib = {
+    init: init, show: show, hide: hide,
+    backgrounds: backgrounds, getBackground: backgroundUrl,
+    deleteBackground: deleteBackground
+  };
 
 })(window);

@@ -76,8 +76,8 @@ server.listen(0, async () => {
   /* ========== 1. 示例 ⑨⑩⑪⑫ 已删除 ========== */
   console.log('\n=== 1. 示例列表（⑨⑩⑪⑫ 已删除） ===');
   const names = ZKB.EXAMPLES.map(e => e.name);
-  /* R83：去掉示例⑦ MQTT 物联灯，入门示例剩 7 个 */
-  check('示例总数为 7', ZKB.EXAMPLES.length === 7, ZKB.EXAMPLES.length + ' 个');
+  /* R91：新增示例⑧「按键控制风扇」，入门示例共 8 个 */
+  check('示例总数为 8', ZKB.EXAMPLES.length === 8, ZKB.EXAMPLES.length + ' 个');
   check('没有示例 ⑨', !names.some(n => n.indexOf('⑨') >= 0), names.join(' / '));
   check('没有示例 ⑩', !names.some(n => n.indexOf('⑩') >= 0));
   check('没有示例 ⑪', !names.some(n => n.indexOf('⑪') >= 0));

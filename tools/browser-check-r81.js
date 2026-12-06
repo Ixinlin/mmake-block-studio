@@ -223,7 +223,7 @@ function check(name, ok, detail) {
     iot: window.ZKB.IOT_EXAMPLES.length
   }));
   check('★ 菜单 11 项（7 入门 + 2 掌控IOT + 2 MQTT），教材 35 个隐藏但数据保留',
-    menu.items === 11 && menu.groups.length === 3 && menu.data === 35 && menu.iot === 2,
+    menu.items === 12 && menu.groups.length === 3 && menu.data === 35 && menu.iot === 2,
     JSON.stringify(menu));
   check('★ 桌面页没有 JS 运行时错误', errors.length === 0, errors.join(' | '));
 

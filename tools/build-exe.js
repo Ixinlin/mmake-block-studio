@@ -37,8 +37,8 @@ const KEYFILE = path.join(EXE_DIR, '_buildkey.py');
 const ICON = path.join(EXE_DIR, 'Mmake.ico');
 const VERSION_TPL = path.join(EXE_DIR, 'version-info.txt');
 
-const APP_VERSION = '1.1.34.0';      // exe 属性里显示的版本
-const APP_VERSION_TUPLE = '1, 1, 34, 0';
+const APP_VERSION = '1.1.35.0';      // exe 属性里显示的版本
+const APP_VERSION_TUPLE = '1, 1, 35, 0';
 
 /* ------------------------------------------------------------------
  * 用哪台 Python 打包？——这决定了 exe 能跑在哪个 Windows 上
