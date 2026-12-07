@@ -3714,6 +3714,21 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
       '（背景不改动舞台上的元素，也不影响画笔笔迹）'
   });
 
+  /* 第九十一轮：素材库上传的背景图片，外观模块里直接选用 */
+  function bgImageOptions() {
+    var list = (ZKB.MatLib && ZKB.MatLib.backgrounds) ? ZKB.MatLib.backgrounds() : [];
+    var opts = list.map(function (b) { return [b.name, b.id]; });
+    if (!opts.length) opts = [['（先在素材库上传背景）', '']];
+    return opts;
+  }
+  def('zk_bg_image', {
+    message0: '切换舞台背景为 %1',
+    args0: [{ type: 'field_dropdown', name: 'IMG', options: bgImageOptions }],
+    previousStatement: null, nextStatement: null, colour: C.stage_looks, inputsInline: true,
+    tooltip: '选用「素材库 → 背景图片」里上传的图片铺满舞台。\\n' +
+      '真机没有舞台，导出 Python 时只输出说明注释。'
+  });
+
   /* ============================================================
    * 第六十二轮：雨滴传感器（拓展库）
    *

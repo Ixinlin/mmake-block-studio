@@ -133,7 +133,7 @@ function check(name, ok, detail) {
     iot: ZKB.IOT_EXAMPLES.length
   }));
   check('★ 入门示例 7 个、菜单 11 项、MQTT 与掌控IOT 各 2 个示例',
-    menu.ex === 7 && menu.items === 11 && menu.groups.length === 3 &&
+    menu.ex === 8 && menu.items === 12 && menu.groups.length === 3 &&
     menu.mqtt === 2 && menu.iot === 2 && !menu.hasOld, JSON.stringify(menu));
   await page.click('#btn-examples');
   await page.click('.mode-tab[data-mode="sim"]');

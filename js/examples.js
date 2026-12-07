@@ -230,6 +230,23 @@
     '</statement></block></next></block></next></block></next></block>' +
     '</xml>';
 
+  /* ---------------- 示例 8：按键控制风扇（真机状态回投演示） ----------------
+     按 A 键 → 风扇转；按 B 键 → 风扇停。
+     同一份程序既能虚拟仿真（点板上 A/B），也能上传到真机：
+     上传时生成器附带 __ZKB_HW__ 状态行，串口接收后舞台 / 仿真卡片同步。 */
+  var exFan = '<xml ' + NS + '>' +
+    '<block type="zk_when_btn"><field name="BTN">A</field><next>' +
+    '<block type="zk_fan"><field name="V">1</field><next>' +
+    '<block type="zk_print"><value name="V"><shadow type="text">' +
+    '<field name="TEXT">A 键：风扇打开</field></shadow></value></block>' +
+    '</next></block></next></block>' +
+    '<block type="zk_when_btn"><field name="BTN">B</field><next>' +
+    '<block type="zk_fan"><field name="V">0</field><next>' +
+    '<block type="zk_print"><value name="V"><shadow type="text">' +
+    '<field name="TEXT">B 键：风扇关闭</field></shadow></value></block>' +
+    '</next></block></next></block>' +
+    '</xml>';
+
   /* 示例的舞台情景：载入示例时自动切换到对应情景（scene 字段） */
   ZKB.EXAMPLES = [
     {
@@ -268,6 +285,11 @@
       name: '⑦ 天气播报站',
       desc: '查询城市天气（联网真实 / 离线按月模拟），屏幕显示并用变量监视器展示最高温（拓展：WiFi+天气）',
       devices: ['wifi', 'weather'], scene: 'campus', xml: exWeather
+    },
+    {
+      name: '⑧ 按键控制风扇',
+      desc: '按 A 键打开风扇、按 B 键关闭风扇；虚拟仿真可点板上 A/B，上传真机后舞台与仿真卡片同步转动 / 停止（拓展：风扇）',
+      devices: ['fan'], scene: 'living', xml: exFan
     }
   ];
 

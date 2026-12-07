@@ -28,6 +28,8 @@
      独立一层盖在背景之上、笔迹与元素之下；不改动情景背景本身，
      「恢复默认背景」只要把 opacity 设回 0 即可。 */
   var bgTint = null, curBg = null, stageHost = null;
+  /* 第九十一轮：素材库上传的背景图片（在纯色覆层之下） */
+  var bgImage = null;
   /* 舞台元素下方的传感器参数卡（foreignObject 图层） */
   var gParam = null;
   var rafId = 0;
@@ -77,6 +79,10 @@
       root.appendChild(defs);
 
       gBg = layer('g', 'stage-layer-bg');
+      bgImage = el('image', {
+        id: 'zk-bg-image', x: 0, y: 0, width: VW, height: VH,
+        preserveAspectRatio: 'xMidYMid slice', opacity: '0', 'pointer-events': 'none'
+      });
       bgTint = el('rect', {
         id: 'zk-bg-tint', x: 0, y: 0, width: VW, height: VH,
         fill: '#ffffff', opacity: '0', 'pointer-events': 'none'
@@ -87,7 +93,8 @@
       gUi = layer('g', 'stage-layer-ui');
       gSayLayer = layer('g', 'stage-layer-say');
       gParam = layer('g', 'stage-layer-param');
-      root.appendChild(gBg); root.appendChild(bgTint); root.appendChild(gPen);
+      root.appendChild(gBg); root.appendChild(bgImage);
+      root.appendChild(bgTint); root.appendChild(gPen);
       root.appendChild(gItems);
       root.appendChild(gFx); root.appendChild(gUi);
       root.appendChild(gParam);      /* 传感器参数卡：在 UI 之上、气泡之下 */
@@ -1886,6 +1893,10 @@
       if (bgTint.getAttribute('width') !== bw) bgTint.setAttribute('width', bw);
       if (bgTint.getAttribute('height') !== bh) bgTint.setAttribute('height', bh);
     }
+    if (bgImage) {
+      if (bgImage.getAttribute('width') !== String(VW)) bgImage.setAttribute('width', String(VW));
+      if (bgImage.getAttribute('height') !== String(VH)) bgImage.setAttribute('height', String(VH));
+    }
     updateStageParams();
 
     /* 变量监视器 */
@@ -2251,17 +2262,46 @@
      上下会留白；只刷 SVG 里的 rect 会露出 #stage-host 原本的浅蓝底色，
      看起来「背景没变白」。所以容器底色也要一起刷（用 backgroundColor
      而不是 background 简写，避免把 show-grid 的网格线一起清掉）。 */
-  function paintHostBg(color) {
-    if (stageHost) stageHost.style.backgroundColor = color || '';
+  function paintHostBg(color, url) {
+    if (!stageHost) return;
+    stageHost.style.backgroundColor = color || '';
+    if (url) {
+      /* SVG 按 viewBox 缩放，容器比例不同时上下 / 左右会留白；
+         宿主也铺同一张图，整块舞台面板才是连贯的背景。 */
+      stageHost.style.backgroundImage = 'url("' + url + '")';
+      stageHost.style.backgroundSize = 'cover';
+      stageHost.style.backgroundPosition = 'center';
+      stageHost.style.backgroundRepeat = 'no-repeat';
+    } else {
+      stageHost.style.backgroundImage = '';
+      stageHost.style.backgroundSize = '';
+      stageHost.style.backgroundPosition = '';
+      stageHost.style.backgroundRepeat = '';
+    }
   }
   function setBgColor(color) {
     if (!bgTint) return;
     var c = String(color || '#ffffff');
+    if (bgImage) bgImage.setAttribute('opacity', '0');
     bgTint.setAttribute('fill', c);
     bgTint.setAttribute('opacity', '1');
     paintHostBg(c);
     curBg = { kind: 'color', value: c };
     saveScene();
+  }
+  /* 第九十一轮：素材库背景图片，按 id 从 IndexedDB 取原图 */
+  function setBgImage(id, noSave) {
+    if (!bgImage || !ZKB.MatLib || !ZKB.MatLib.getBackground) return Promise.resolve(false);
+    return ZKB.MatLib.getBackground(id).then(function (url) {
+      if (!url) return false;
+      bgTint.setAttribute('opacity', '0');
+      paintHostBg('', url);
+      bgImage.setAttribute('href', url);
+      bgImage.setAttribute('opacity', '1');
+      curBg = { kind: 'image', key: id, value: id };
+      if (!noSave) saveScene();
+      return true;
+    });
   }
   function setBgPreset(key) {
     if (key === 'default') { clearBg(); return; }
@@ -2272,15 +2312,23 @@
   }
   function clearBg() {
     if (bgTint) bgTint.setAttribute('opacity', '0');
+    if (bgImage) bgImage.setAttribute('opacity', '0');
     paintHostBg('');
     curBg = null;
     saveScene();
   }
   function applyBg(data) {
     if (!bgTint) return;
-    if (!data || !data.value) {
-      bgTint.setAttribute('opacity', '0'); paintHostBg(''); curBg = null; return;
+    if (data && data.kind === 'image') {
+      setBgImage(data.key || data.value, true);
+      return;
     }
+    if (!data || !data.value) {
+      bgTint.setAttribute('opacity', '0');
+      if (bgImage) bgImage.setAttribute('opacity', '0');
+      paintHostBg(''); curBg = null; return;
+    }
+    if (bgImage) bgImage.setAttribute('opacity', '0');
     bgTint.setAttribute('fill', data.value);
     bgTint.setAttribute('opacity', '1');
     paintHostBg(data.value);
@@ -3556,6 +3604,7 @@
     /* 第六十二轮：舞台背景 / 舞台参数控件 */
     setBgColor: setBgColor,
     setBgPreset: setBgPreset,
+    setBackgroundImage: setBgImage,
     clearBg: clearBg,
     bgState: bgState,
     paramSpecs: function () { return STAGE_PARAM_SPECS; },

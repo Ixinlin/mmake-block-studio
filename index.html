@@ -5,7 +5,7 @@
   <!-- 第六十九轮：允许双指捏合缩放（不锁死 user-scalable），刘海屏安全区自适配 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=4.0, user-scalable=yes, viewport-fit=cover">
   <title>Mmake图形化编程 · 个人学习版</title>
-  <link rel="stylesheet" href="css/style.css?v=20261202s">
+  <link rel="stylesheet" href="css/style.css?v=20261206t">
 </head>
 <body>
   <div id="app">
@@ -721,6 +721,7 @@
           <button class="mat-tab active" data-mt="image">图片素材</button>
           <button class="mat-tab" data-mt="face">表情</button>
           <button class="mat-tab" data-mt="element">元素素材</button>
+          <button class="mat-tab" data-mt="background">背景图片</button>
           <button class="mat-tab" data-mt="music">音乐素材</button>
           <button class="mat-tab" data-mt="scene">情景</button>
         </div>
@@ -764,6 +765,19 @@
           <div id="mat-ele-list" class="mat-grid"></div>
           <div class="mat-sub">内置元素（点击添加到舞台）</div>
           <div id="mat-ele-builtin" class="mat-grid"></div>
+        </div>
+
+        <!-- 背景图片（第九十一轮）：上传后可在外观模块「切换舞台背景」选用 -->
+        <div class="mat-pane" data-mp="background">
+          <div class="mat-actions">
+            <label class="mat-btn primary" for="mat-bg-file">
+              <input type="file" id="mat-bg-file" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp" hidden>
+              📤 上传背景图片
+            </label>
+            <span class="mat-hint" id="mat-bg-tip">支持 PNG/JPG/GIF/BMP/WebP，≤3MB；自动等比缩小后存到浏览器，可通过外观积木切换</span>
+          </div>
+          <div class="mat-sub">我的舞台背景（点击即可应用，也可在积木里选用）</div>
+          <div id="mat-bg-list" class="mat-grid"></div>
         </div>
 
         <!-- 音乐素材（第二十六轮） -->
@@ -830,44 +844,44 @@
   <script src="vendor/blockly/python_compressed.js"></script>
   <script src="vendor/blockly/msg/zh-hans.js"></script>
   <!-- 应用脚本（版本号用于刷新浏览器缓存） -->
-  <script src="js/blocks-defs.js?v=20261202s"></script>
-  <script src="js/device-blocks.js?v=20261202s"></script>
-  <script src="js/store.js?v=20261202s"></script>
-  <script src="js/siot-config.js?v=20261202s"></script>
-  <script src="js/project.js?v=20261202s"></script>
+  <script src="js/blocks-defs.js?v=20261206t"></script>
+  <script src="js/device-blocks.js?v=20261206t"></script>
+  <script src="js/store.js?v=20261206t"></script>
+  <script src="js/siot-config.js?v=20261206t"></script>
+  <script src="js/project.js?v=20261206t"></script>
   <!-- 第四十五轮：py 源码 → 积木 的逆向转换器（打开六年级 .py 示例能还原成真积木） -->
-  <script src="js/py2blocks.js?v=20261202s"></script>
-  <script src="js/xfyun.js?v=20261202s"></script>
-  <script src="js/ai-config.js?v=20261202s"></script>
-  <script src="js/toolbox.js?v=20261202s"></script>
-  <script src="js/gen-python.js?v=20261202s"></script>
-  <script src="js/gen-sim.js?v=20261202s"></script>
-  <script src="js/devices.js?v=20261202s"></script>
+  <script src="js/py2blocks.js?v=20261206t"></script>
+  <script src="js/xfyun.js?v=20261206t"></script>
+  <script src="js/ai-config.js?v=20261206t"></script>
+  <script src="js/toolbox.js?v=20261206t"></script>
+  <script src="js/gen-python.js?v=20261206t"></script>
+  <script src="js/gen-sim.js?v=20261206t"></script>
+  <script src="js/devices.js?v=20261206t"></script>
   <!-- 第五十轮：拓展库的详细文字介绍 + 分镜动画「视频介绍」
        要放在 devices.js 之后（依赖 ZKB.deviceMeta / ZKB.deviceIcon） -->
-  <script src="js/device-intro.js?v=20261202s"></script>
-  <script src="js/sim-board.js?v=20261202s"></script>
-  <script src="js/mqtt-bus.js?v=20261202s"></script>
-  <script src="js/sim-engine.js?v=20261202s"></script>
-  <script src="js/vision.js?v=20261202s"></script>
-  <script src="js/vision-ai.js?v=20261202s"></script>
-  <script src="js/ml5.js?v=20261202s"></script>
-  <script src="js/speech.js?v=20261202s"></script>
-  <script src="js/oled-image.js?v=20261202s"></script>
-  <script src="js/stage-scene.js?v=20261202s"></script>
-  <script src="js/stage.js?v=20261202s"></script>
-  <script src="js/qrcode.js?v=20261202s"></script>
-  <script src="js/matlib.js?v=20261202s"></script>
-  <script src="js/music-lib.js?v=20261202s"></script>
-  <script src="js/board3d.js?v=20261202s"></script>
-  <script src="js/wirelib.js?v=20261202s"></script>
-  <script src="js/serial-link.js?v=20261202s"></script>
-  <script src="js/examples.js?v=20261202s"></script>
+  <script src="js/device-intro.js?v=20261206t"></script>
+  <script src="js/sim-board.js?v=20261206t"></script>
+  <script src="js/mqtt-bus.js?v=20261206t"></script>
+  <script src="js/sim-engine.js?v=20261206t"></script>
+  <script src="js/vision.js?v=20261206t"></script>
+  <script src="js/vision-ai.js?v=20261206t"></script>
+  <script src="js/ml5.js?v=20261206t"></script>
+  <script src="js/speech.js?v=20261206t"></script>
+  <script src="js/oled-image.js?v=20261206t"></script>
+  <script src="js/stage-scene.js?v=20261206t"></script>
+  <script src="js/stage.js?v=20261206t"></script>
+  <script src="js/qrcode.js?v=20261206t"></script>
+  <script src="js/matlib.js?v=20261206t"></script>
+  <script src="js/music-lib.js?v=20261206t"></script>
+  <script src="js/board3d.js?v=20261206t"></script>
+  <script src="js/wirelib.js?v=20261206t"></script>
+  <script src="js/serial-link.js?v=20261206t"></script>
+  <script src="js/examples.js?v=20261206t"></script>
   <!-- 第七十七轮：八年级官方 mxml 示例（左上角「示例」菜单，按主题分组） -->
-  <script src="js/examples-grade8.js?v=20261202s"></script>
+  <script src="js/examples-grade8.js?v=20261206t"></script>
   <!-- 第四十九轮：信息科技教材（湘科版）示例程序 -->
-  <script src="js/textbook-examples.js?v=20261202s"></script>
-  <script src="js/app.js?v=20261202s"></script>
+  <script src="js/textbook-examples.js?v=20261206t"></script>
+  <script src="js/app.js?v=20261206t"></script>
 
   <!-- ============ AI 设置弹窗（科大讯飞凭据） ============ -->
   <div id="ai-cfg-mask" class="cfg-mask hidden">

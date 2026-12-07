@@ -67,7 +67,16 @@
       if (Date.now() - lastCmdAt < 900) return;
       var s = rx; rx = '';
       var lines = cleanLines(s);
-      lines.forEach(function (line) { log('[串口] ' + line, 'log-hw'); });
+      lines.forEach(function (line) {
+        /* 第九十一轮：真机状态回传行不刷控制台，直接同步舞台 / 虚拟仿真 */
+        var tag = '__ZKB_HW__|';
+        var i = line.indexOf(tag);
+        if (i >= 0 && ZKB.applyHardwareEvent) {
+          var p = line.slice(i + tag.length).split('|');
+          if (p.length >= 2) { ZKB.applyHardwareEvent(p[0], p[1]); return; }
+        }
+        log('[串口] ' + line, 'log-hw');
+      });
       /* 第二十四轮：串口输出同时显示在舞台「掌控小助手」旁边的气泡里 */
       if (lines.length && ZKB.Stage && ZKB.Stage.say) {
         ZKB.Stage.say(lines.slice(-3).join('\n'));
@@ -515,7 +524,14 @@
       var r = await rawExec(pyCode, 60000);
       await exitRaw();
       if (!r.ok) { log('临时运行失败：' + r.err, 'log-err'); return false; }
-      if (r.out) cleanLines(r.out).forEach(function (l) { log('[运行] ' + l, 'log-hw'); });
+      if (r.out) cleanLines(r.out).forEach(function (l) {
+        var tag = '__ZKB_HW__|', i = l.indexOf(tag);
+        if (i >= 0 && ZKB.applyHardwareEvent) {
+          var p = l.slice(i + tag.length).split('|');
+          if (p.length >= 2) { ZKB.applyHardwareEvent(p[0], p[1]); return; }
+        }
+        log('[运行] ' + l, 'log-hw');
+      });
       if (r.err) log('运行报错：' + r.err, 'log-err');
       else log('程序执行结束。', 'log-ok');
       return !r.err;

@@ -1957,6 +1957,17 @@
           if (ZKB.Stage && ZKB.Stage.setBgPreset) ZKB.Stage.setBgPreset(key);
           log('舞台背景切换：' + key, 'log-sim');
         },
+        /* 第九十一轮：素材库上传的背景图片 */
+        setBackgroundImage: function (id) {
+          if (!id) { log('请先在素材库上传背景图片', 'log-err'); return; }
+          var nm = '';
+          if (ZKB.MatLib && ZKB.MatLib.backgrounds) {
+            var hit = ZKB.MatLib.backgrounds().filter(function (b) { return b.id === id; })[0];
+            nm = hit ? hit.name : id;
+          }
+          if (ZKB.Stage && ZKB.Stage.setBackgroundImage) ZKB.Stage.setBackgroundImage(id);
+          log('舞台背景切换为图片：' + nm, 'log-sim');
+        },
         moveTo: function (uid, x, y) {
           uid = resolveEl(uid);
           if (!uid) { log('请先在舞台上添加元素（或在积木里填写元素名称）', 'log-err'); return; }

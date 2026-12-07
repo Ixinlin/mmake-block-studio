@@ -399,7 +399,7 @@
       cat('外观', C.stage_looks,
         /* 第六十二轮：舞台背景（纯白等），放在外观最前面 ——
            画几何图形 / 做白底课件第一步就是先把背景刷白 */
-        b('zk_bg_color') + b('zk_bg_preset') +
+        b('zk_bg_color') + b('zk_bg_preset') + b('zk_bg_image') +
         b('zk_look_show') + b('zk_look_hide') + b('zk_look_visible') +
         b('zk_look_setsize') + b('zk_look_chsize') + b('zk_look_size') +
         b('zk_look_opacity') + b('zk_look_ghost') +

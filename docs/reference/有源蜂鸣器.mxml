@@ -1,0 +1,19 @@
+<!--mPythonType:0-->
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <block type="LeDong_Active_buzzer_set_false" id=",B-Rcc:fm9U;ovG,A+jy" x="-537" y="-462">
+    <value name="set_digital_P">
+      <shadow type="set_digital" id="6wF;Hb1[`ib/Tm:7a+X;">
+        <field name="set_digital">0</field>
+      </shadow>
+    </value>
+    <next>
+      <block type="LeDong_Active_buzzer_set_true" id="pxb5:z,Ms/}(I}Gy=o1r">
+        <value name="set_digital_P">
+          <shadow type="set_digital" id="!T(ur0zaTZx-sFjWK,8e">
+            <field name="set_digital">0</field>
+          </shadow>
+        </value>
+      </block>
+    </next>
+  </block>
+</xml>

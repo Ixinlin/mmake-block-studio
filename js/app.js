@@ -1062,6 +1062,41 @@
     });
   };
 
+  /* 第九十一轮：真机状态回投。
+     serial-link 从串口解析 __ZKB_HW__|<设备>|<数值> 后调用这里，
+     更新同一份 state.devices —— 舞台元素、虚拟仿真卡片、参数卡都会跟着变。 */
+  ZKB.applyHardwareEvent = function (dev, raw) {
+    var d = ZKB.state && ZKB.state.devices;
+    if (!d || !dev) return false;
+    var v = Number(raw);
+    var ok = true;
+    if (dev === 'fan') {
+      d.fan = d.fan || { on: false, power: 0 };
+      d.fan.power = isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+      d.fan.on = d.fan.power > 0;
+    } else if (dev === 'pump') {
+      d.pump = d.pump || { on: false, power: 0 };
+      d.pump.power = isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+      d.pump.on = d.pump.power > 0;
+    } else if (dev === 'motor' || dev === 'motor2') {
+      d[dev] = d[dev] || { vel: 0 };
+      d[dev].vel = isNaN(v) ? 0 : Math.max(-100, Math.min(100, v));
+    } else if (dev === 'carL' || dev === 'carR') {
+      d.car = d.car || { l: 0, r: 0 };
+      d.car[dev === 'carL' ? 'l' : 'r'] = isNaN(v) ? 0 : Math.max(-100, Math.min(100, v));
+    } else if (dev === 'buttonA' || dev === 'buttonB') {
+      d.button = d.button || { on: false };
+      d.button.on = true;
+      d.button.last = dev === 'buttonA' ? 'A' : 'B';
+    } else {
+      ok = false;
+    }
+    if (!ok) return false;
+    if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards(dev);
+    if (ZKB.bus && ZKB.bus.emit) ZKB.bus.emit('sensor-change', { dev: dev });
+    return true;
+  };
+
   function status(t) { $('status-left').textContent = t; }
 
   function bootLog() {
@@ -2386,6 +2421,10 @@
       var act = item.getAttribute('data-act');
       if (act === 'download-py') { downloadPy(); return; }
       var code = ZKB.genPython(ws);
+      if (act === 'upload-run' || act === 'run-repl') {
+        /* 第九十一轮：真机运行时附带状态回传，舞台 / 虚拟仿真同步硬件动作 */
+        code = ZKB.genPython(ws, { hwSync: true });
+      }
       if (act === 'upload-run') {
         ZKB.log('准备上传 main.py 到掌控板…', 'log-hw');
         await ZKB.SerialLink.uploadAndRun(code);
