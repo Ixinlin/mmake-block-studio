@@ -6,7 +6,7 @@
  *
  * 与 build-publish.js 的区别：
  *   publish/    = 只要网页本身（用于在线托管 / 打进 exe）
- *   gitee-repo/ = 网页 + 构建脚本 + 测试 + README/LICENSE，用作开源仓库根目录
+ *   gitee-repo/ = 网页 + 构建脚本 + 测试 + README/LICENSE/NOTICE，用作开源仓库根目录
  *
  * 两者共用的安全处理：
  *   · 抹掉 js/xfyun.js 里内置的讯飞 API 凭据
@@ -121,7 +121,8 @@ copyFile(path.join(ROOT, 'tools/run-tests.js'), path.join(OUT, 'tools/run-tests.
 
 console.log('   文档与仓库元数据 …');
 const TPL = path.join(ROOT, 'docs/repo-templates');
-['README.md', 'LICENSE', '.gitignore', '.gitattributes', 'package.json'].forEach(function (f) {
+['README.md', 'LICENSE', 'NOTICE', 'THIRD-PARTY-LICENSES.md',
+  '.gitignore', '.gitattributes', 'package.json'].forEach(function (f) {
   const src = path.join(TPL, f);
   if (!fs.existsSync(src)) { console.warn('   ⚠ 缺少模板 ' + f); return; }
   copyFile(src, path.join(OUT, f));
