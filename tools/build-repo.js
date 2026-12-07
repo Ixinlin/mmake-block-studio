@@ -77,6 +77,11 @@ copyFile(path.join(ROOT, 'tools/exe/version-info.txt'), path.join(OUT, 'tools/ex
 console.log('   logo 素材 …');
 copyFile(path.join(ROOT, 'docs/logo/Mmake-source.png'), path.join(OUT, 'docs/logo/Mmake-source.png'));
 copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake.png'));
+/* 第九十二轮：README 界面预览用的截图，必须随仓库一起分发，否则 GitHub 上图片会裂 */
+['docs/shot-r90-stage.png', 'docs/shot-r85-cards.png',
+  'docs/shot-r72-wire.png', 'docs/shot-r91-fan.png'].forEach(function (rel) {
+  copyFile(path.join(ROOT, rel), path.join(OUT, rel));
+});
 /* 真实浏览器校验（可选，需要 npx playwright install chromium） */
 ['browser-check-r50.js', 'browser-check-r52.js', 'browser-check-r57.js',
   'browser-check-r58.js', 'browser-check-r59.js', 'browser-check-r60.js',
