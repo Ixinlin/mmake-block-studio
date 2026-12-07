@@ -1,0 +1,33 @@
+Mmake（掌控图形化编程）
+Mmake Block Studio
+Copyright 2026 i心灵空间 / Mmake
+
+本作品由 i心灵空间 / Mmake 开发与维护。
+项目主页：https://github.com/Ixinlin/mmake-block-studio
+许可协议：Mmake 非商业使用许可协议 1.1
+          （LicenseRef-Mmake-NonCommercial-1.1，见 LICENSE）
+
+================================================================
+第三方组件归属声明
+================================================================
+本作品包含 Google Blockly 的压缩运行时与简体中文语言包，
+位于 vendor/blockly/ 目录：
+
+  Google Blockly
+  Copyright 2012 Google LLC 及 Blockly 贡献者
+  许可：Apache License, Version 2.0
+  来源：https://github.com/google/blockly
+
+该组件依其原始许可独立适用；本项目的非商业使用限制不适用于
+该第三方组件本身。完整说明见 THIRD-PARTY-LICENSES.md。
+
+================================================================
+说明
+================================================================
+· 本 NOTICE 仅用于归属声明，不授予任何额外权利，
+  亦不改变 LICENSE 中的任何条款与限制。
+· 依据 LICENSE 第 5.4 条，再分发本作品或衍生作品时，
+  须在 NOTICE 文件、源码文档、「关于」界面或展示内容中
+  至少一处保留上述归属声明的可读副本。
+· 本作品中除上述第三方组件外的代码、文档、示例与素材，
+  版权归 i心灵空间 / Mmake 所有。

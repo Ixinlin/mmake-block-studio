@@ -709,6 +709,8 @@ rect.zk-board-group{
 .mat-body{flex:1; overflow:auto; padding:14px 16px 20px; min-height:0;}
 .mat-pane{display:none;}
 .mat-pane.active{display:block;}
+/* 第九十一轮：背景图片素材格（宽幅预览） */
+.mat-bg-cell img{width:100%; height:74px; object-fit:cover; border-radius:5px;}
 .mat-actions{display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap;}
 .mat-btn{
   display:inline-flex; align-items:center; height:30px; padding:0 14px;
