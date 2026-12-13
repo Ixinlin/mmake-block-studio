@@ -29,6 +29,8 @@
     if (b3host && ZKB.Board3D) {
       ZKB.Board3D.build();
       ZKB.Board3D.renderDevices();
+      /* 第九十四轮：上次选了「掌控板 3.0」时，把 3D 板换成官方正/背面产品图 */
+      if (ZKB.SimBoard && ZKB.SimBoard.applyMainBoard) ZKB.SimBoard.applyMainBoard();
     }
     if (ZKB.Store) ZKB.Store.init();
 
@@ -988,7 +990,13 @@
       return '<button type="button" class="ext-card' + (added ? ' added' : '') +
         '" data-add="' + d.id + '" data-dev="' + d.id + '">' +
         '<span class="ext-video" data-video="' + d.id + '" title="看视频介绍">▶ 视频介绍</span>' +
-        '<div class="ext-icon">' + ZKB.deviceIcon(d.id, 56) + '</div>' +
+        '<div class="ext-icon">' +
+        /* 第九十四轮：有真实产品图的设备优先用产品图；
+           第九十六轮：心率血氧模块改用重新绘制的大矢量图（更清晰、可缩放），
+           产品图仍保留为 art 不可用时的兜底，其余设备仍用 SVG 图标。 */
+        (d.art && ZKB.deviceArt ? ZKB.deviceArt(d.id, 112, 64) :
+          (d.photo ? '<img class="ext-photo" src="' + d.photo + '" alt="' + d.name + '">'
+            : ZKB.deviceIcon(d.id, 56))) + '</div>' +
         '<div class="ext-name">' + d.name + '</div>' +
         '<div class="ext-desc">' + d.desc + '</div>' +
         '<div class="add-tag">' + (added ? '已添加' : '＋ 添加') + '</div>' +

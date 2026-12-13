@@ -144,7 +144,9 @@
     zk_ask: [['V', '本次消费多少元？', 'text']],
 
     /* 第六十轮：等待直到（条件口由学生自己接判断积木，不带影子块） */
-    zk_wait_until: []
+    zk_wait_until: [],
+    /* 第九十四轮：屏幕按行显示，文字口自带「你好」影子块 */
+    zk_oled_text_line: [['T', '你好', 'text']]
   };
   /* 第七十二轮：工具箱里插入用户可配置的文本（SIoT 主题 / 服务器地址）时转义 */
   function escapeAttr(s) {
@@ -372,6 +374,8 @@
            只是不再显示在工具箱。 */
         b('zk_oled_screen') +
         b('zk_oled_text') +
+        /* 第九十四轮：按行显示 / 按行清除（最多 4 行） */
+        b('zk_oled_text_line') + b('zk_oled_clear_line') +
         b('zk_oled_pixel') + b('zk_oled_line') + b('zk_oled_rect') +
         b('zk_oled_circle') + b('zk_oled_invert') + b('zk_oled_show') +
         b('zk_oled_text_color') + b('zk_oled_text_color_do') +
@@ -621,6 +625,11 @@
     /* 第八十六轮：初始化 / 阻塞·非阻塞读取 / 等待秒数读取 / 取序列号 */
     rfid: { name: 'RFID 射频卡', colour: C.color, types: ['zk_rfid_init', 'zk_rfid_scan',
       'zk_rfid_scan_wait', 'zk_rfid_id'] },
+    /* 第九十四轮：心率血氧模块（MAX30102 / bluebit） */
+    heartRate: {
+      name: '心率血氧模块', colour: C.heart,
+      types: ['zk_hr_init', 'zk_hr_measure', 'zk_hr_result']
+    },
     speech2: { name: '离线语音识别', colour: C.mic, types: ['zk_speech2_init', 'zk_speech2_result'] },
     /* 第六十轮：画笔（拓展库「其他」类别里的设备，非硬件）。
        分类名用「画笔」，与 Scratch 一致；积木只作用于舞台。 */

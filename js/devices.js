@@ -142,7 +142,10 @@
     fan: function (s) {
       return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 48 48">' +
         '<circle cx="24" cy="24" r="5" fill="#9aa3ad"/>' +
-        '<g class="fan-spin" style="transform-box:view-box;transform-origin:24px 24px">' +
+        /* 第九十四轮：卡片头的小图标是静态标识，不能带 fan-spin，
+           否则 sim-board 的 querySelector('.fan-spin') 会命中它，
+           变成「左上角小图标转、仿真风扇不转」。 */
+        '<g class="fan-static" style="transform-box:view-box;transform-origin:24px 24px">' +
         '<path d="M24 24 Q14 6 12 16 Q14 22 24 24 Z" fill="#7ec8e3"/>' +
         '<path d="M24 24 Q42 14 32 12 Q26 14 24 24 Z" fill="#5aa8cc"/>' +
         '<path d="M24 24 Q34 42 36 32 Q34 26 24 24 Z" fill="#7ec8e3"/>' +
@@ -622,6 +625,88 @@
       '</svg>';
   };
 
+  /* 第九十四轮：心率血氧模块（MAX30102，I2C）
+     图标按产品图重画：黑色圆角外壳 + 红色底边 + 灰色椭圆感应区。
+     拓展库大卡片用真实产品图（DEVICE_LIST 里的 photo 字段）。 */
+  ICONS.heartRate = function (sz) {
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 48 48">' +
+      '<rect x="4" y="12" width="40" height="25" rx="4" fill="#2b2f36"/>' +
+      '<rect x="4" y="31" width="40" height="6" rx="3" fill="#e8402f"/>' +
+      '<ellipse cx="28" cy="24" rx="10" ry="7" fill="#4a5058"/>' +
+      '<ellipse cx="28" cy="24" rx="6.5" ry="4.5" fill="#393e45"/>' +
+      '<circle cx="11" cy="18" r="2.1" fill="#f05a4a"/>' +
+      '<circle cx="11" cy="30" r="2.1" fill="#f05a4a"/>' +
+      '<g stroke="#c9d1d9" stroke-width="1"><line x1="38" y1="19" x2="38" y2="28"/>' +
+      '<line x1="40" y1="19" x2="40" y2="28"/></g>' +
+      '</svg>';
+  };
+
+  /* 第九十六轮：心率血氧模块「大矢量图」（拓展库卡片专用）
+     产品图只有 337×183，放大到卡片里偏糊；这里按结构重新绘制一张
+     细节完整的 SVG：感应窗里的红光 / 红外 LED、心率波形、SpO₂ 标记、
+     I2C 四根引脚（VCC / GND / SDA / SCL）都画出来，任意缩放都清晰。 */
+  ZKB.deviceArt = function (id, w, h) {
+    if (ZKB.baseOf(id) !== 'heartRate') return '';
+    return '<svg class="ext-art" width="' + (w || 112) + '" height="' + (h || 64) +
+      '" viewBox="0 0 160 96" preserveAspectRatio="xMidYMid meet" role="img" ' +
+      'aria-label="心率血氧模块 MAX30102 矢量图">' +
+      '<defs>' +
+      '<linearGradient id="zkhr-case" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#3a4049"/><stop offset="1" stop-color="#22262c"/></linearGradient>' +
+      '<linearGradient id="zkhr-edge" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#ff5b4d"/><stop offset="1" stop-color="#c9251a"/></linearGradient>' +
+      '<radialGradient id="zkhr-glow"><stop offset="0" stop-color="#ff8a80" stop-opacity=".95"/>' +
+      '<stop offset="1" stop-color="#ff5252" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      /* 浅蓝底 + 细网格，和原来产品图的背景一致 */
+      '<rect x="0" y="0" width="160" height="96" rx="10" fill="#eaf3ff"/>' +
+      '<g stroke="#d5e5f7" stroke-width=".6" opacity=".8">' +
+      '<path d="M0 24h160M0 48h160M0 72h160M20 0v96M40 0v96M60 0v96M80 0v96' +
+      'M100 0v96M120 0v96M140 0v96"/></g>' +
+      '<ellipse cx="80" cy="78" rx="55" ry="5" fill="#b9cde2" opacity=".55"/>' +
+      /* 红色底边 + 黑色外壳 */
+      '<rect x="20" y="28" width="120" height="47" rx="8" fill="url(#zkhr-edge)"/>' +
+      '<rect x="20" y="18" width="120" height="47" rx="8" fill="url(#zkhr-case)" ' +
+      'stroke="#15181d" stroke-width="1.2"/>' +
+      '<path d="M27 20h106" stroke="#5c646e" stroke-width="1" opacity=".55"/>' +
+      /* 左侧两颗红色固定孔 */
+      '<circle cx="31" cy="27" r="5.5" fill="url(#zkhr-glow)"/>' +
+      '<circle cx="31" cy="55" r="5.5" fill="url(#zkhr-glow)"/>' +
+      '<circle cx="31" cy="27" r="3" fill="#7a1e18" stroke="#ff6a58" stroke-width=".9"/>' +
+      '<circle cx="31" cy="55" r="3" fill="#7a1e18" stroke="#ff6a58" stroke-width=".9"/>' +
+      /* 内凹感应窗 */
+      '<rect x="44" y="24" width="86" height="35" rx="3" fill="#12151a" stroke="#59626d" stroke-width="1"/>' +
+      '<ellipse cx="84" cy="41.5" rx="25" ry="13.5" fill="#4a5058" stroke="#737d88" stroke-width="1"/>' +
+      '<ellipse cx="84" cy="41.5" rx="18" ry="9" fill="#343a42"/>' +
+      /* 红光 + 红外 LED 发光点 */
+      '<circle cx="75" cy="41.5" r="8" fill="url(#zkhr-glow)"/>' +
+      '<circle cx="93" cy="41.5" r="8" fill="url(#zkhr-glow)" opacity=".65"/>' +
+      '<circle cx="75" cy="41.5" r="2.6" fill="#ff5252"/>' +
+      '<circle cx="93" cy="41.5" r="2.6" fill="#b64a52"/>' +
+      /* 心率波形：学生一眼看出这块板测什么 */
+      '<path d="M52 42h9l4-8 6 16 5-8h13l3-6 4 12 3-6h16" fill="none" ' +
+      'stroke="#ff6b6b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' +
+      /* 右侧丝印 */
+      '<text x="126" y="33" font-size="8" font-weight="bold" fill="#e8edf3" ' +
+      'font-family="Arial, sans-serif" text-anchor="middle">SpO₂</text>' +
+      '<text x="126" y="53" font-size="7" fill="#aeb8c4" ' +
+      'font-family="Arial, sans-serif" text-anchor="middle">BPM</text>' +
+      /* 下沿红色板露出的一线 + 型号丝印 */
+      '<path d="M23 65h114" stroke="#ff8878" stroke-width="1.4" opacity=".85"/>' +
+      '<text x="80" y="61" font-size="6.5" fill="#c9d1d9" ' +
+      'font-family="Arial, sans-serif" text-anchor="middle">MAX30102 · I²C</text>' +
+      /* I2C 4Pin 金手指与标注 */
+      '<g fill="#c9a23c" stroke="#9e7c22" stroke-width=".5">' +
+      '<rect x="36" y="72" width="9" height="14" rx="1.5"/>' +
+      '<rect x="62" y="72" width="9" height="14" rx="1.5"/>' +
+      '<rect x="90" y="72" width="9" height="14" rx="1.5"/>' +
+      '<rect x="116" y="72" width="9" height="14" rx="1.5"/></g>' +
+      '<g font-size="6" fill="#5b6b7c" font-family="Arial, sans-serif" text-anchor="middle">' +
+      '<text x="40.5" y="92">VCC</text><text x="66.5" y="92">GND</text>' +
+      '<text x="94.5" y="92">SDA</text><text x="120.5" y="92">SCL</text></g>' +
+      '</svg>';
+  };
+
   /* ---------------- 设备清单 ---------------- */
   ZKB.DEVICE_LIST = [
     { id: 'dht', name: '温湿度传感器', desc: 'DHT11 数字温湿度', pins: ['P1'], cat: 'sensor' },
@@ -718,6 +803,13 @@
     {
       id: 'ble', name: '蓝牙', desc: '蓝牙键盘 / 鼠标（BLE HID），无线控制电脑与手机',
       pins: ['2.4G'], cat: 'network'
+    },
+    /* 第九十四轮：心率血氧模块（参考 心率血氧模块积木.mxml / .py + bluebit MAX30102） */
+    {
+      id: 'heartRate', name: '心率血氧模块',
+      desc: 'MAX30102（I2C）指尖心率 / 血氧测量',
+      pins: ['I2C_5V'], cat: 'sensor',
+      photo: 'assets/heart-rate-module.png', art: true
     }
   ];
 

@@ -92,7 +92,8 @@
     /* 第二十九轮：八年级新增硬件
        magnetic / qrcode 为板载器件（磁力机在 I2C 上，二维码纯软件），给 4Pin 表示走 I2C 口；
        gps / speech2 是 UART 模块，2Pin 接 IO 口；rfid 是 I2C 设备，4Pin。 */
-    magnetic: 4, qrcode: 4, gps: 2, speech2: 2, rfid: 4
+    magnetic: 4, qrcode: 4, gps: 2, speech2: 2, rfid: 4,
+    heartRate: 4   /* 第九十四轮：MAX30102 是 I2C 4Pin 模块 */
   };
 
   /* M 口成对（第十三轮）：M1+/M1- 为一组、M2+/M2- 为一组。
@@ -139,6 +140,7 @@
     /* I2C 口族（4Pin） */
     color: 'i2c', camera: 'i2c', powerMeter: 'i2c', gravity: 'i2c',
     baro: 'i2c', magnetic: 'i2c', qrcode: 'i2c', rfid: 'i2c', relay: 'i2c',
+    heartRate: 'i2c',   /* 第九十四轮：心率血氧模块走 I2C 口 */
     /* M 口族（2Pin 电机驱动） */
     heater: 'motor', car: 'motor', motor: 'motor', robot: 'motor', traceCar: 'motor',
     /* 网络 / 串口模块（固定 P13 / P14 / P15） */
@@ -188,7 +190,8 @@
     ntp: ['P13', 'P14', 'P15'], mqtt: ['P13', 'P14', 'P15'],
     /* 第二十九轮：八年级新增硬件 */
     magnetic: ['I2C_5V', 'I2C_3V3_A'], qrcode: ['I2C_5V', 'I2C_3V3_A'],
-    gps: ['P13', 'P15'], speech2: ['P13', 'P15'], rfid: ['I2C_5V', 'I2C_3V3_A']
+    gps: ['P13', 'P15'], speech2: ['P13', 'P15'], rfid: ['I2C_5V', 'I2C_3V3_A'],
+    heartRate: ['I2C_5V', 'I2C_3V3_A']
   };
   /* 过滤掉扩展板上不存在的接口（防止推荐到P3/P4/P5 等） */
   (function () {

@@ -645,6 +645,10 @@ rect.zk-board-group{
   border-radius:2px; background:#05070a; image-rendering:pixelated;
   box-shadow:0 0 8px rgba(0,0,0,.6) inset; z-index:2;
 }
+/* 第九十七轮：屏幕正在显示内容时的柔光 */
+.b3-oled.glowing{
+  box-shadow:0 0 8px rgba(0,0,0,.6) inset, 0 0 16px rgba(120,200,255,.55);
+}
 .b3-pressable{cursor:pointer;}
 /* 传感器/按键：透明热区平时不可见，悬停时给出光晕提示（说明哪里能点） */
 .b3-pressable{cursor:pointer;}
@@ -1335,6 +1339,70 @@ body.zk-stage-full{overflow:hidden;}
 
 /* ============ 虚拟仿真 ============ */
 #sim-view{background:linear-gradient(180deg,#eef3f8,#e4eaf1);}
+
+/* ---------- 第九十四轮：更换主控（掌控板 / 掌控板 3.0） ---------- */
+#btn-board-switch{
+  position:absolute; right:12px; top:8px; z-index:72;
+  height:30px; padding:0 12px; border-radius:15px;
+  border:1px solid #cbd5e1; background:rgba(255,255,255,.95);
+  color:#0f2744; font-size:12px; font-weight:700; cursor:pointer;
+  box-shadow:0 2px 8px rgba(15,39,68,.14);
+}
+#btn-board-switch:hover{border-color:#1a73e8; color:#1a73e8;}
+#board-switch-menu{
+  position:absolute; right:12px; top:44px; z-index:73;
+  min-width:152px; padding:8px; border-radius:12px;
+  background:#fff; border:1px solid #e2e8f0;
+  box-shadow:0 10px 28px rgba(15,39,68,.2);
+}
+#board-switch-menu .bsm-title{font-size:11px; color:#94a3b8; padding:2px 8px 6px; font-weight:700;}
+#board-switch-menu button{
+  display:block; width:100%; text-align:left; padding:8px 10px;
+  border:none; border-radius:8px; background:#fff; color:#334155;
+  font-size:13px; cursor:pointer;
+}
+#board-switch-menu button:hover{background:#eff6ff; color:#1a73e8;}
+#board-switch-menu button.on{background:#e8f1ff; color:#1a73e8; font-weight:700;}
+#board-switch-menu button.on:after{content:"✓"; float:right;}
+
+/* 掌控板 3.0 仿真板：正/背面用真实产品图，交互用透明热区覆盖 */
+.zk-board3{overflow:hidden; border-radius:24px;}
+.zk-board3 .b3-photo{width:100%; height:100%; display:block; border-radius:24px;}
+.b3-hot{position:absolute; background:transparent; border:none; padding:0; cursor:pointer;
+  border-radius:50%; transition:background .12s, box-shadow .12s;}
+.b3-hot:focus{outline:2px solid rgba(26,115,232,.65); outline-offset:1px;}
+.b3-hot.b3-light{border-radius:8px;}
+/* 第九十五轮：A/B 按键、麦克风、光敏传感器、PYTHON 金手指可点击的视觉反馈 */
+.b3-hot:hover, .zk-board3 .b3-touch:hover{
+  background:rgba(66,165,255,.18); box-shadow:inset 0 0 0 2px rgba(90,180,255,.8);
+}
+.b3-hot.pressed, .b3-hot:active,
+.zk-board3 .b3-touch.pressed, .zk-board3 .b3-touch:active{
+  background:rgba(255,210,63,.36);
+  box-shadow:inset 0 0 0 2px #ffd23f, 0 0 12px rgba(255,210,63,.85);
+}
+.zk-board3 .b3-oled{
+  position:absolute; left:18%; top:27%; width:64%; height:41%;
+  background:#05070a; border-radius:6px;
+}
+.zk-board3 .b3-touch{position:absolute; top:80%; height:11%; cursor:pointer;
+  border-radius:6px; transition:background .12s, box-shadow .12s;}
+.zk-board3 .b3-side-btn{
+  position:absolute; bottom:8px; z-index:3; height:26px; padding:0 10px;
+  border:1px solid rgba(255,255,255,.5); border-radius:13px;
+  background:rgba(15,39,68,.82); color:#fff; font-size:12px; cursor:pointer;
+}
+.zk-board3 #btn-shake{left:8px;}
+.zk-board3 #btn-board-flip{right:8px;}
+/* 第九十七轮：产品图模式下切回 3D 立体模型 */
+/* 第九十七轮：3.0 立体板按官方功能图重绘，板边条与丝印会挡住元件，隐藏厚度条 */
+.b3-scene.model3 .b3-edge{display:none;}
+.zk-board3 #btn-board-model{left:8px;top:8px;bottom:auto;}
+.zk-board3 .b3-board-tag{
+  position:absolute; left:50%; top:6px; transform:translateX(-50%);
+  z-index:3; font-size:11px; font-weight:700; color:#fff;
+  background:rgba(15,39,68,.72); padding:3px 10px; border-radius:10px;
+}
 #sim-scroll{flex:1; overflow:auto; padding:14px 14px 70px;}
 #sim-board-wrap{display:flex; justify-content:center;}
 .sim-section-title{
@@ -1840,6 +1908,10 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 .ext-card:hover{border-color:#6c5ce7; transform:translateY(-3px); box-shadow:0 8px 20px rgba(108,92,231,.15);}
 .ext-card.added{border-color:#3ddc84; background:#f0fbf4;}
 .ext-icon{display:flex; align-items:center; justify-content:center; height:64px; margin-bottom:10px;}
+/* 第九十四轮：带真实产品图的拓展设备卡片（产品图保留作兜底） */
+.ext-photo{width:100%; height:64px; object-fit:contain; border-radius:8px; background:#eaf3ff;}
+/* 第九十六轮：心率血氧模块重绘的大矢量图，铺满图标位且保持比例 */
+.ext-art{display:block; max-width:100%; height:64px; border-radius:8px;}
 .ext-name{font-size:14px; font-weight:600; color:#2b2f36; margin-bottom:4px;}
 .ext-desc{font-size:11px; color:#8a93a0; line-height:1.4; min-height:30px;}
 .add-tag{
@@ -2256,10 +2328,17 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
  * 板载麦克风 / 光线 调节浮层
  * ============================================================ */
 #sensor-panel{
-  position:absolute; left:10px; top:46px; z-index:60;
+  /* 第九十四轮：默认贴在仿真区左上角，并让 #sim-scroll 内容右移让位，
+     不再浮在掌控板正面挡住按键与屏幕 */
+  position:absolute; left:8px; top:8px; z-index:60;
   background:#fff; border-radius:16px; box-shadow:0 12px 36px rgba(40,50,80,.22);
   padding:12px 14px 14px; width:168px;
 }
+#sensor-panel.dragging{cursor:move; box-shadow:0 18px 44px rgba(40,50,80,.32);}
+#sensor-panel .sp-head{cursor:move;}
+/* 面板的具体坐标由 sim-board.js 按掌控板实测位置计算（见 applySensorDock），
+   这里不再写死 padding，避免与自动计算的内边距互相覆盖。 */
+#sensor-panel.hidden{display:none;}
 .sp-head{
   display:flex; align-items:center; justify-content:space-between;
   font-size:12px; font-weight:bold; color:#3a424d; margin-bottom:10px;

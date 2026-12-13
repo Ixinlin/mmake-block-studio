@@ -190,6 +190,26 @@
       HAS_CN(b.getInputTargetBlock('T')) + ');\n';
   };
 
+  /* ============================================================
+   * 第九十四轮：心率血氧模块 + 屏幕 4 行制显示 / 清除
+   * ============================================================ */
+  F['zk_hr_init'] = function () { return 'S.hr.init();\n'; };
+  F['zk_hr_measure'] = function () { return 'S.hr.measure();\n'; };
+  F['zk_hr_result'] = function (b) {
+    return ['S.hr.result("' + (b.getFieldValue('SEL') || 'ir_D') + '")', NONE];
+  };
+  function line4No(b) {
+    var n = parseInt(b.getFieldValue('LINE'), 10) || 1;
+    return Math.max(1, Math.min(4, n));
+  }
+  F['zk_oled_text_line'] = function (b) {
+    return 'S.oled.line4(' + v(b, 'T', '""') + ', ' + line4No(b) + ', ' +
+      HAS_CN(b.getInputTargetBlock('T')) + ');\n';
+  };
+  F['zk_oled_clear_line'] = function (b) {
+    return 'S.oled.clearLine(' + line4No(b) + ');\n';
+  };
+
   F['zk_str2num'] = function (b) {
     var fn = b.getFieldValue('TYPE') === 'float' ? 'parseFloat' : 'parseInt';
     return [fn + '(' + v(b, 'S', '""') + ')', NONE];

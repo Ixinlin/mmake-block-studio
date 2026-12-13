@@ -79,7 +79,10 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake-source.png'), path.join(OUT, 'docs/log
 copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake.png'));
 /* 第九十二轮：README 界面预览用的截图，必须随仓库一起分发，否则 GitHub 上图片会裂 */
 ['docs/shot-r90-stage.png', 'docs/shot-r85-cards.png',
-  'docs/shot-r72-wire.png', 'docs/shot-r91-fan.png'].forEach(function (rel) {
+  'docs/shot-r72-wire.png', 'docs/shot-r91-fan.png',
+  /* 4.11.39（R94–R98）：心率血氧、3.0 3D / 2D 模型、贴板传感器弹窗 */
+  'docs/shot-r96-heart-art.png', 'docs/shot-r97-board3-3d.png',
+  'docs/shot-r98-board3-2d.png', 'docs/shot-r95-panel-dock.png'].forEach(function (rel) {
   copyFile(path.join(ROOT, rel), path.join(OUT, rel));
 });
 /* 真实浏览器校验（可选，需要 npx playwright install chromium） */
@@ -105,7 +108,10 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake
   'browser-check-r88.js',
   'browser-check-r89.js',
   'browser-check-r90.js',
-  'browser-check-r91.js'].forEach(function (f) {
+  'browser-check-r91.js',
+  'browser-check-r94.js', 'browser-check-r95.js',
+  'browser-check-r96.js', 'browser-check-r97.js',
+  'browser-check-r98.js'].forEach(function (f) {
   const src = path.join(ROOT, 'tools', f);
   if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'tools', f));
 });

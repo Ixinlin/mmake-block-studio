@@ -141,7 +141,9 @@
        就会在同一个「逻辑」分类里出现两种蓝，学生分不清哪些是
        配套的一组。这里直接对齐 Blockly 默认数学色，
        让自建积木和它替代的内置积木看起来是一套。 */
-    math_block: '#5b67a5'
+    math_block: '#5b67a5',
+    /* 第九十四轮：心率血氧模块（参考图里的蓝紫色积木） */
+    heart: '#5b6bc8'
   };
   ZKB.COLORS = C;
 
@@ -4144,6 +4146,65 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     previousStatement: null, nextStatement: null, colour: C.net, inputsInline: true,
     tooltip: '把 MQTT 消息弹窗显示出来（含主题、内容、时间），同时在控制台打印。' +
       '常接在「当 MQTT 主题…收到消息时」下面，口里默认放「MQTT 收到的消息内容」'
+  });
+
+  /* ============================================================
+   * 第九十四轮（一）：心率血氧模块（MAX30102 / bluebit，I2C）
+   *
+   * 官方参考：参考资料/参考/心率血氧模块积木.mxml 与 .py
+   *   mpython_bluebit_max30102_init
+   *       → from bluebit import MAX30102; max30102 = MAX30102()
+   *   mpython_bluebit_max30102_measurement
+   *       → max30102.measurement()（约 30~60 秒）
+   *   mpython_bluebit_max30102_result（field select）
+   *       → max30102.ir_D（心率 BPM）/ max30102.red_D（血氧饱和度 %）
+   * 固件依据：mpython-master/port/modules/max30102.py 的 measurement()
+   *   用 hrcalc.calc_hr_and_spo2 分别算出 ir_avg（心率）与 red_avg（血氧）。
+   * ============================================================ */
+  def('zk_hr_init', {
+    message0: 'I2C心率血氧模块初始化',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.heart,
+    tooltip: 'from bluebit import MAX30102；max30102 = MAX30102()。使用前先初始化一次'
+  });
+
+  def('zk_hr_measure', {
+    message0: '启动测量（30-60秒）',
+    args0: [], previousStatement: null, nextStatement: null, colour: C.heart,
+    tooltip: 'max30102.measurement()：指尖放在感应区保持不动，约 30~60 秒后得到心率与血氧'
+  });
+
+  def('zk_hr_result', {
+    message0: '%1',
+    args0: [{
+      type: 'field_dropdown', name: 'SEL',
+      options: [['心率BPM', 'ir_D'], ['血氧饱和度%', 'red_D']]
+    }],
+    output: 'Number', colour: C.heart,
+    tooltip: '读取最近一次测量结果：心率BPM = ir_D，血氧饱和度% = red_D；未测量时返回 0'
+  });
+
+  /* ============================================================
+   * 第九十四轮（二）：屏幕按行显示 / 按行清除
+   * OLED 128×64 分成 4 行、每行 16 像素高，与已有「第 N 行显示」（5 行制）
+   * 互不干扰：老工程继续用 zk_oled_line5，新积木走 4 行制。
+   * ============================================================ */
+  var LINE4_OPTIONS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
+
+  def('zk_oled_text_line', {
+    message0: '屏幕显示文字 %1 在第 %2 行',
+    args0: [
+      { type: 'input_value', name: 'T' },
+      { type: 'field_dropdown', name: 'LINE', options: LINE4_OPTIONS }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
+    tooltip: '在 OLED 第 1~4 行中的某一行显示文字（每行 16 像素高），会先擦掉该行旧内容'
+  });
+
+  def('zk_oled_clear_line', {
+    message0: '清除第 %1 行',
+    args0: [{ type: 'field_dropdown', name: 'LINE', options: LINE4_OPTIONS }],
+    previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
+    tooltip: '只擦掉 OLED 上指定那一行的内容，其余三行不变'
   });
 
 })(window);

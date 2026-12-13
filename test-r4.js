@@ -201,8 +201,10 @@ server.listen(0, async () => {
     const scr = /<rect x="66" y="(\d+)" width="288" height="128"/.exec(h);
     check('TFT 屏幕存在', !!scr);
     if (scr) check('TFT 屏幕 y=66（已上移）', scr[1] === '66', scr[1]);
-    check('麦克风已上移（cy≤100）', /<circle cx="34" cy="(9[0-9]|10[0-2])"/.test(h) ||
-      /data-k="sound"[\s\S]{0,200}cy="(9[0-9]|10[0-2])"/.test(h));
+    /* 第九十八轮：麦克风与光线感应区调整为 48×64 且水平对齐，图标中心 cy=104 */
+    check('麦克风已上移并与光线传感器水平对齐（cy≤109）',
+      /<circle cx="34" cy="(9[0-9]|10[0-9])"/.test(h) ||
+      /data-k="sound"[\s\S]{0,200}cy="(9[0-9]|10[0-9])"/.test(h));
     check('光线传感器存在', /data-k="light"/.test(h));
     check('RGB 灯珠已同步（id=b3-rgb-0..2）',
       /id="b3-rgb-0"/.test(h) && /id="b3-rgb-2"/.test(h));

@@ -16,6 +16,8 @@
   var host = null, wireSvg = null, devLayer = null;
   var flip = false;            // false=正面, true=背面
   var flipped = false;         // 是否已翻转
+  /* 第九十七轮：3D 模型当前对应哪块主控（mpython2 / mpython3） */
+  var mainModel = 'mpython2';
 
   /* ============================================================
    * 拓展硬件 3D 模型库（依据 DFRobot 资料）
@@ -643,6 +645,40 @@
     }
   };
 
+  /* 第九十五轮：心率血氧模块（MAX30102）矢量图
+     按 assets/heart-rate-module.png 产品图重绘：黑色圆角外壳 + 下沿红色
+     电路板 + 内凹感应窗 + 灰色椭圆传感区 + 左侧两颗红孔 + 右侧三条丝印，
+     底部补上 I2C 4Pin 金手指（硬件连线里按 4Pin I2C 设备接线）。
+     纯 SVG，硬件连线缩放与放大都不失真。 */
+  MODELS.heartRate = {
+    label: '心率血氧模块', kind: 'i2c', size: 88,
+    thumb: function () {
+      return vec(
+        '<rect x="5" y="13" width="54" height="34" rx="5" fill="#e8402f"/>' +
+        '<rect x="5" y="7" width="54" height="34" rx="5" fill="#2b2f36" stroke="#171a1f" stroke-width="1.2"/>' +
+        '<path d="M10 9h44" stroke="#4a5058" stroke-width="1.2" opacity=".7"/>' +
+        /* 左侧两颗红色定位孔 */
+        '<circle cx="14" cy="15" r="2.6" fill="#7a1e18" stroke="#f05a4a" stroke-width="1"/>' +
+        '<circle cx="14" cy="33" r="2.6" fill="#7a1e18" stroke="#f05a4a" stroke-width="1"/>' +
+        /* 内凹的感应窗 */
+        '<rect x="21" y="14" width="33" height="23" rx="2" fill="#14171b" stroke="#474e57" stroke-width="1"/>' +
+        '<ellipse cx="36.5" cy="25.5" rx="11" ry="7.6" fill="#4a5058" stroke="#5f6872" stroke-width="1"/>' +
+        '<ellipse cx="36.5" cy="25.5" rx="7.6" ry="5" fill="#393e45"/>' +
+        '<text x="36.5" y="27.2" font-size="3.4" fill="#a9b1ba" text-anchor="middle" ' +
+        'font-family="Arial, sans-serif">MAX</text>' +
+        /* 右侧三条白色丝印 */
+        '<g stroke="#d7dde4" stroke-width="1" opacity=".85">' +
+        '<path d="M49 18v12M51.5 18v12M54 18v12"/></g>' +
+        /* 下沿红色板露出的一线 */
+        '<path d="M6 40h52" stroke="#ff6a58" stroke-width="1.4" opacity=".8"/>' +
+        /* I2C 4Pin 金手指 */
+        '<g fill="#c9a23c"><rect x="14" y="46" width="4" height="8" rx="1"/>' +
+        '<rect x="24" y="46" width="4" height="8" rx="1"/>' +
+        '<rect x="36" y="46" width="4" height="8" rx="1"/>' +
+        '<rect x="46" y="46" width="4" height="8" rx="1"/></g>');
+    }
+  };
+
   function deviceModel(id) {
     var m = MODELS[id];
     if (!m) return null;
@@ -726,33 +762,29 @@
       '<circle cx="338" cy="32" r="15.5" fill="none" stroke="#a8862a" stroke-width="1" opacity=".7"/>' +
       '</g>' +
       '<text x="378" y="40" text-anchor="middle" fill="#f0f3f6" font-size="22" font-weight="bold">B</text>' +
-      /* ---- 中间：两个指示灯柱 + RGB 三灯 ---- */
-      '<rect x="176" y="6" width="4" height="10" rx="2" fill="#7d868f"/>' +
-      '<rect x="176" y="22" width="4" height="10" rx="2" fill="#7d868f"/>' +
-      '<rect x="228" y="6" width="4" height="10" rx="2" fill="#7d868f"/>' +
-      '<rect x="228" y="22" width="4" height="10" rx="2" fill="#7d868f"/>' +
-      /* RGB 三灯：加大灯珠 + 金色外框 + 外圈光晕（第三十七轮：间距拉开到 33） */
+      /* ---- 中间：RGB 三灯（第九十八轮：删掉充电口两侧多余的竖向虚线柱） ---- */
       rgbLamp('b3-rgb-0', RGB_CX[0]) +
       rgbLamp('b3-rgb-1', RGB_CX[1]) +
       rgbLamp('b3-rgb-2', RGB_CX[2]) +
-      /* ---- 麦克风（左）与光线传感器（右）：位于屏幕两侧，整体上移 ---- */
+      /* ---- 麦克风（左）与光线传感器（右）
+         第九十八轮：感应区统一为 48×64、同一 y 起点，左右对称水平对齐；
+         点击任一区域都弹出「板载传感器调节」弹窗 ---- */
       '<g class="b3-pressable" data-act="sensor" data-k="sound" title="麦克风（点击调节声音）">' +
-      /* 透明热区：把可点击范围扩大到 46×46，便于点中 */
-      '<rect x="10" y="72" width="48" height="48" rx="10" fill="transparent"/>' +
-      '<circle cx="34" cy="96" r="13" fill="none" stroke="#d8dde2" stroke-width="2"/>' +
-      '<circle cx="34" cy="96" r="4" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
-      '<path d="M28,100 q6,7 12,0" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
-      '<path d="M24,96 v2 a10,10 0 0 0 20,0 v-2" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
-      '<circle cx="34" cy="126" r="12" fill="none" stroke="#d8dde2" stroke-width="2.4"/>' +
+      '<rect x="10" y="82" width="48" height="64" rx="12" fill="transparent"/>' +
+      '<circle cx="34" cy="104" r="12" fill="none" stroke="#d8dde2" stroke-width="2"/>' +
+      '<circle cx="34" cy="104" r="3.6" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<path d="M28,108 q6,7 12,0" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<path d="M24,104 v2 a10,10 0 0 0 20,0 v-2" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<circle cx="34" cy="130" r="9" fill="none" stroke="#d8dde2" stroke-width="2.2"/>' +
       '</g>' +
       '<g class="b3-pressable" data-act="sensor" data-k="light" title="光线传感器（点击调节光线）">' +
-      /* 透明热区：把可点击范围扩大到 56×56 */
-      '<rect x="360" y="88" width="54" height="56" rx="12" fill="transparent"/>' +
-      '<circle cx="386" cy="112" r="7" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
-      '<circle cx="386" cy="112" r="2.4" fill="none" stroke="#d8dde2" stroke-width="1.2"/>' +
-      '<path d="M386,100 v-6 M386,124 v6 M374,112 h-6 M398,112 h6" stroke="#d8dde2" stroke-width="1.4"/>' +
-      '<rect x="373" y="130" width="26" height="9" rx="2" fill="#e2603c"/>' +
-      '<rect x="373" y="132" width="13" height="5" fill="#f5f7f9"/>' +
+      '<rect x="362" y="82" width="48" height="64" rx="12" fill="transparent"/>' +
+      '<circle cx="386" cy="104" r="12" fill="none" stroke="#d8dde2" stroke-width="2"/>' +
+      '<circle cx="386" cy="104" r="3.6" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<path d="M386,90 v-4 M386,118 v4 M372,104 h-4 M400,104 h4" ' +
+      'stroke="#d8dde2" stroke-width="1.4"/>' +
+      '<circle cx="386" cy="130" r="9" fill="none" stroke="#d8dde2" stroke-width="2.2"/>' +
+      '<rect x="377" y="127" width="18" height="6" rx="2" fill="#e2603c"/>' +
       '</g>' +
       /* ---- TFT 屏幕（白色外框 + 黑色屏面），上移 ---- */
       '<rect x="66" y="66" width="288" height="128" rx="4" fill="#f4f6f8"/>' +
@@ -915,6 +947,145 @@
     return s;
   }
 
+  /* ============================================================
+   * 第九十七轮：掌控板 3.0 的 3D 立体模型（正 / 反面）
+   * 与 2.0 共用同一套场景、翻转 / 摇晃 / 2D-3D 视角与事件协议；
+   * 屏幕画布仍叫 #b3-oled，RGB 灯珠仍叫 b3-rgb-0/1/2，
+   * 所以 sim-engine 的屏幕绘制与 syncRGB 的灯光效果无需改动。
+   * 外形按官方正面 / 背面功能介绍图重绘：
+   *   正面 A/B 金色圆环在上方两角、TFT 彩屏居中、
+   *   左右麦克风双圆孔、屏幕下方光敏传感器、底部 PYTHON 金手指。
+   * ============================================================ */
+  function faceFront3() {
+    var s = '';
+    /* ---- 板体 ---- */
+    s += '<rect x="0" y="0" width="420" height="260" rx="16" fill="#15181c"/>';
+    s += '<rect x="3" y="3" width="414" height="254" rx="14" fill="#252a31"/>';
+    s += '<path d="M12 12h396" stroke="#3a424c" stroke-width="1" opacity=".6"/>';
+    /* TYPE-C 充电口（上边缘正中） */
+    s += '<rect x="186" y="0" width="48" height="12" rx="3" fill="#b6bec6"/>';
+    s += '<rect x="194" y="3" width="32" height="8" rx="2" fill="#59636d"/>';
+    /* 顶部型号丝印放在 TYPE-C 下方会与排针 / RGB 灯挤在一起，
+       型号文字已在屏幕下边框标出，这里不再重复 */
+    /* ---- A 键（圆环 + 周围小孔） ---- */
+    s += '<text x="72" y="48" text-anchor="middle" fill="#f0f3f6" font-size="24" ' +
+      'font-weight="bold" font-family="Arial, sans-serif">A</text>';
+    s += '<g class="b3-pressable" data-act="btn" data-key="A" title="按键 A">' +
+      '<circle cx="121" cy="40" r="26" fill="transparent"/>' +
+      '<circle cx="121" cy="40" r="20" fill="#e8c24a"/>' +
+      '<circle cx="121" cy="40" r="14.5" fill="#f5f7f9"/>' +
+      '<circle cx="121" cy="40" r="14.5" fill="none" stroke="#c9a83c" stroke-width="1.5"/>' +
+      ringHoles(121, 40, 18, 16, 10) + '</g>';
+    /* ---- B 键 ---- */
+    s += '<g class="b3-pressable" data-act="btn" data-key="B" title="按键 B">' +
+      '<circle cx="299" cy="40" r="26" fill="transparent"/>' +
+      '<circle cx="299" cy="40" r="20" fill="#e8c24a"/>' +
+      '<circle cx="299" cy="40" r="14.5" fill="#f5f7f9"/>' +
+      '<circle cx="299" cy="40" r="14.5" fill="none" stroke="#c9a83c" stroke-width="1.5"/>' +
+      ringHoles(299, 40, 18, 16, 10) + '</g>';
+    s += '<text x="348" y="48" text-anchor="middle" fill="#f0f3f6" font-size="24" ' +
+      'font-weight="bold" font-family="Arial, sans-serif">B</text>';
+    /* A/B 之间的扩展排针 */
+    for (var i = 0; i < 6; i++) {
+      s += '<rect x="' + (176 + i * 12) + '" y="27" width="7" height="12" rx="1.5" ' +
+        'fill="#d9b347"/>';
+    }
+    /* ---- RGB 三颗灯珠（灯光效果挂在这些 id 上） ---- */
+    s += rgbLamp('b3-rgb-0', 190) + rgbLamp('b3-rgb-1', 210) + rgbLamp('b3-rgb-2', 230);
+    /* ---- 左右麦克风（各有上下两个圆孔，热区一次覆盖） ---- */
+    s += '<g class="b3-pressable" data-act="sensor" data-k="sound" title="麦克风（点击调节麦克风）">' +
+      '<rect x="8" y="82" width="52" height="72" rx="10" fill="transparent"/>' +
+      '<circle cx="34" cy="110" r="13" fill="none" stroke="#d8dde2" stroke-width="2"/>' +
+      '<circle cx="34" cy="110" r="4" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<path d="M28,114 q6,7 12,0" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<circle cx="34" cy="140" r="12" fill="none" stroke="#d8dde2" stroke-width="2.4"/>' +
+      '</g>';
+    s += '<g class="b3-pressable" data-act="sensor" data-k="sound" title="麦克风 2（点击调节麦克风）">' +
+      '<rect x="360" y="82" width="52" height="72" rx="10" fill="transparent"/>' +
+      '<circle cx="386" cy="110" r="13" fill="none" stroke="#d8dde2" stroke-width="2"/>' +
+      '<circle cx="386" cy="110" r="4" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<path d="M380,114 q6,7 12,0" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
+      '<circle cx="386" cy="140" r="12" fill="none" stroke="#d8dde2" stroke-width="2.4"/>' +
+      '</g>';
+    /* ---- TFT 彩屏：坐标与 2.0 一致，画布 #b3-oled 自动落在同一区域 ---- */
+    s += '<rect x="66" y="66" width="288" height="128" rx="4" fill="#f4f6f8"/>' +
+      '<rect x="76" y="76" width="268" height="108" rx="3" fill="#05070a"/>';
+    /* 白色下边框内的丝印（只有 10px 高，字号要小，避免压到黑屏） */
+    s += '<text x="80" y="191" fill="#2b3138" font-size="10" ' +
+      'font-weight="bold">掌控板 3.0</text>' +
+      '<text x="340" y="191" text-anchor="end" fill="#8a939e" font-size="8" ' +
+      'font-family="monospace">I2C · 0x57</text>';
+    /* ---- 光敏传感器（屏幕下方正中，点击弹板载传感器面板） ---- */
+    s += '<g class="b3-pressable" data-act="sensor" data-k="light" title="光敏传感器（点击调节光线）">' +
+      '<rect x="186" y="199" width="48" height="22" rx="8" fill="transparent"/>' +
+      '<circle cx="210" cy="210" r="8" fill="none" stroke="#e8edf3" stroke-width="1.8"/>' +
+      '<circle cx="210" cy="210" r="2.6" fill="none" stroke="#e8edf3" stroke-width="1.2"/>' +
+      '<path d="M210,198 v-4 M210,222 v4 M198,210 h-4 M222,210 h4" ' +
+      'stroke="#e8edf3" stroke-width="1.4"/></g>';
+    /* ---- 底部 PYTHON 六个金色触摸焊盘 ---- */
+    var padNames = ['P', 'Y', 'T', 'H', 'O', 'N'];
+    var padCx = [42, 105, 168, 231, 294, 357];
+    for (var p = 0; p < padNames.length; p++) {
+      var cx = padCx[p];
+      s += '<g class="b3-pressable" data-act="touch" data-key="' + padNames[p] +
+        '" title="触摸焊盘 ' + padNames[p] + '（PYTHON 金手指）">' +
+        '<rect x="' + (cx - 24) + '" y="224" width="48" height="28" rx="3" ' +
+        'fill="#d4a83f" stroke="#a8862a" stroke-width="1"/>' +
+        '<path d="M' + (cx - 24) + ' 236h48" stroke="#f0d180" stroke-width="1" opacity=".7"/>' +
+        '<text x="' + cx + '" y="245" text-anchor="middle" fill="#3a3020" ' +
+        'font-size="19" font-weight="bold" font-family="Arial, sans-serif">' +
+        padNames[p] + '</text>' +
+        '<rect x="' + (cx - 24) + '" y="224" width="48" height="28" rx="3" ' +
+        'fill="transparent"/></g>';
+    }
+    return s;
+  }
+
+  function faceBack3() {
+    var s = '';
+    s += '<rect x="0" y="0" width="420" height="260" rx="16" fill="#121417"/>';
+    s += '<rect x="3" y="3" width="414" height="254" rx="14" fill="#1b1e22"/>';
+    /* TYPE-C 充电口 */
+    s += '<rect x="182" y="0" width="56" height="20" rx="4" fill="#b6bec6"/>' +
+      '<rect x="192" y="4" width="36" height="13" rx="2" fill="#5c656e"/>';
+    /* 两颗 A/B 键的背面焊盘 */
+    s += '<circle cx="121" cy="40" r="16" fill="#e8c24a"/>' +
+      '<circle cx="121" cy="40" r="11" fill="#1b1e22"/>' +
+      ringHoles(121, 40, 14, 14, 1.6);
+    s += '<circle cx="299" cy="40" r="16" fill="#e8c24a"/>' +
+      '<circle cx="299" cy="40" r="11" fill="#1b1e22"/>' +
+      ringHoles(299, 40, 14, 14, 1.6);
+    /* 六轴传感器 / 磁场传感器 */
+    s += smd(70, 66, 34, 22) + '<text x="87" y="80" text-anchor="middle" fill="#c9d1d9" ' +
+      'font-size="7">六轴</text>';
+    s += smd(316, 66, 34, 22) + '<text x="333" y="80" text-anchor="middle" fill="#c9d1d9" ' +
+      'font-size="7">磁场</text>';
+    /* 主芯片 */
+    s += '<rect x="148" y="92" width="124" height="66" rx="6" fill="#14171b" ' +
+      'stroke="#4a525c" stroke-width="1.4"/>';
+    s += '<text x="210" y="128" text-anchor="middle" fill="#e8ebef" font-size="17" ' +
+      'font-weight="bold" font-family="Arial, sans-serif">ESP32-S3</text>';
+    /* 喇叭（带音孔） */
+    s += '<circle cx="92" cy="164" r="27" fill="#2b3138" stroke="#59626d" stroke-width="1.4"/>' +
+      speaker(92, 164, 1.15);
+    /* RESET 按键 */
+    s += '<rect x="340" y="146" width="36" height="26" rx="3" fill="#e8e8ea" stroke="#9aa3ad"/>' +
+      '<text x="358" y="163" text-anchor="middle" fill="#2b3138" font-size="7" ' +
+      'font-weight="bold">RESET</text>';
+    /* 丝印与认证 */
+    s += '<text x="26" y="210" fill="#e8ebef" font-size="16" font-weight="bold">掌控板</text>' +
+      '<text x="118" y="210" fill="#e2603c" font-size="14" font-weight="bold">3.0</text>';
+    s += '<circle cx="210" cy="206" r="11" fill="none" stroke="#c9d1d9" stroke-width="1.3"/>' +
+      '<path d="M205,210 l5,-9 l5,9" fill="none" stroke="#c9d1d9" stroke-width="1.3"/>';
+    /* 背面同样有金手指（无 PYTHON 字母） */
+    for (var i = 0; i < 6; i++) {
+      var cx = 42 + i * 63;
+      s += '<rect x="' + (cx - 24) + '" y="224" width="48" height="28" rx="3" ' +
+        'fill="#d4a83f" stroke="#a8862a" stroke-width="1"/>';
+    }
+    return s;
+  }
+
   /* 贴片元件（矩形焊盘） */
   function smd(x, y, w, h) {
     return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
@@ -977,6 +1148,27 @@
     }).join('');
   }
 
+  /* 第九十八轮：掌控板 3.0 的 2D 标注层
+     按官方正面功能图逐项标注按钮与传感器，2D 视图里一眼能对照功能 */
+  function pinLabelsHTML3() {
+    var items = [
+      { t: 'TYPE-C 充电口', x: 43, y: 1.5, w: 14, a: 'c' },
+      { t: '按键 A', x: 20, y: 4, w: 10, a: 'l' },
+      { t: '按键 B', x: 70, y: 4, w: 10, a: 'r' },
+      { t: 'RGB LED', x: 41, y: 16, w: 18, a: 'c' },
+      { t: '麦克风 1', x: 1, y: 30, w: 14, a: 'r' },
+      { t: '麦克风 2', x: 85, y: 30, w: 14, a: 'r' },
+      { t: 'TFT 彩屏', x: 41, y: 27, w: 18, a: 'c' },
+      { t: '光敏传感器', x: 43, y: 76, w: 14, a: 'c' },
+      { t: 'PYTHON 触摸键', x: 39, y: 94, w: 22, a: 'c' }
+    ];
+    return items.map(function (it) {
+      return '<span class="b3-pin-label' + (it.a === 'r' ? ' r' : (it.a === 'l' ? ' l' : ' c')) +
+        '" style="left:' + it.x + '%;top:' + it.y + '%;width:' + it.w + '%">' +
+        '<i></i>' + it.t + '</span>';
+    }).join('');
+  }
+
   /* ============================================================
    * 构建 3D / 2D 场景
    *
@@ -987,27 +1179,36 @@
    * 两套视图共用同一份 SVG（faceFront / faceBack）与同一块 OLED 画布，
    * 因此切换时不需要重建画布，屏幕内容也不会丢。
    * ============================================================ */
-  function build() {
+  function build(model) {
     host = document.getElementById('sim-board-wrap');
     if (!host) { console.warn('未找到 #sim-board-wrap，跳过 3D 板构建'); return; }
+    /* 第九十七轮：同一套 3D 场景可渲染掌控板或掌控板 3.0，
+       仅需换正反面 SVG；灯光 / 屏幕 / 翻转 / 摇晃逻辑完全共用。 */
+    mainModel = (model === 'mpython3') ? 'mpython3' :
+      (model === 'mpython2' ? 'mpython2' : mainModel);
+    var frontSVG = (mainModel === 'mpython3') ? faceFront3() : faceFront();
+    var backSVG = (mainModel === 'mpython3') ? faceBack3() : faceBack();
+    flipped = false;
+    /* 高度以 2.0 板为基准，3.0 板按产品介绍图同样为 420×260 的 viewBox */
     /* 高度加高：留出「PYTHON」金手指字母的显示空间（虚拟仿真主视图） */
     host.innerHTML =
-      '<div class="b3-scene" id="b3-scene">' +
+      '<div class="b3-scene' + (mainModel === 'mpython3' ? ' model3' : '') + '" id="b3-scene">' +
       /* 板子（3D，可翻转）——板下不再显示硬件区，改由「硬件连接」弹窗承载 */
       '<div class="b3-board-wrap" id="b3-board-wrap">' +
       '<div class="b3-board" id="b3-board">' +
       '<div class="b3-face b3-front" id="b3-front">' +
-      '<svg viewBox="0 0 420 260" class="b3-svg">' + faceFront() + '</svg>' +
+      '<svg viewBox="0 0 420 260" class="b3-svg">' + frontSVG + '</svg>' +
       '<canvas id="b3-oled" width="128" height="64" class="b3-oled"></canvas>' +
       '</div>' +
       '<div class="b3-face b3-back" id="b3-back">' +
-      '<svg viewBox="0 0 420 260" class="b3-svg">' + faceBack() + '</svg>' +
+      '<svg viewBox="0 0 420 260" class="b3-svg">' + backSVG + '</svg>' +
       '</div>' +
       '<div class="b3-edge"></div>' +
       '</div>' +
       /* 2D 模式专用：引脚标注层（对照官方「引脚定义」图）。
          放在 .b3-board 之外 —— .b3-face 有圆角裁剪，标签放里面会被切掉 */
-      '<div class="b3-pins" id="b3-pins">' + pinLabelsHTML() + '</div>' +
+      '<div class="b3-pins" id="b3-pins">' +
+      (mainModel === 'mpython3' ? pinLabelsHTML3() : pinLabelsHTML()) + '</div>' +
       '</div>' +
       /* 控制条 */
       '<div class="b3-tools">' +
@@ -1017,6 +1218,10 @@
       '</span>' +
       '<button class="b3-btn" id="b3-flip" title="翻转查看正反面">🔄 翻转</button>' +
       '<button class="b3-btn" id="b3-shake" title="模拟摇晃掌控板">📳 摇晃</button>' +
+      /* 第九十七轮：3.0 可在立体模型与官方产品图之间切换 */
+      (mainModel === 'mpython3'
+        ? '<button class="b3-btn" id="b3-photo" title="切换为官方产品图（仍可点击 A/B、金手指与传感器）">📷 产品图</button>'
+        : '') +
       '<select id="b3-shake-mode" class="b3-select" title="选择摇晃方式">' +
       SHAKE_MODES.map(function (m) {
         return '<option value="' + m.id + '">' + m.name + '</option>';
@@ -1072,6 +1277,12 @@
 
     var shakeBtn = document.getElementById('b3-shake');
     if (shakeBtn) shakeBtn.addEventListener('click', doShake);
+
+    /* 第九十七轮：3.0 立体模型 → 官方产品图 */
+    var photoBtn = document.getElementById('b3-photo');
+    if (photoBtn) photoBtn.addEventListener('click', function () {
+      if (ZKB.SimBoard && ZKB.SimBoard.setBoard3Mode) ZKB.SimBoard.setBoard3Mode('photo');
+    });
 
     /* ============================================================
      * 第三十七轮：2D / 3D 视图切换
@@ -1353,18 +1564,58 @@
    *   1) 优先取 #b3-oled（3D 板自带画布，sim-engine 直接绘制到这里）
    *   2) 其次取 #oled-canvas（旧 2D 看板遗留）
    * ============================================================ */
+  /* 第九十八轮：掌控板 3.0 是彩色 TFT 屏，不是单色 OLED。
+     sim-engine 仍按黑白绘制（2.0 屏幕不变），这里在 3.0 下把画布里的
+     灰白像素按行映射成彩色、纯黑底映射成深蓝底，程序画面即变彩色。
+     已是彩色的像素不再处理，避免反复叠加。 */
+  function colorize3Screen(cv) {
+    try {
+      var c = cv.getContext('2d');
+      if (!c || !c.getImageData) return;
+      var img = c.getImageData(0, 0, cv.width, cv.height);
+      var d = img.data, w = cv.width, h = cv.height;
+      var palette = [
+        [255, 105, 120], [255, 190, 90], [130, 235, 150], [95, 195, 255], [175, 135, 255]
+      ];
+      var changed = false;
+      for (var i = 0; i < d.length; i += 4) {
+        var r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+        if (a === 0) continue;
+        if (r > 60 && Math.abs(r - g) < 14 && Math.abs(g - b) < 14) {
+          var y = Math.floor((i / 4) / w);
+          var band = Math.min(4, Math.floor(y / h * 5));
+          var col = palette[band];
+          d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
+          changed = true;
+        } else if (r <= 12 && g <= 12 && b <= 12) {
+          d[i] = 8; d[i + 1] = 14; d[i + 2] = 26;
+          changed = true;
+        }
+      }
+      if (changed) c.putImageData(img, 0, 0);
+    } catch (e) { /* 无 canvas 支持时忽略 */ }
+  }
+
   function syncOLED() {
     var dst = document.getElementById('b3-oled');
     if (!dst) return;
+    /* 第九十七轮：程序正在显示内容时给屏幕加柔光，
+       让「灯光效果」不只体现在 RGB 灯珠上 */
+    if (dst.classList) {
+      dst.classList.toggle('glowing', !!(ZKB.state && ZKB.state.oledLive));
+    }
     /* 若 3D 板画布即为目标（sim-engine 直接绘制），无需再复制 */
     var src = document.getElementById('oled-canvas');
-    if (!src || src === dst) return;
-    try {
-      var c = dst.getContext('2d');
-      if (!c) return;
-      c.imageSmoothingEnabled = false;
-      c.drawImage(src, 0, 0, dst.width, dst.height);
-    } catch (e) { /* 忽略 */ }
+    if (src && src !== dst) {
+      try {
+        var c = dst.getContext('2d');
+        if (!c) return;
+        c.imageSmoothingEnabled = false;
+        c.drawImage(src, 0, 0, dst.width, dst.height);
+      } catch (e) { /* 忽略 */ }
+    }
+    /* 第九十八轮：3.0 彩色 TFT 屏 */
+    if (mainModel === 'mpython3') colorize3Screen(dst);
   }
 
   /* 供 sim-engine 使用的虚拟屏画布（在 3D 板内） */
@@ -1433,6 +1684,9 @@
    * ============================================================ */
   ZKB.Board3D = {
     build: build,
+    /* 第九十七轮：3D 模型对应的主控（由 sim-board 在切换主控时同步） */
+    setMainBoard: function (v) { mainModel = (v === 'mpython3') ? 'mpython3' : 'mpython2'; },
+    getMainBoard: function () { return mainModel; },
     /* 硬件模型已移至「硬件连接」弹窗（wirelib.js），此处保留空实现以兼容调用 */
     renderDevices: function () { },
     syncOLED: syncOLED,

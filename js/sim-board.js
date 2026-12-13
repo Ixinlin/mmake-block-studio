@@ -89,7 +89,11 @@
       remote: { code: '', dir: '' },
       /* 第三十六轮：新增人体红外与 MP3 模块的默认状态 */
       pir: { on: false, count: 0 },
-      mp3: { playing: false, name: '', volume: 15 }
+      mp3: { playing: false, name: '', volume: 15 },
+      /* 第九十四轮：心率血氧模块（MAX30102）默认状态。
+         ⚠ 必须预置，否则 bindCardEvents 里的 DV 会捕获一个空对象，
+         按钮 / 运行时后建 state.devices.heartRate 时 painter 读不到新值。 */
+      heartRate: { init: false, ir_D: 0, red_D: 0, measuring: false }
     },
     /* 硬件连接关系（由 wirelib 写入；未连接的硬件不参与工作） */
     connected: {},
@@ -108,9 +112,27 @@
   var painters = {};
 
   /* ============================================================
-   * 掌控板 SVG（外层 HTML 定位 + SVG 元件 + OLED canvas 叠加）
+   * 第九十四轮：虚拟仿真的主控型号与正 / 背面
+   *   默认是「掌控板」（2.0），可切到「掌控板 3.0」；
+   *   切换结果记在 localStorage，刷新页面后保持。
    * ============================================================ */
-  function boardHTML() {
+  var MAIN_BOARD_KEY = 'zkb_main_board_v1';
+  var mainBoard = 'mpython2';
+  var boardSide = 'front';
+  /* 第九十七轮：掌控板 3.0 默认显示 3D 立体模型，
+     也可切回官方产品图（那张图仍保留 A/B / 金手指 / 传感器热区） */
+  var BOARD3_MODE_KEY = 'zkb_board3_mode_v1';
+  var board3Mode = '3d';
+  try {
+    var savedBoard = localStorage.getItem(MAIN_BOARD_KEY);
+    if (savedBoard === 'mpython3' || savedBoard === 'mpython2') mainBoard = savedBoard;
+    if (localStorage.getItem(BOARD3_MODE_KEY) === 'photo') board3Mode = 'photo';
+  } catch (e) { }
+
+  /* ============================================================
+   * 掌控板（2.0）SVG（外层 HTML 定位 + SVG 元件 + OLED canvas 叠加）
+   * ============================================================ */
+  function legacyBoardHTML() {
     return '' +
       '<div class="zk-board" style="position:relative;width:380px;height:236px;user-select:none">' +
       '<svg viewBox="0 0 420 260" width="380" height="236" style="position:absolute;inset:0">' +
@@ -146,6 +168,167 @@
       '<canvas id="oled-canvas" width="128" height="64" style="position:absolute;left:27.6%;top:33%;width:44.8%;height:38.5%;background:#05070a;border-radius:3px"></canvas>' +
       '<button id="btn-shake" style="position:absolute;right:2px;top:88px;height:26px;padding:0 10px;border:1px solid #4a525c;border-radius:13px;background:#3a414c;color:#e8ebef;font-size:12px;cursor:pointer">摇晃</button>' +
       '</div>';
+  }
+
+  /* ============================================================
+   * 第九十四轮：掌控板 3.0 仿真板
+   * 正面 / 背面用官方产品图（assets/board3-front.png、board3-back.png），
+   * 交互层用透明热区覆盖，仍走 bindBoardEvents 的 [data-act] 协议，
+   * 所以 A/B 按键、触摸、麦克风 / 光线调节、OLED 显示都不失效。
+   * 第九十五轮：按「正面 / 背面功能介绍图」逐点校准热区——
+   *   A/B 金色圆环、左右两对麦克风圆孔、屏幕下方的光敏传感器、
+   *   底部 PYTHON 六个金色触摸焊盘，并加按下高亮反馈。
+   * ============================================================ */
+  /* 正面热区（百分比相对 380×356 的产品图）：[类名, 动作, 键, 提示, left, top, w, h] */
+  var B3_HOTS = [
+    ['b3-hot b3-a', 'btn', 'A', '按键 A（可点击）', 22.8, 8.6, 12, 12],
+    ['b3-hot b3-b', 'btn', 'B', '按键 B（可点击）', 66.8, 8.6, 12, 12],
+    ['b3-hot b3-sensor b3-mic', 'sensor', 'sound', '麦克风 1 · 点击调节板载传感器', 4.8, 39.5, 10, 10],
+    ['b3-hot b3-sensor', 'sensor', 'sound', '麦克风 1 下方感应孔 · 点击调节板载传感器', 4.8, 52.5, 10, 10],
+    ['b3-hot b3-sensor', 'sensor', 'sound', '麦克风 2 · 点击调节板载传感器', 85, 39.5, 10, 10],
+    ['b3-hot b3-sensor', 'sensor', 'sound', '麦克风 2 下方感应孔 · 点击调节板载传感器', 85, 52.5, 10, 10],
+    ['b3-hot b3-sensor b3-light', 'sensor', 'light', '光敏传感器 · 点击调节板载传感器', 46, 71.5, 8, 8]
+  ];
+  /* 底部 PYTHON 金手指：中心位置按正面功能介绍图校准（单位 %） */
+  var B3_PADS = [['P', 7.5], ['Y', 20], ['T', 33], ['H', 48], ['O', 68], ['N', 87]];
+
+  function b3HotHTML() {
+    var html = B3_HOTS.map(function (h) {
+      var box = 'left:' + h[4] + '%;top:' + h[5] + '%;width:' + h[6] + '%;height:' + h[7] + '%';
+      return '<div class="' + h[0] + '" data-act="' + h[1] + '" ' +
+        (h[1] === 'btn' ? 'data-key="' + h[2] + '"' : 'data-k="' + h[2] + '"') +
+        ' title="' + h[3] + '" aria-label="' + h[3] + '" style="' + box + '"></div>';
+    }).join('');
+    html += B3_PADS.map(function (p) {
+      return '<div class="b3-touch" data-act="touch" data-key="' + p[0] + '"' +
+        ' title="触摸焊盘 ' + p[0] + '（PYTHON 金手指，可点击）"' +
+        ' aria-label="触摸焊盘 ' + p[0] + '"' +
+        ' style="left:' + (p[1] - 6.5) + '%;width:13%"></div>';
+    }).join('');
+    return html;
+  }
+
+  function board3HTML() {
+    var back = boardSide === 'back';
+    var tag = back ? '掌控板 3.0 · 背面' : '掌控板 3.0 · 正面';
+    var hot = '';
+    if (!back) {
+      hot = b3HotHTML() +
+        '<canvas id="oled-canvas" width="128" height="64" class="b3-oled"></canvas>';
+    }
+    return '' +
+      '<div class="zk-board zk-board3" style="position:relative;width:380px;height:356px;user-select:none">' +
+      '<img class="b3-photo" src="assets/board3-' + (back ? 'back' : 'front') + '.png" alt="' + tag + '">' +
+      '<span class="b3-board-tag">' + tag + '</span>' +
+      hot +
+      '<button id="btn-shake" class="b3-side-btn" title="摇晃掌控板">摇晃</button>' +
+      '<button id="btn-board-flip" class="b3-side-btn" title="切换正面 / 背面">' +
+      (back ? '🔄 翻回正面' : '🔄 看背面') + '</button>' +
+      '<button id="btn-board-model" class="b3-side-btn b3-model-btn" ' +
+      'title="切换为 3D 立体模型（可模拟 RGB 灯光与屏幕发光）">🧊 3D 模型</button>' +
+      '</div>';
+  }
+
+  function boardHTML() {
+    return mainBoard === 'mpython3' ? board3HTML() : legacyBoardHTML();
+  }
+
+  /* 重新渲染仿真板（更换主控 / 翻面时调用）。
+     ⚠ 虚拟仿真主视图实际由 board3d.js 的 build() 接管，
+     所以切回「掌控板」时要重建 3D 板，不能只塞 2D SVG。 */
+  function renderBoard() {
+    var wrap = document.getElementById('sim-board-wrap');
+    if (!wrap) return;
+    if (mainBoard === 'mpython3' && board3Mode === 'photo') {
+      wrap.innerHTML = board3HTML();
+      bindBoardEvents();
+    } else if (ZKB.Board3D && ZKB.Board3D.build) {
+      ZKB.Board3D.build(mainBoard);
+      if (ZKB.Board3D.renderDevices) ZKB.Board3D.renderDevices();
+    } else {
+      wrap.innerHTML = legacyBoardHTML();
+      bindBoardEvents();
+    }
+    /* sim-engine 的 oled.init() 每次都会重新查画布：3.0 模式下
+       3D 板不在 DOM 里，会自动回退到 #oled-canvas，屏幕不会失效。 */
+    try { if (ZKB.SimEngine && ZKB.SimEngine.oled) ZKB.SimEngine.oled.show(); } catch (e) { }
+    try { if (ZKB.SimBoard) ZKB.SimBoard.refreshRGB(); } catch (e) { }
+    /* 第九十五轮：板子换了尺寸/位置，已打开的传感器面板要重新贴到左缘 */
+    applySensorDock();
+  }
+  /* 启动时由 app.js 在 Board3D.build() 之后调用：
+     只有用户上次选了 3.0 才需要把 3D 板换成产品图。 */
+  function applyMainBoard() {
+    if (ZKB.Board3D && ZKB.Board3D.setMainBoard) ZKB.Board3D.setMainBoard(mainBoard);
+    if (mainBoard !== 'mpython3') { syncBoardSwitchUI(); return; }
+    if (board3Mode !== 'photo') { renderBoard(); syncBoardSwitchUI(); return; }
+    var wrap = document.getElementById('sim-board-wrap');
+    if (!wrap) return;
+    wrap.innerHTML = board3HTML();
+    bindBoardEvents();
+    syncBoardSwitchUI();
+    try { if (ZKB.SimEngine && ZKB.SimEngine.oled) ZKB.SimEngine.oled.show(); } catch (e) { }
+  }
+
+  function syncBoardSwitchUI() {
+    var btn = document.getElementById('btn-board-switch');
+    if (btn) btn.textContent = mainBoard === 'mpython3' ? '🔄 主控：掌控板 3.0' : '🔄 更换主控';
+    var menu = document.getElementById('board-switch-menu');
+    if (menu) menu.querySelectorAll('[data-board]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-board') === mainBoard);
+    });
+  }
+
+  function setBoard3Mode(v) {
+    var next = (v === 'photo') ? 'photo' : '3d';
+    if (next === board3Mode) return;
+    board3Mode = next;
+    try { localStorage.setItem(BOARD3_MODE_KEY, board3Mode); } catch (e) { }
+    renderBoard();
+    if (ZKB.log) ZKB.log('掌控板 3.0 显示方式：' +
+      (board3Mode === '3d' ? '3D 立体模型（可模拟灯光）' : '官方产品图'), 'log-sim');
+  }
+
+  function setMainBoard(v) {
+    var next = (v === 'mpython3') ? 'mpython3' : 'mpython2';
+    if (next === mainBoard) return;
+    mainBoard = next;
+    boardSide = 'front';
+    /* 第九十七轮：先告诉 3D 模块当前主控，再重建 3D 场景 */
+    if (ZKB.Board3D && ZKB.Board3D.setMainBoard) {
+      try { ZKB.Board3D.setMainBoard(mainBoard); } catch (e) { }
+    }
+    try { localStorage.setItem(MAIN_BOARD_KEY, mainBoard); } catch (e) { }
+    renderBoard();
+    syncBoardSwitchUI();
+    if (ZKB.log) ZKB.log('虚拟仿真主控已切换为：' +
+      (mainBoard === 'mpython3' ? '掌控板 3.0' : '掌控板'), 'log-sim');
+  }
+  function setBoardSide(side) {
+    if (mainBoard !== 'mpython3') return;
+    boardSide = (side === 'back') ? 'back' : 'front';
+    renderBoard();
+  }
+  function initBoardSwitch() {
+    var btn = document.getElementById('btn-board-switch');
+    var menu = document.getElementById('board-switch-menu');
+    if (!btn || !menu) return;
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      menu.classList.toggle('hidden');
+      syncBoardSwitchUI();
+    });
+    menu.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-board]') : null;
+      if (!b) return;
+      setMainBoard(b.getAttribute('data-board'));
+      menu.classList.add('hidden');
+    });
+    document.addEventListener('click', function (e) {
+      if (e.target === btn || menu.contains(e.target)) return;
+      menu.classList.add('hidden');
+    });
+    syncBoardSwitchUI();
   }
 
   /* ============================================================
@@ -581,6 +764,14 @@
           '<div class="val">功率 <b id="v-fan">0</b>%</div>' +
           slider('fan', '风扇功率', 0, 100, 0) +
           '</div></div>';
+
+      /* 第九十四轮：心率血氧模块（MAX30102）
+         卡片上直接显示最近一次测量结果，并提供「模拟测量」按钮，
+         不运行程序也能讲清「初始化 → 测量 → 读值」三步。 */
+      case 'heartRate':
+        return '<div class="val">心率 <b id="v-hr-bpm">0</b> BPM　血氧 <b id="v-hr-spo2">0</b> %</div>' +
+          '<div class="val" id="v-hr-state" style="font-size:10px;color:#9aa3af">尚未测量（可运行「启动测量」积木）</div>' +
+          '<div class="chip-row"><span class="chip-btn" id="hr-measure">▶ 模拟测量（30-60秒）</span></div>';
 
       /* —— 通讯网络 —— */
       case 'wifi':
@@ -1372,7 +1563,18 @@
   function init() {
     document.getElementById('sim-board-wrap').innerHTML = boardHTML();
     bindBoardEvents();
+    initBoardSwitch();
     bindSensorPanel();
+    applySensorDock();
+    /* 窗口 / 左右分栏尺寸变化时，贴板位置要跟着重算 */
+    (function () {
+      var pending = false;
+      window.addEventListener('resize', function () {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () { pending = false; applySensorDock(); });
+      });
+    })();
     renderDeviceGrid();
     requestAnimationFrame(visualLoop);
   }
@@ -1449,14 +1651,80 @@
     });
   }
 
+  /* 第九十五轮：面板按掌控板的实际几何位置贴到它左侧，不遮挡板子。
+     与第九十四轮「固定在仿真区左上角 / 工具箱右边」不同，这里每次打开、
+     切换主控、翻面、窗口缩放时都重新测量板子位置，保证始终紧邻左缘。
+     左侧空间不够时（窗口很窄、工具箱占满），临时给 #sim-scroll 加左内边距
+     把板子往右推一点，再把面板放在腾出的空位里。 */
+  function applySensorDock() {
+    var view = document.getElementById('sim-view');
+    var panel = document.getElementById('sensor-panel');
+    var scroll = document.getElementById('sim-scroll');
+    if (!view || !panel) return;
+    var open = !panel.classList.contains('hidden');
+    if (!open) {
+      view.classList.remove('sensor-open');
+      if (scroll) scroll.style.paddingLeft = '';
+      return;
+    }
+    /* 老师手动拖过面板后尊重手动位置，直到下次重新打开面板 */
+    if (panel.dataset.manual === '1') { view.classList.remove('sensor-open'); return; }
+
+    var GAP = 10;
+    var pw = panel.offsetWidth || 168;
+    var ph = panel.offsetHeight || 250;
+    var vr = view.getBoundingClientRect();
+    var tb = document.querySelector('.blocklyToolboxDiv');
+    /* 面板可以溢出到左侧积木工作区，但不能盖住工具箱、也不能跑出屏幕 */
+    var minLeft = Math.max(8, (tb ? tb.getBoundingClientRect().right : 0) + 10);
+    var board = boardRect();
+    if (!board) {
+      view.classList.remove('sensor-open');
+      if (scroll) scroll.style.paddingLeft = '';
+      panel.style.left = '8px';
+      panel.style.top = '8px';
+      return;
+    }
+    var want = board.left - GAP - pw;
+    var need = Math.max(0, minLeft - want);
+    if (need > 0 && scroll) {
+      /* #sim-scroll 里板子居中；内容放不下时内边距会 1:1 把板子右移 */
+      scroll.style.paddingLeft = (14 + need) + 'px';
+      board = boardRect() || board;
+      want = board.left - GAP - pw;
+      need = Math.max(0, minLeft - want);
+      view.classList.add('sensor-open');
+    } else {
+      view.classList.remove('sensor-open');
+      if (scroll) scroll.style.paddingLeft = '';
+    }
+    var left = Math.max(minLeft - need, want);
+    var top = Math.max(8, Math.min(Math.max(8, view.clientHeight - ph - 8),
+      board.top + 6 - vr.top));
+    panel.style.left = Math.round(left - vr.left) + 'px';
+    panel.style.top = Math.round(top) + 'px';
+  }
+  /* 掌控板本体矩形：3.0 是 .zk-board3，普通掌控板是 Board3D 的 #b3-board */
+  function boardRect() {
+    var wrap = document.getElementById('sim-board-wrap');
+    if (!wrap) return null;
+    var el = wrap.querySelector('.zk-board3, .zk-board, #b3-board');
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    return (r.width > 0 && r.height > 0) ? r : null;
+  }
   function openSensorPanel(focusKey) {
     var panel = document.getElementById('sensor-panel');
     if (!panel) return;
+    delete panel.dataset.manual;      /* 重新打开时回到贴板左侧的自动位置 */
     panel.classList.remove('hidden');
+    applySensorDock();
     syncPanelUI();
     if (focusKey) {
       var sl = document.getElementById('sp-' + focusKey);
-      if (sl) sl.focus();
+      /* 热区是在 mousedown 里唤起弹窗的，浏览器随后会把焦点交回 body；
+         延到下一帧再把焦点放到对应滑杆上，老师点完就能直接按方向键调数值。 */
+      if (sl) setTimeout(function () { try { sl.focus(); } catch (e) { } }, 0);
     }
   }
   function syncPanelUI() {
@@ -1482,7 +1750,43 @@
     if (!panel) return;
     document.getElementById('sp-close').addEventListener('click', function () {
       panel.classList.add('hidden');
+      delete panel.dataset.manual;
+      applySensorDock();
     });
+    /* 第九十四轮：标题栏可拖动，窄栏时老师能自己把面板挪到不挡板子的位置 */
+    (function () {
+      var head = panel.querySelector('.sp-head');
+      var view = document.getElementById('sim-view');
+      if (!head || !view) return;
+      head.addEventListener('mousedown', function (e) {
+        if (e.target.id === 'sp-close') return;
+        var r0 = panel.getBoundingClientRect(), v0 = view.getBoundingClientRect();
+        var dx = e.clientX - r0.left, dy = e.clientY - r0.top;
+        panel.classList.add('dragging');
+        panel.dataset.manual = '1';
+        view.classList.remove('sensor-open');
+        var sc = document.getElementById('sim-scroll');
+        if (sc) sc.style.paddingLeft = '';
+        panel.style.left = (r0.left - v0.left) + 'px';
+        panel.style.top = (r0.top - v0.top) + 'px';
+        var move = function (ev) {
+          /* 允许拖到 #sim-view 左侧之外（负 left），面板才能停在积木工作区 */
+          var minLeft = 10 - v0.left;
+          panel.style.left = Math.max(minLeft, Math.min(view.clientWidth - 60,
+            ev.clientX - v0.left - dx)) + 'px';
+          panel.style.top = Math.max(0, Math.min(view.clientHeight - 40,
+            ev.clientY - v0.top - dy)) + 'px';
+        };
+        var up = function () {
+          panel.classList.remove('dragging');
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+        e.preventDefault();
+      });
+    })();
     bindVoicePanel(panel);
     /* 真实麦克风：申请调用电脑麦克风，以实际音量为准；
        无法调用时保持虚拟模拟数据（滑杆 / 🎲 随机） */
@@ -1615,6 +1919,10 @@
   function bindBoardEvents() {
     var wrap = document.getElementById('sim-board-wrap');
     if (!wrap) return;
+    /* 第九十四轮：更换主控 / 翻面会重建 wrap.innerHTML，
+       代理挂在不变的 wrap 上即可；加标记避免重复绑定导致一次点击触发两遍。 */
+    if (wrap.dataset.zkBound) return;
+    wrap.dataset.zkBound = '1';
     /* 按键 /触摸：按下触发事件
        注意（第二十五轮）：虚拟仿真主视图用的是3D 板（board3d.js 的 .b3-pressable），
        它的按键/触摸/传感器/语音点击都走 board3d 自己的委托。
@@ -1624,6 +1932,11 @@
       var el = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!el || el.classList.contains('b3-pressable')) return;
       var act = el.getAttribute('data-act');
+      /* 第九十五轮：3.0 产品图上没有立体按键，按下时给一层高亮，
+         让学生看得见「A / B / 金手指 / 传感器」确实被点到了。 */
+      if (el.classList.contains('b3-hot') || el.classList.contains('b3-touch')) {
+        el.classList.add('pressed');
+      }
       if (act === 'btn') pressBtn(el.getAttribute('data-key'), true);
       else if (act === 'touch') pressTouch(el.getAttribute('data-key'), true);
       else if (act === 'sensor') openSensorPanel(el.getAttribute('data-k'));
@@ -1633,20 +1946,23 @@
        stopPropagation 已避免重复，这里只兜底非 3D 场景）*/
     wrap.addEventListener('click', function (e) {
       if (e.target && e.target.id === 'voice-close') closeVoicePanel();
+      /* 第九十四轮：摇晃 / 翻面按钮改走代理，重建板子后不必重新绑定 */
+      if (e.target && e.target.id === 'btn-shake') {
+        var B3 = ZKB.Board3D;
+        if (B3 && B3.doShake) { B3.doShake(); return; }
+        doShake();
+      }
+      if (e.target && e.target.id === 'btn-board-flip') {
+        setBoardSide(boardSide === 'back' ? 'front' : 'back');
+      }
+      if (e.target && e.target.id === 'btn-board-model') {
+        setBoard3Mode('3d');
+      }
     });
     document.addEventListener('mouseup', function () {
       state.btn.A = state.btn.B = false;
       ['P', 'Y', 'T', 'H', 'O', 'N'].forEach(function (p) { state.touch[p] = false; });
-    });
-    var btnShake = document.getElementById('btn-shake');
-    /* 第三十九轮：2D 看板的「摇晃」按钮也走统一逻辑，
-       用当前选中的摇晃方式生成参数（与 3D 板一致）。
-       3D 板的 doShake() 内部会回调 SimBoard.shake()，
-       所以这里只调它一次，避免重复触发「当摇晃掌控板时」事件。 */
-    if (btnShake) btnShake.addEventListener('click', function () {
-      var B3 = ZKB.Board3D;
-      if (B3 && B3.doShake) { B3.doShake(); return; }
-      doShake();
+      wrap.querySelectorAll('.pressed').forEach(function (el) { el.classList.remove('pressed'); });
     });
   }
 
@@ -2277,12 +2593,26 @@
         card.classList.toggle('running', DV.on);
       });
     }
+    /* 第九十四轮：心率血氧模块 —— 卡片上「模拟测量」按钮，
+       与运行时 S.hr.measure() 共用 state.devices.heartRate 状态 */
+    if (base === 'heartRate') {
+      var hrBtn = card.querySelector('#hr-measure');
+      if (hrBtn) hrBtn.addEventListener('click', function () {
+        var d = state.devices[id] || state.devices.heartRate ||
+          (state.devices.heartRate = { init: false, ir_D: 0, red_D: 0, measuring: false });
+        d.init = true;
+        d.ir_D = 60 + Math.floor(Math.random() * 41);
+        d.red_D = 95 + Math.floor(Math.random() * 5);
+        if (ZKB.log) ZKB.log('心率血氧测量完成：' + d.ir_D + ' BPM / ' + d.red_D + '%', 'log-sim');
+        bus.emit('sensor_heartRate');
+      });
+    }
     if (base === 'fan') {
       bindSl('sl-fan', function (x) {
         DV.power = x; DV.on = x > 0;
         card.querySelector('#v-fan').textContent = x;
         card.classList.toggle('running', x > 0);
-        var blade = card.querySelector('.fan-spin');
+        var blade = card.querySelector('.fan-wrap .fan-spin');
         if (blade) {
           if (x > 0) { blade.classList.add('spin'); blade.style.setProperty('--spin-dur', Math.max(0.12, 1.2 - x / 100 * 1.05) + 's'); }
           else { blade.classList.remove('spin'); }
@@ -2564,7 +2894,7 @@
         var p = Math.max(0, Math.min(100, Number(DV.power) || 0));
         var v = card.querySelector('#v-fan');
         if (v) v.textContent = Math.round(p);
-        var blade = card.querySelector('.fan-spin');
+        var blade = card.querySelector('.fan-wrap .fan-spin');
         if (blade) {
           if (p > 0) {
             blade.classList.add('spin');
@@ -2576,6 +2906,22 @@
         card.classList.toggle('running', p > 0);
       };
       painters[id] = paintFan;
+    }
+
+    /* 第九十四轮：心率血氧卡片实时读数（程序运行与卡片按钮都能刷新） */
+    if (base === 'heartRate') {
+      var paintHr = function () {
+        var d = DV || {};
+        var bpm = card.querySelector('#v-hr-bpm'), spo = card.querySelector('#v-hr-spo2');
+        var stt = card.querySelector('#v-hr-state');
+        if (bpm) bpm.textContent = d.ir_D || 0;
+        if (spo) spo.textContent = d.red_D || 0;
+        if (stt) stt.textContent = d.init
+          ? (d.ir_D ? '测量完成（最近一次读数）' : '已初始化，等待测量')
+          : '尚未测量（可运行「启动测量」积木）';
+        card.classList.toggle('running', !!d.ir_D);
+      };
+      painters[id] = paintHr;
     }
 
     /* 第八十九轮：舞台模式切换颜色后，仿真卡片的识别结果与按钮高亮同步 */
@@ -3592,6 +3938,16 @@
   ZKB.ui = ui;
   ZKB.SimBoard = {
     init: init,
+    /* 第九十四轮：更换主控（默认掌控板，可切掌控板 3.0）与正 / 背面 */
+    setMainBoard: setMainBoard,
+    getMainBoard: function () { return mainBoard; },
+    setBoardSide: setBoardSide,
+    getBoardSide: function () { return boardSide; },
+    /* 第九十七轮：掌控板 3.0 的 3D 模型 / 官方产品图切换 */
+    setBoard3Mode: setBoard3Mode,
+    getBoard3Mode: function () { return board3Mode; },
+    renderBoard: renderBoard,
+    applyMainBoard: applyMainBoard,
     /* 第六十轮：网络卡片（MQTT / 蓝牙）状态刷新，供仿真引擎在状态变化后调用 */
     refreshCards: function (id) {
       refreshNetUI();

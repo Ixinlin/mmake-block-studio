@@ -948,6 +948,35 @@
     return '_line5(str(' + txt + '), int(' + line + '))\n';
   };
 
+  /* ============================================================
+   * 第九十四轮：心率血氧模块 + 屏幕 4 行制显示 / 清除
+   * ============================================================ */
+  /* 初始化语句在头部统一注入（from bluebit import MAX30102 /
+     max30102 = MAX30102()），这里留一行注释便于和官方 .py 对照。 */
+  PY.forBlock['zk_hr_init'] = function () {
+    return '# I2C 心率血氧模块已初始化\n';
+  };
+  PY.forBlock['zk_hr_measure'] = function () {
+    return 'max30102.measurement()\n';
+  };
+  PY.forBlock['zk_hr_result'] = function (b) {
+    /* 官方 mxml 的 select 字段就是 max30102.ir_D / max30102.red_D */
+    return ['max30102.' + (b.getFieldValue('SEL') || 'ir_D'), O];
+  };
+  function line4Y(b) {
+    var n = Math.max(1, Math.min(4, parseInt(b.getFieldValue('LINE'), 10) || 1));
+    return (n - 1) * 16;   /* 128×64 屏，4 行 × 16 像素 */
+  }
+  PY.forBlock['zk_oled_text_line'] = function (b) {
+    var y = line4Y(b);
+    return 'oled.rect(0, ' + y + ', 128, 16, 0)\n' +
+      'oled.DispChar(str(' + v(b, 'T', "''") + '), 0, ' + y + ')\n' +
+      'oled.show()\n';
+  };
+  PY.forBlock['zk_oled_clear_line'] = function (b) {
+    return 'oled.rect(0, ' + line4Y(b) + ', 128, 16, 0)\noled.show()\n';
+  };
+
   PY.forBlock['zk_str2num'] = function (b) {
     var fn = b.getFieldValue('TYPE') === 'float' ? 'float' : 'int';
     return [fn + '(str(' + v(b, 'S', "''") + '))', O];
@@ -1058,6 +1087,8 @@
        原来按需import hcsr04 / tcs34725，与教材写法不一致、
        且 tcs34725 并非所有固件都带。 */
     if (flags.ultra || flags.color) L.push('from bluebit import *');
+    /* 第九十四轮：心率血氧模块用 bluebit 导出的 MAX30102 类（官方参考程序写法） */
+    if (flags.heartRate) L.push('from bluebit import MAX30102');
     /* 官方图形化生成的映射函数就叫这个名字（六年级 坐姿监控器.py /
        按量自动投喂器.py / 电子围栏系统.py），保持同名便于和教材代码对照。 */
     L.push('');
@@ -1091,6 +1122,8 @@
          但掌控板固件实测更稳的是官方 bluebit 版，且与教材一致。 */
       L.push('ultrasonic = Ultrasonic()');
     }
+    /* 第九十四轮：与 心率血氧模块积木.py 完全一致 */
+    if (flags.heartRate) L.push('max30102 = MAX30102()');
     if (flags.heater) L.push('_heater = MPythonPin(' + DEVICE_PINS.heater + ', PinMode.PWM)');
     if (flags.pump) L.push('_pump = MPythonPin(' + DEVICE_PINS.pump + ', PinMode.PWM)');
     if (flags.mic) L.push('_mic_ext = MPythonPin(' + DEVICE_PINS.mic + ', PinMode.ANALOG)');
@@ -2504,6 +2537,8 @@
       wifi: false, radio: false, ntp: false, mqtt: false, asr: false, weather: false,
       siot: false, ble: false,   /* 第六十轮：SIoT 物联网 / 蓝牙 HID */
       iot: false,   /* 第八十轮：掌控IOT 平台（umqtt.robust） */
+      heartRate: false, /* 第九十四轮：心率血氧模块（bluebit MAX30102） */
+      line4: false,     /* 第九十四轮：OLED 按行显示 / 清除（4 行制） */
       stopAll: false,  /* 第六十六轮：停止全部脚本 → import sys */
       speech: false,   /* 第二十四轮：AI 语音转文字 + 语音合成 */
       /* mPython 扩展 API */
@@ -2520,6 +2555,8 @@
       rgbGet: false, dhtDew: false, servoGet: false, stripGet: false, pumpState: false };
     var pinModeMap = { zk_pin_dout: 'OUT', zk_pin_pwm: 'PWM', zk_pin_din: 'IN', zk_pin_ain: 'ANALOG' };
     var devMap = {
+      /* 第九十四轮：心率血氧模块三块积木都触发 bluebit MAX30102 初始化 */
+      zk_hr_init: 'heartRate', zk_hr_measure: 'heartRate', zk_hr_result: 'heartRate',
       zk_dht_measure: 'dht', zk_dht_val: 'dht', zk_servo: 'servo',
       zk_ir: 'ir', zk_when_ir: 'ir', zk_ultra: 'ultra',
       zk_heat: 'heater', zk_heat_power: 'heater',
@@ -2652,7 +2689,9 @@
       zk_servo_off: 'servoGet',
       zk_strip_get: 'stripGet',
       zk_pump_get_power: 'pumpState',
-      zk_parrot_led_bright: 'parrot'
+      zk_parrot_led_bright: 'parrot',
+      /* 第九十四轮：4 行制屏幕显示 / 清除（代码内联，不需要前置 helper） */
+      zk_oled_text_line: 'line4', zk_oled_clear_line: 'line4'
     };
 
     workspace.getAllBlocks(false).forEach(function (b) {

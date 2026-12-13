@@ -348,6 +348,10 @@
     'hunan_mpython_qr_code': 'zk_qrcode',
     'hunan_mpython_bluebit_newrfid_scan': 'zk_rfid_scan',
     'hunan_mpython_bluebit_newrfid_getserial': 'zk_rfid_id',
+    /* 第九十四轮：心率血氧模块积木.mxml 的三个官方类型 */
+    'mpython_bluebit_max30102_init': 'zk_hr_init',
+    'mpython_bluebit_max30102_measurement': 'zk_hr_measure',
+    'mpython_bluebit_max30102_result': 'zk_hr_result',
     'hunan_mpython_bluebit_ledong_speech_recognition_init': 'zk_speech2_init',
     'hunan_mpython_bluebit_ledong_speech_recognition_result': 'zk_speech2_result',
     'hunan_string_to_number': 'zk_str2num',
@@ -900,6 +904,11 @@
     PAD: {
       p: 'P', y: 'Y', t: 'T', h: 'H', o: 'O', n: 'N',
       P: 'P', Y: 'Y', T: 'T', H: 'H', O: 'O', N: 'N'
+    },
+    /* 第九十四轮：官方 select 字段直接写 Python 表达式，本项目只存后缀 */
+    SEL: {
+      'max30102.ir_D': 'ir_D', 'max30102.red_D': 'red_D',
+      ir_D: 'ir_D', red_D: 'red_D'
     }
   };
 
@@ -980,7 +989,9 @@
        整块变成空数字，屏幕显示永远停在第 1 行。 */
     math_number: { line: 'NUM', NUM: 'NUM', mpython_4_lines: 'NUM' },
     /* 类型转换：官方 TYPE0（转成什么类型）→ 本项目 TYPE */
-    zk_str2num: { TYPE0: 'TYPE', TYPE: 'TYPE' }
+    zk_str2num: { TYPE0: 'TYPE', TYPE: 'TYPE' },
+    /* 第九十四轮：官方 max30102_result 的字段名是 select */
+    zk_hr_result: { select: 'SEL', SEL: 'SEL' }
   };
 
   /* 把某个积木上的 value / statement 口名对齐，并删掉对不上的 */
@@ -1328,7 +1339,11 @@
     'zk_knob_read': { type: 'mpython_bluebit_read_analog_RotateDimmer' },
     'zk_knob_pct': { type: 'mpython_bluebit_read_analog_RotateDimmer' },
     'zk_active_buzzer_on': { type: 'LeDong_Active_buzzer_set_true' },
-    'zk_active_buzzer_off': { type: 'LeDong_Active_buzzer_set_false' }
+    'zk_active_buzzer_off': { type: 'LeDong_Active_buzzer_set_false' },
+    /* 第九十四轮：心率血氧模块导出回官方 bluebit 类型 */
+    'zk_hr_init': { type: 'mpython_bluebit_max30102_init' },
+    'zk_hr_measure': { type: 'mpython_bluebit_max30102_measurement' },
+    'zk_hr_result': { type: 'mpython_bluebit_max30102_result', f: { SEL: 'select' } }
   };
 
   /* 反查：官方类型 → 本项目类型（EXPORT_MAP 的逆，用于判断能否双向） */
@@ -1421,6 +1436,18 @@
   ['zk_active_buzzer_on', 'zk_active_buzzer_off'].forEach(function (k) {
     EXPORT_HOOKS[k] = bluebitShadowHook('set_digital_P', 'set_digital', 'set_digital');
   });
+
+  /* 第九十四轮：导出时把 SEL 的 ir_D / red_D 还原成官方 select 表达式。
+     钩子在字段名改写之后跑，所以要找「select」而不是「SEL」。 */
+  EXPORT_HOOKS.zk_hr_result = function (el) {
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var c = el.childNodes[i];
+      if (c.nodeType !== 1 || c.nodeName !== 'field') continue;
+      if (c.getAttribute('name') !== 'select') continue;
+      var v = String(c.textContent || '').trim();
+      if (v === 'ir_D' || v === 'red_D') c.textContent = 'max30102.' + v;
+    }
+  };
 
   /* ------------------------------------------------------------
    * 把 XML 文本按 EXPORT_MAP 改写成官方类型

@@ -143,6 +143,28 @@
       c.fillRect(0, y, 128, 12);
       this.text(s, 0, y, chinese);
     },
+    /* ---------- 第九十四轮：4 行制屏幕显示 / 清除 ----------
+       OLED 128×64 分成 4 行、每行 16 像素高，与已有 5 行制并存。 */
+    line4: function (s, line, chinese) {
+      if (!this.init()) return;
+      var n = Math.max(1, Math.min(4, parseInt(line, 10) || 1));
+      var y = (n - 1) * 16;
+      var c = this.ctx;
+      c.fillStyle = '#000000';
+      c.fillRect(0, y, 128, 16);
+      this.text(s, 0, y, chinese);
+      this.show();
+    },
+    clearLine: function (line) {
+      if (!this.init()) return;
+      var n = Math.max(1, Math.min(4, parseInt(line, 10) || 1));
+      var y = (n - 1) * 16;
+      var c = this.ctx;
+      c.fillStyle = '#000000';
+      c.fillRect(0, y, 128, 16);
+      oledBump(false);
+      this.show();
+    },
     /* ============================================================
      * 二维码（第三十三轮换成真码）
      * 之前是按内容散列画的伪点阵，扫枪扫不出来。
@@ -397,7 +419,7 @@
     key = key || 'fan';
     var d = st.devices[key] || { on: false, power: 0 }, card = document.getElementById('card-' + key);
     if (!card) return;
-    var blade = card.querySelector('.fan-spin');
+    var blade = card.querySelector('.fan-wrap .fan-spin');
     card.classList.toggle('running', d.on);
     if (blade) {
       if (!d.on) { blade.classList.remove('spin'); }
@@ -1212,6 +1234,36 @@
       })(),
 
       oled: oled,
+      /* ============================================================
+       * 第九十四轮：心率血氧模块（MAX30102）仿真运行时
+       * 真机 measurement() 要采 30~60 秒，仿真里立即给出一组合理读数，
+       * 否则课堂演示要等一分钟。ir_D = 心率 BPM，red_D = 血氧 %。
+       * ============================================================ */
+      hr: {
+        _dev: function () {
+          return st.devices.heartRate || (st.devices.heartRate = {
+            init: false, ir_D: 0, red_D: 0, measuring: false
+          });
+        },
+        init: function () {
+          var d = this._dev();
+          d.init = true;
+          log('心率血氧模块已初始化（I2C / MAX30102）', 'log-sim');
+        },
+        measure: function () {
+          var d = this._dev();
+          d.measuring = true;
+          d.ir_D = 60 + Math.floor(Math.random() * 41);   /* 60~100 BPM */
+          d.red_D = 95 + Math.floor(Math.random() * 5);   /* 95~99 % */
+          d.measuring = false;
+          log('心率血氧测量完成：' + d.ir_D + ' BPM / ' + d.red_D + '%', 'log-sim');
+        },
+        result: function (sel) {
+          var d = st.devices.heartRate;
+          if (!d || !d.init) return 0;
+          return sel === 'red_D' ? (d.red_D || 0) : (d.ir_D || 0);
+        }
+      },
       /* ---------- 第二十九轮：八年级新增硬件的仿真运行时 ----------
          磁场 / 卫星定位在真实硬件上是 I2C、UART 器件，仿真里没有，
          这里用「面板可调读数 + 合理默认值」模拟，并保证：
@@ -2975,6 +3027,8 @@
       showFace: function (k) { if (ZKB.OledImage && ZKB.OledImage.get('face_' + k)) ZKB.OledImage.show('face_' + k); },
       /* 第二十九轮：5 行显示 / 二维码 */
       line5: function (s, line, cn) { oled.init(); return oled.line5(s, line, cn); },
+      line4: function (s, line, cn) { oled.init(); return oled.line4(s, line, cn); },
+      clearLine: function (line) { oled.init(); return oled.clearLine(line); },
       qrcode: function (str, x, y) { oled.init(); return oled.qrcode(str, x, y); }
     }
   };
