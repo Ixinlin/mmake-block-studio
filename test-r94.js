@@ -106,27 +106,31 @@ function section(t) { console.log('\n【' + t + '】'); }
     has(S.board, "painters[id] = paintHr"));
 
   /* ============ C. 官方 mxml 导入 / 导出 ============ */
-  section('C. 心率血氧模块积木.mxml 兼容');
-  const mxml = fs.readFileSync(path.join(ROOT, '参考资料', '参考', '心率血氧模块积木.mxml'), 'utf8');
-  const P = Z.Project;
-  const remapped = P.remapTypes(P.parse(mxml, '心率血氧模块积木.mxml').xml);
-  check('★ 三个官方类型都映射到本项目积木',
-    /type="zk_hr_init"/.test(remapped) && /type="zk_hr_measure"/.test(remapped) &&
-    /type="zk_hr_result"/.test(remapped), remapped.slice(0, 420));
-  check('★ select 字段与值规范化为 SEL / ir_D',
-    /<field name="SEL">ir_D<\/field>/.test(remapped), remapped.slice(0, 420));
-  let loadOk = true, loadErr = '';
-  try { B.Xml.domToWorkspace(B.utils.xml.textToDom('<xml>' +
-    remapped.replace(/<\?xml[^>]*\?>/, '') + '</xml>'), new B.Workspace()); }
-  catch (e) { loadOk = false; loadErr = e.message; }
-  check('★ 官方参考工程可载入工作区', loadOk, loadErr);
-  const exported = P.toMpythonTypes('<xml><block type="zk_hr_result"><field name="SEL">ir_D</field></block></xml>');
-  check('★ 导出还原官方类型 + select 表达式',
-    /type="mpython_bluebit_max30102_result"/.test(exported) &&
-    /<field name="select">max30102\.ir_D<\/field>/.test(exported), exported.slice(0, 400));
-  check('★ 官方 .py 参考与生成的调用一致',
-    has(fs.readFileSync(path.join(ROOT, '参考资料', '参考', '心率血氧模块积木.py'), 'utf8'),
-      'max30102.measurement()'));
+  if (fs.existsSync(path.join(ROOT, '参考资料', '参考', '心率血氧模块积木.mxml'))) {
+    section('C. 心率血氧模块积木.mxml 兼容');
+    const mxml = fs.readFileSync(path.join(ROOT, '参考资料', '参考', '心率血氧模块积木.mxml'), 'utf8');
+    const P = Z.Project;
+    const remapped = P.remapTypes(P.parse(mxml, '心率血氧模块积木.mxml').xml);
+    check('★ 三个官方类型都映射到本项目积木',
+      /type="zk_hr_init"/.test(remapped) && /type="zk_hr_measure"/.test(remapped) &&
+      /type="zk_hr_result"/.test(remapped), remapped.slice(0, 420));
+    check('★ select 字段与值规范化为 SEL / ir_D',
+      /<field name="SEL">ir_D<\/field>/.test(remapped), remapped.slice(0, 420));
+    let loadOk = true, loadErr = '';
+    try { B.Xml.domToWorkspace(B.utils.xml.textToDom('<xml>' +
+      remapped.replace(/<\?xml[^>]*\?>/, '') + '</xml>'), new B.Workspace()); }
+    catch (e) { loadOk = false; loadErr = e.message; }
+    check('★ 官方参考工程可载入工作区', loadOk, loadErr);
+    const exported = P.toMpythonTypes('<xml><block type="zk_hr_result"><field name="SEL">ir_D</field></block></xml>');
+    check('★ 导出还原官方类型 + select 表达式',
+      /type="mpython_bluebit_max30102_result"/.test(exported) &&
+      /<field name="select">max30102\.ir_D<\/field>/.test(exported), exported.slice(0, 400));
+    check('★ 官方 .py 参考与生成的调用一致',
+      has(fs.readFileSync(path.join(ROOT, '参考资料', '参考', '心率血氧模块积木.py'), 'utf8'),
+        'max30102.measurement()'));
+  } else {
+    console.log("  ○ 参考资料未随开源仓库分发，跳过官方工程 / .py 参考断言");
+  }
 
   /* ============ D. 屏幕按行显示 / 清除 ============ */
   section('D. 屏幕显示（）在第几行 / 清除第几行');

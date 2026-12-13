@@ -139,7 +139,8 @@ if (dll313) {
 /* ============================================ C. 产物兼容性 */
 section('C. 打包产物兼容性');
 
-check('dist/Mmake.exe 已生成', fs.existsSync(EXE));
+if (fs.existsSync(EXE)) check('dist/Mmake.exe 已生成', true);
+else skip('dist/Mmake.exe 构建产物检查', '开源仓库不含构建产物');
 if (fs.existsSync(EXE)) {
   const r = peInfo(EXE);
   check('exe 是 32 位（0x014c，32/64 位 Windows 通用）', r.machine === '0x014c', r.machine);

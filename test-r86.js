@@ -45,6 +45,8 @@ function section(t) { console.log('\n【' + t + '】'); }
     css: fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8')
   };
   const REF = path.join(ROOT, 'docs', 'reference', '舵机RFID');
+  const files = ['舵机积木.mxml', 'RFID射频卡积木.mxml', '舵机 学习活动2.mxml',
+    '刷卡开锁易实现 学习活动3.mxml', '刷卡开锁易实现 拓展与提升.mxml'];
   const q = (s) => doc.querySelector(s);
 
   function loadRef(file) {
@@ -90,40 +92,44 @@ function section(t) { console.log('\n【' + t + '】'); }
       .every(t => src.proj.indexOf("'" + t + "':") >= 0));
 
   /* ================= B. 参考 mxml 导入 + 代码生成 ================= */
-  section('B. 参考程序导入与代码生成');
-  const files = ['舵机积木.mxml', 'RFID射频卡积木.mxml', '舵机 学习活动2.mxml',
-    '刷卡开锁易实现 学习活动3.mxml', '刷卡开锁易实现 拓展与提升.mxml'];
-  let okAll = true, detail = [];
-  files.forEach(function (f) {
-    try { const r = loadRef(f); detail.push([f, r.types.length]); }
-    catch (e) { okAll = false; detail.push([f, String(e).slice(0, 80)]); }
-  });
-  check('★ 五份参考 mxml 全部可导入', okAll, JSON.stringify(detail));
-  const s = loadRef('舵机积木.mxml');
-  check('★ 舵机参考生成 servo(1) / angle(180) / angle(60)',
-    s.types.indexOf('zk_servo_init') >= 0 && s.types.indexOf('zk_servo_set') >= 0 &&
-    /sv = servo\(1\)/.test(s.py) && /sv\.angle\(int\(180\)\)/.test(s.py) &&
-    /sv\.angle\(int\(60\)\)/.test(s.py), s.py.slice(0, 260));
-  check('★ 舵机仿真生成 servoInit / servo 调用',
-    /S\.servoInit\(/.test(s.sim) && /S\.servo\(1, 180\)/.test(s.sim));
-  const r = loadRef('RFID射频卡积木.mxml');
-  check('★ RFID 参考生成 rfid(sda=1, scl=0)',
-    r.types.indexOf('zk_rfid_init') >= 0 && /rfid\(sda=1, scl=0\)/.test(r.py), r.py.slice(-300));
-  check('★ 阻塞读卡与三种读卡积木均已生成',
-    /_rfid_scan\(\)/.test(r.py) && /_rfid_scan\(wait=1\)/.test(r.py) &&
-    r.types.indexOf('zk_rfid_scan') >= 0 && r.types.indexOf('zk_rfid_scan_wait') >= 0);
-  check('★ 等待读取生成 scanning(wait=1) 语义',
-    /_rfid_scan\(wait=1\)/.test(r.py) && /v = _dev\.scanning\(wait=wait\)/.test(r.py));
-  check('★ RFID 仿真生成 setup / scan / scanWait',
-    /S\.rfid\.setup\("1", "0"\)/.test(r.sim) &&
-    /S\.rfid\.scan\(""\)/.test(r.sim) && /S\.rfid\.scanWait\(1\)/.test(r.sim), r.sim.slice(0, 300));
-  const t3 = loadRef('刷卡开锁易实现 学习活动3.mxml');
-  check('★ 刷卡开锁参考：SDA=P9/SCL=P8、舵机 P1、白名单判断',
-    /rfid\(sda=9, scl=8\)/.test(t3.py) && /servo\(1\)/.test(t3.py) &&
-    t3.types.indexOf('zk_list_contains') >= 0 && t3.types.indexOf('zk_list_return') >= 0);
-  const t2 = loadRef('刷卡开锁易实现 拓展与提升.mxml');
-  check('★ 拓展与提升参考也能导入', t2.types.indexOf('zk_rfid_init') >= 0 &&
-    /rfid\(sda=9, scl=8\)/.test(t2.py));
+  if (fs.existsSync(REF)) {
+    section('B. 参考程序导入与代码生成');
+    const files = ['舵机积木.mxml', 'RFID射频卡积木.mxml', '舵机 学习活动2.mxml',
+      '刷卡开锁易实现 学习活动3.mxml', '刷卡开锁易实现 拓展与提升.mxml'];
+    let okAll = true, detail = [];
+    files.forEach(function (f) {
+      try { const r = loadRef(f); detail.push([f, r.types.length]); }
+      catch (e) { okAll = false; detail.push([f, String(e).slice(0, 80)]); }
+    });
+    check('★ 五份参考 mxml 全部可导入', okAll, JSON.stringify(detail));
+    const s = loadRef('舵机积木.mxml');
+    check('★ 舵机参考生成 servo(1) / angle(180) / angle(60)',
+      s.types.indexOf('zk_servo_init') >= 0 && s.types.indexOf('zk_servo_set') >= 0 &&
+      /sv = servo\(1\)/.test(s.py) && /sv\.angle\(int\(180\)\)/.test(s.py) &&
+      /sv\.angle\(int\(60\)\)/.test(s.py), s.py.slice(0, 260));
+    check('★ 舵机仿真生成 servoInit / servo 调用',
+      /S\.servoInit\(/.test(s.sim) && /S\.servo\(1, 180\)/.test(s.sim));
+    const r = loadRef('RFID射频卡积木.mxml');
+    check('★ RFID 参考生成 rfid(sda=1, scl=0)',
+      r.types.indexOf('zk_rfid_init') >= 0 && /rfid\(sda=1, scl=0\)/.test(r.py), r.py.slice(-300));
+    check('★ 阻塞读卡与三种读卡积木均已生成',
+      /_rfid_scan\(\)/.test(r.py) && /_rfid_scan\(wait=1\)/.test(r.py) &&
+      r.types.indexOf('zk_rfid_scan') >= 0 && r.types.indexOf('zk_rfid_scan_wait') >= 0);
+    check('★ 等待读取生成 scanning(wait=1) 语义',
+      /_rfid_scan\(wait=1\)/.test(r.py) && /v = _dev\.scanning\(wait=wait\)/.test(r.py));
+    check('★ RFID 仿真生成 setup / scan / scanWait',
+      /S\.rfid\.setup\("1", "0"\)/.test(r.sim) &&
+      /S\.rfid\.scan\(""\)/.test(r.sim) && /S\.rfid\.scanWait\(1\)/.test(r.sim), r.sim.slice(0, 300));
+    const t3 = loadRef('刷卡开锁易实现 学习活动3.mxml');
+    check('★ 刷卡开锁参考：SDA=P9/SCL=P8、舵机 P1、白名单判断',
+      /rfid\(sda=9, scl=8\)/.test(t3.py) && /servo\(1\)/.test(t3.py) &&
+      t3.types.indexOf('zk_list_contains') >= 0 && t3.types.indexOf('zk_list_return') >= 0);
+    const t2 = loadRef('刷卡开锁易实现 拓展与提升.mxml');
+    check('★ 拓展与提升参考也能导入', t2.types.indexOf('zk_rfid_init') >= 0 &&
+      /rfid\(sda=9, scl=8\)/.test(t2.py));
+  } else {
+    console.log("  ○ docs/reference/舵机RFID 未随开源仓库分发，跳过参考程序导入断言");
+  }
 
   /* ================= C. 生成器 / 仿真运行时 ================= */
   section('C. 生成器与仿真运行时');
@@ -144,7 +150,7 @@ function section(t) { console.log('\n【' + t + '】'); }
     /scanWait: function \(sec\)/.test(src.eng));
   check('★ 舵机卡片显示引脚，RFID 卡片显示 SDA/SCL',
     /id="v-servo-pin"/.test(src.board) && /id="v-rfid-pins"/.test(src.board));
-  check('★ 参考程序已沉淀到项目目录', files.every(f => fs.existsSync(path.join(REF, f))));
+  if (fs.existsSync(REF)) check('★ 参考程序已沉淀到项目目录', files.every(f => fs.existsSync(path.join(REF, f))));
 
   /* ================= D. 手机端按钮位置 ================= */
   section('D. 手机端按钮位置');

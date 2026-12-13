@@ -232,15 +232,19 @@ function section(t) { console.log('\n【' + t + '】'); }
     /<field name="TEXT">42ff751258<\/field>/.test(tbXml) &&
     /<field name="TEXT">42ff7kskMg<\/field>/.test(tbXml) &&
     /<field name="TEXT">42ff7cyfLR<\/field>/.test(tbXml));
-  const refPath = path.join(ROOT, '参考资料', 'siot', '掌控IOT积木参考', '掌控IOT.mxml');
-  const remapped = Z.Project.remapTypes(fs.readFileSync(refPath, 'utf8'));
-  check('★ 官方参考 mxml 能还原成本项目掌控IOT 积木',
-    ['zk_iot_setup', 'zk_iot_connect', 'zk_iot_connected', 'zk_iot_publish',
-      'zk_iot_received', 'zk_iot_message', 'zk_iot_disconnect', 'zk_iot_last_will']
-      .every(t => remapped.indexOf('type="' + t + '"') >= 0), remapped.slice(0, 260));
-  check('★ 官方字段名正确映射（client_id/user/password）',
-    /name="CLIENT_ID"/.test(remapped) && /name="USER"/.test(remapped) &&
-    /name="PASSWORD"/.test(remapped));
+  if (fs.existsSync(path.join(ROOT, '参考资料', 'siot', '掌控IOT积木参考', '掌控IOT.mxml'))) {
+    const refPath = path.join(ROOT, '参考资料', 'siot', '掌控IOT积木参考', '掌控IOT.mxml');
+    const remapped = Z.Project.remapTypes(fs.readFileSync(refPath, 'utf8'));
+    check('★ 官方参考 mxml 能还原成本项目掌控IOT 积木',
+      ['zk_iot_setup', 'zk_iot_connect', 'zk_iot_connected', 'zk_iot_publish',
+        'zk_iot_received', 'zk_iot_message', 'zk_iot_disconnect', 'zk_iot_last_will']
+        .every(t => remapped.indexOf('type="' + t + '"') >= 0), remapped.slice(0, 260));
+    check('★ 官方字段名正确映射（client_id/user/password）',
+      /name="CLIENT_ID"/.test(remapped) && /name="USER"/.test(remapped) &&
+      /name="PASSWORD"/.test(remapped));
+  } else {
+    console.log("  ○ 参考资料未随开源仓库分发，跳过官方掌控IOT 参考断言");
+  }
   check('★ 生成器：真机 MQTTClient → iot.mpython.cn',
     /PY\.forBlock\['zk_iot_setup'\]/.test(pySrc) && /iot\.mpython\.cn/.test(pySrc) &&
     /from umqtt\.robust import MQTTClient/.test(pySrc));
