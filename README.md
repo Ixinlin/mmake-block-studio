@@ -108,7 +108,7 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不需要�
 | 交互细节 | 传感器弹窗实测板子矩形后贴在板子左侧、不遮挡掌控板；默认掌控板正面重绘顶部充电接口、去掉多余竖虚线，麦克风与光线感应区统一尺寸并水平对齐 |
 | 风扇与回归 | 风扇卡片转速不再被卡片头小图标干扰，功率 0 立即停转；新增 5 组回归测试与 5 组真浏览器校验，全量 4077 项 / 74 文件全绿 |
 
-> 详细清单见官网发布页 <https://xinlin.kicp.fun/> 与 `Mmake4.11.39操作手册`；对应测试 `test-r94.js` ~ `test-r98.js`、浏览器校验 `tools/browser-check-r94.js` ~ `r98.js`。
+> 详细清单见官网发布页 <https://xinlin.kicp.fun/> 与 `Mmake4.11.39操作手册`；对应测试 `test/test-r94.js` ~ `test/test-r98.js`、浏览器校验 `tools/browser-check-r94.js` ~ `r98.js`。
 
 ---
 
@@ -289,8 +289,8 @@ vendor/blockly/         Blockly 10 运行时（Apache-2.0，唯一第三方代�
 docs/logo/              logo 素材
 docs/reference/         三个不含凭据的官方参考程序
 docs/shot-*.png         README 界面预览截图
-tools/                  构建、打包、测试脚本
-test-r*.js              各轮功能回归测试
+tools/                  构建、打包脚本与真浏览器校验（browser-check-r*.js）
+test/                   各轮功能回归测试 test-r*.js（4.11.39 起统一收进此目录）
 LICENSE                 Mmake 非商业使用许可协议 1.1
 NOTICE                  版权与第三方归属声明
 THIRD-PARTY-LICENSES.md 第三方组件许可说明
@@ -302,7 +302,7 @@ THIRD-PARTY-LICENSES.md 第三方组件许可说明
 
 ```bash
 npm install                       # 开发依赖：jsdom / playwright
-node tools/run-tests.js           # 全部回归测试
+node tools/run-tests.js           # 全部回归测试（自动识别 test/ 目录）
 node tools/run-tests.js r98       # 只跑第九十八轮
 ```
 
@@ -313,9 +313,11 @@ node tools/run-tests.js r98       # 只跑第九十八轮
 | `tools/build-exe.js` | 一键打包 `dist/Mmake.exe`，含密钥注入、图标、版本资源与兼容性自检 |
 | `tools/setup-py38.js` | 准备 Python 3.8 32 位 + PyInstaller 5.13.2，用于打 Win7 可用 exe |
 | `tools/make-icon.js` | 由 `docs/logo/Mmake-source.png` 生成圆角 logo 与 ICO |
-| `tools/run-tests.js` | 汇总运行全部 `test-r*.js`；`tools/browser-check-r*.js` 为真浏览器校验 |
+| `tools/run-tests.js` | 汇总运行 `test/` 下全部 `test-r*.js`（本地开发目录放根目录时也能识别）；`tools/browser-check-r*.js` 为真浏览器校验 |
 
-提交前请确保 `node tools/run-tests.js` 全绿；新增功能补一份 `test-rNN.js` 与 `tools/browser-check-rNN.js`。
+回归测试统一放在 `test/` 目录：`test/test-rNN.js` 用 `path.resolve(__dirname, '..')` 定位仓库根，浏览器校验脚本仍留在 `tools/`。
+
+提交前请确保 `node tools/run-tests.js` 全绿；新增功能补一份 `test/test-rNN.js` 与 `tools/browser-check-rNN.js`。
 
 ---
 
@@ -371,7 +373,7 @@ node tools/run-tests.js r98       # 只跑第九十八轮
 欢迎提 Issue / PR。提交前请：
 
 1. `node tools/run-tests.js` 全绿；
-2. 新增功能补一份 `test-rNN.js` 与 `tools/browser-check-rNN.js`；
+2. 新增功能补一份 `test/test-rNN.js` 与 `tools/browser-check-rNN.js`；
 3. 不要把任何密钥、内网地址、学生个人信息写进代码或测试；
 4. 贡献默认按 `LICENSE` 第 6 条提交，仍受非商业限制约束；包含第三方代码时请标明来源与许可。
 

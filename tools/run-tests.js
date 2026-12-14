@@ -3,6 +3,9 @@
  *
  *   node tools/run-tests.js          跑全部
  *   node tools/run-tests.js r50      只跑 test-r50.js
+ *
+ * 开源仓库把回归测试收进 test/ 目录，本地开发目录仍放在仓库根；
+ * 这一份运行器两处通用：test/ 里有测试就优先读 test/。
  * ============================================================ */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -11,7 +14,13 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const only = process.argv[2];
 
-const files = fs.readdirSync(ROOT)
+const TEST_DIR = (function () {
+  const d = path.join(ROOT, 'test');
+  if (fs.existsSync(d) && fs.readdirSync(d).some(f => /^test-r\d+b?\.js$/.test(f))) return d;
+  return ROOT;
+})();
+
+const files = fs.readdirSync(TEST_DIR)
   .filter(f => /^test-r\d+b?\.js$/.test(f))
   .filter(f => !only || f.indexOf('test-' + only) === 0)
   .sort((a, b) => {
@@ -34,7 +43,7 @@ files.forEach(function (f) {
   let out = '';
   let ok = true;
   try {
-    out = execFileSync(process.execPath, [path.join(ROOT, f)], {
+    out = execFileSync(process.execPath, [path.join(TEST_DIR, f)], {
       cwd: ROOT, encoding: 'utf8', timeout: 400000, stdio: ['ignore', 'pipe', 'pipe']
     });
   } catch (e) {

@@ -6,7 +6,8 @@
  *
  * 与 build-publish.js 的区别：
  *   publish/    = 只要网页本身（用于在线托管 / 打进 exe）
- *   gitee-repo/ = 网页 + 构建脚本 + 测试 + README/LICENSE/NOTICE，用作开源仓库根目录
+ *   gitee-repo/ = 网页 + 构建脚本 + test/ 下的回归测试 + README/LICENSE/NOTICE，
+ *                 用作开源仓库根目录
  *
  * 两者共用的安全处理：
  *   · 抹掉 js/xfyun.js 里内置的讯飞 API 凭据
@@ -49,18 +50,31 @@ console.log('\n② 清理 ' + path.basename(OUT) + '/ …');
 /* ⚠ 保留 .git：目标目录本身就是一个 git 仓库，
    整目录删掉会把提交历史一起清空（第一次就踩了这个坑）。
    只清内容，不动 .git。 */
-if (fs.existsSync(OUT)) {
+/* 部分受管终端会拦截 Node 的删除调用（回收站进程超时）。已手工清空目录时可设
+   MMAKE_SKIP_CLEAN=1 跳过清空；正常环境保持默认行为。 */
+const SKIP_CLEAN = process.env.MMAKE_SKIP_CLEAN === '1';
+if (fs.existsSync(OUT) && !SKIP_CLEAN) {
   fs.readdirSync(OUT).forEach(function (n) {
     if (n === '.git') return;
-    fs.rmSync(path.join(OUT, n), { recursive: true, force: true });
+    try {
+      fs.rmSync(path.join(OUT, n), { recursive: true, force: true });
+    } catch (e) {
+      throw new Error('清空 ' + path.basename(OUT) + '/' + n + ' 失败：' + e.message +
+        '\n若运行环境拦截文件删除，请先手工清空该目录（保留 .git），再用 MMAKE_SKIP_CLEAN=1 运行本脚本。');
+    }
   });
 }
 fs.mkdirSync(OUT, { recursive: true });
 
 console.log('③ 拷贝网页运行时 …');
 copyDir(PUB, OUT);
+/* GitHub 网页端上传过一个空的公众号说明文件，两个镜像都保留占位，
+   否则同步会把它从远端删掉。 */
+const vendorNote = path.join(OUT, 'vendor', '公众号：i心灵空间.txt');
+fs.mkdirSync(path.dirname(vendorNote), { recursive: true });
+if (!fs.existsSync(vendorNote)) fs.writeFileSync(vendorNote, '');
 
-console.log('④ 拷贝构建脚本与测试 …');
+console.log('④ 拷贝构建脚本与测试（回归测试收进 test/）…');
 copyFile(path.join(ROOT, 'tools/build-publish.js'), path.join(OUT, 'tools/build-publish.js'));
 copyFile(path.join(ROOT, 'tools/build-exe.js'), path.join(OUT, 'tools/build-exe.js'));
 copyFile(path.join(ROOT, 'tools/build-repo.js'), path.join(OUT, 'tools/build-repo.js'));
@@ -138,9 +152,18 @@ const TPL = path.join(ROOT, 'docs/repo-templates');
   copyFile(src, path.join(OUT, f));
 });
 
+/* 4.11.39 起，回归测试统一放在仓库的 test/ 目录，根目录不再散落 test-r*.js。
+   测试源文件里 `const ROOT = __dirname;` 指向自己所在目录，进 test/ 后必须改成
+   仓库根，否则读不到 css/ js/ docs/ 等运行时文件。 */
 const tests = fs.readdirSync(ROOT).filter(f => /^test-r\d+b?\.js$/.test(f) && SKIP_TESTS.indexOf(f) < 0);
-tests.forEach(f => copyFile(path.join(ROOT, f), path.join(OUT, f)));
-console.log('   测试 ' + tests.length + ' 个，跳过 ' + SKIP_TESTS.join(' / '));
+tests.forEach(function (f) {
+  const src = fs.readFileSync(path.join(ROOT, f), 'utf8')
+    .replace(/\bconst ROOT = __dirname;/g, "const ROOT = path.resolve(__dirname, '..');");
+  const dst = path.join(OUT, 'test', f);
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.writeFileSync(dst, src);
+});
+console.log('   测试 ' + tests.length + ' 个（test/ 目录），跳过 ' + SKIP_TESTS.join(' / '));
 
 /* ---------- 校验 ----------
    ⚠ 不把密钥写死在这里：本脚本自己也会进开源仓库。
