@@ -125,6 +125,10 @@ copyFile(path.join(ROOT, 'tools/run-tests.js'), path.join(OUT, 'tools/run-tests.
   if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'docs', 'reference', f));
 });
 
+/* 测试依赖的一张旧截图（test-r20.js 读取），一并带进仓库 */
+copyFile(path.join(ROOT, 'tools', 'shots', 'r19-camera-card.png'),
+  path.join(OUT, 'tools', 'shots', 'r19-camera-card.png'));
+
 console.log('   文档与仓库元数据 …');
 const TPL = path.join(ROOT, 'docs/repo-templates');
 ['README.md', 'LICENSE', 'NOTICE', 'THIRD-PARTY-LICENSES.md',
