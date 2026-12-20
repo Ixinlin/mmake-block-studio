@@ -429,7 +429,22 @@ function bitsToBytesHLSB(bits) {
               thr = t2;
             }
           }
-          cb(null, { bits: bits, w: dw, h: dh, threshold: thr, name: file.name, bytes: file.size });
+          /* 第九十九轮：主控 = 掌控板 3.0 时，素材库图片保留真彩（不做阈值化）。
+             统一铺到 128×64 逻辑屏（居中、深蓝黑底），既可直接贴到虚拟屏，
+             也能当素材库缩略图用；bits 照样生成，供 2.0 与 MicroPython 代码使用。 */
+          var colorURL = null;
+          if (opts.color) {
+            var cvColor = document.createElement('canvas');
+            cvColor.width = W; cvColor.height = H;
+            var cc = cvColor.getContext('2d');
+            cc.fillStyle = '#05070a'; cc.fillRect(0, 0, W, H);
+            cc.imageSmoothingEnabled = true;
+            cc.imageSmoothingQuality = 'high';
+            cc.drawImage(cv, Math.floor((W - dw) / 2), Math.floor((H - dh) / 2), dw, dh);
+            colorURL = cvColor.toDataURL('image/png');
+          }
+          cb(null, { bits: bits, w: dw, h: dh, threshold: thr,
+            name: file.name, bytes: file.size, colorURL: colorURL });
         } catch (err) {
           cb(new Error('处理失败：' + err.message));
         }
@@ -454,6 +469,8 @@ function bitsToBytesHLSB(bits) {
       var clone = {
         id: rec.id, name: rec.name, kind: rec.kind || 'upload',
         w: rec.w, h: rec.h, threshold: rec.threshold,
+        /* 第九十九轮：3.0 上传的彩色图 dataURL，随图片库一起持久化 */
+        color: rec.color || null,
         bits: Array.prototype.slice.call(rec.bits)
       };
       ZKB.Store.saveImage(clone);
@@ -500,9 +517,18 @@ function bitsToBytesHLSB(bits) {
     currentId = id;
     var bits = rec.bits;
 
-    /* 1) 虚拟仿真的掌控板小屏 */
+    /* 1) 虚拟仿真的掌控板小屏
+       第九十九轮：3.0 全彩 TFT + 有彩色图时走真彩直通，2.0 仍是单色位图 */
     if (ZKB.SimEngine && ZKB.SimEngine.oled) {
-      try { ZKB.SimEngine.oled.bitmap(bits, 0, 0); } catch (e) {}
+      var is3 = !!(ZKB.SimBoard && ZKB.SimBoard.getMainBoard &&
+        ZKB.SimBoard.getMainBoard() === 'mpython3');
+      try {
+        if (is3 && rec.color && ZKB.SimEngine.oled.colorImage) {
+          ZKB.SimEngine.oled.colorImage(rec.color);
+        } else {
+          ZKB.SimEngine.oled.bitmap(bits, 0, 0);
+        }
+      } catch (e) {}
     }
     /* 2) 舞台上的小助手同步屏幕内容（表情或图片） */
     if (rec.kind === 'face' && ZKB.Stage && ZKB.Stage.setMood) {
@@ -545,6 +571,17 @@ function bitsToBytesHLSB(bits) {
     return out.join(',\n');
   }
 
+  /* 第九十九轮：素材库缩略图 / 预览统一走这里。
+     主控是 3.0 且这张图上传时保留过真彩数据 → 直接显示彩色；
+     切回 2.0 时同一张图自动退回黑白像素图。 */
+  function thumbURL(rec) {
+    if (!rec) return '';
+    var is3 = !!(ZKB.SimBoard && ZKB.SimBoard.getMainBoard &&
+      ZKB.SimBoard.getMainBoard() === 'mpython3');
+    if (is3 && rec.color) return rec.color;
+    try { return bitsToDataURL(rec.bits); } catch (e) { return ''; }
+  }
+
   /* ============================================================
    * 导出接口
    * ============================================================ */
@@ -554,6 +591,7 @@ function bitsToBytesHLSB(bits) {
     restore: restore,
     fileToBitmap: fileToBitmap,
     bitsToDataURL: bitsToDataURL,
+    thumbURL: thumbURL,
     faceToBits: function (k) { return FACES[k] ? faceToBits(FACES[k]) : null; },
     register: register,
     get: get,

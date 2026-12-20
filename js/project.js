@@ -355,6 +355,14 @@
     'hunan_mpython_bluebit_ledong_speech_recognition_init': 'zk_speech2_init',
     'hunan_mpython_bluebit_ledong_speech_recognition_result': 'zk_speech2_result',
     'hunan_string_to_number': 'zk_str2num',
+    /* 第九十九轮：掌控板 3.0 离线语音 AI（官方 esp32s3ASR* / esp32s3TTS*） */
+    'esp32s3ASRInit': 'zk_asr3_init',
+    'esp32s3ASRadd': 'zk_asr3_add',
+    'esp32s3ASRclear': 'zk_asr3_clear',
+    'esp32s3ASRaddupdate': 'zk_asr3_update',
+    'esp32s3ASRgetid': 'zk_asr3_id',
+    'esp32s3TTSInit': 'zk_tts3_init',
+    'esp32s3TTSGenerate': 'zk_tts3_say',
     /* ---------- 八年级物联网 / 引脚 / 数学 / 音乐补充 ---------- */
     /* 官方 TOPIC 是 field（自由文本），本项目 zk_when_mqtt 是值口，
        类型不兼容 → 单独的 field_input 版帽子 */
@@ -1211,6 +1219,16 @@
     'zk_when_start': { type: 'hunan_mpython_main' },
     'zk_when_btn': { type: 'hunan_mpython3_button_event', f: { BTN: 'button' }, drop: [] },
     'zk_when_touch': { type: 'hunan_mpython3_touchpad_event', f: { PAD: 'BUTTON' } },
+
+    /* ---------- 掌控板 3.0 离线语音 AI（导出回官方 esp32s3* 类型，
+       输入名与官方 mxml 一致，故无需 v / f 字段映射）---------- */
+    'zk_asr3_init': { type: 'esp32s3ASRInit' },
+    'zk_asr3_add': { type: 'esp32s3ASRadd' },
+    'zk_asr3_clear': { type: 'esp32s3ASRclear' },
+    'zk_asr3_update': { type: 'esp32s3ASRaddupdate' },
+    'zk_asr3_id': { type: 'esp32s3ASRgetid' },
+    'zk_tts3_init': { type: 'esp32s3TTSInit' },
+    'zk_tts3_say': { type: 'esp32s3TTSGenerate' },
 
     /* ---------- 控制 ---------- */
     'zk_wait_sec': { type: 'hunan_wait_seconds', v: { SEC: 'TIME' } },

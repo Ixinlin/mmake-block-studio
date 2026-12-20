@@ -84,7 +84,7 @@ function section(t) { console.log('\n【' + t + '】'); }
     doc.querySelectorAll('#b3-board .b3-pressable[data-k="light"]').length === 1);
   check('★ 正面标注「掌控板 3.0」与底层丝印',
     doc.getElementById('b3-front').textContent.indexOf('掌控板 3.0') >= 0 &&
-    doc.getElementById('b3-front').textContent.indexOf('I2C · 0x57') >= 0);
+    doc.getElementById('b3-front').textContent.indexOf('1.47" TFT · 320x172') >= 0);
 
   /* ============ C. 灯光模拟 ============ */
   section('C. RGB 灯光与屏幕发光');
@@ -123,8 +123,8 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ============ E. 版本与打包 ============ */
   section('E. 版本与打包');
-  check('★ 缓存版本升到 20261213y',
-    !has(S.html, '?v=20261213x') && (S.html.match(/\?v=20261213y/g) || []).length >= 30);
+  check('★ 缓存版本升到 20261220b',
+    !has(S.html, '?v=20261220a') && (S.html.match(/\?v=20261220b/g) || []).length >= 30);
   check('★ EXE 版本仍与 4.11.36 对齐', has(S.exe, "const APP_VERSION = '1.1.36.0';"));
 
   console.log('\n第九十七轮测试：通过 ' + pass + ' 项，失败 ' + fail + ' 项');

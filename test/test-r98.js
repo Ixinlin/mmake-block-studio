@@ -75,7 +75,7 @@ function section(t) { console.log('\n【' + t + '】'); }
     .map(e => e.textContent.replace(/[ \n]/g, ''));
   check('★ 2D 视图标注了 9 处按钮 / 传感器功能', labels.length === 9, labels.join('|'));
   ['TYPE-C充电口', '按键A', '按键B', 'RGBLED', '麦克风1', '麦克风2',
-    'TFT彩屏', '光敏传感器', 'PYTHON触摸键'].forEach(t =>
+    '全彩TFT320x172', '光敏传感器', 'PYTHON触摸键'].forEach(t =>
     check('★ 标注存在：' + t, labels.indexOf(t) >= 0, labels.join('|')));
   Z.SimBoard.setMainBoard('mpython2');
   await new Promise(r => setTimeout(r, 100));
@@ -99,8 +99,8 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ============ D. 版本 ============ */
   section('D. 版本与打包');
-  check('★ 缓存版本升到 20261213y',
-    !has(S.html, '?v=20261213x') && (S.html.match(/\?v=20261213y/g) || []).length >= 30);
+  check('★ 缓存版本升到 20261220b',
+    !has(S.html, '?v=20261220a') && (S.html.match(/\?v=20261220b/g) || []).length >= 30);
   check('★ EXE 版本仍与 4.11.36 对齐', has(S.exe, "const APP_VERSION = '1.1.36.0';"));
 
   console.log('\n第九十八轮测试：通过 ' + pass + ' 项，失败 ' + fail + ' 项');

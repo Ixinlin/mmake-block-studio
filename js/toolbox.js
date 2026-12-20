@@ -146,7 +146,12 @@
     /* 第六十轮：等待直到（条件口由学生自己接判断积木，不带影子块） */
     zk_wait_until: [],
     /* 第九十四轮：屏幕按行显示，文字口自带「你好」影子块 */
-    zk_oled_text_line: [['T', '你好', 'text']]
+    zk_oled_text_line: [['T', '你好', 'text']],
+    /* 第九十九轮：掌控板 3.0 离线语音 AI + 彩屏 5 行制 */
+    zk_asr3_init: [['wakeup_word', '我在', 'text'], ['timeout', '6000']],
+    zk_asr3_add: [['pinyin', 'kai deng', 'text'], ['id', '1']],
+    zk_tts3_say: [['text', '你好，我是掌控板 3.0', 'text']],
+    zk_tft_text_line: [['T', '你好', 'text']]
   };
   /* 第七十二轮：工具箱里插入用户可配置的文本（SIoT 主题 / 服务器地址）时转义 */
   function escapeAttr(s) {
@@ -304,7 +309,19 @@
  * ============================================================ */
 
   /* 通用分类（常驻） */
-  function commonCategories() {
+  /* 第九十九轮：主控 = 掌控板 3.0 时，掌控板分类正下方追加
+     「离线语音AI」分类（官方 esp32s3ASR* / esp32s3TTS* 的等价积木）。 */
+  function offlineAICategory() {
+    return cat('离线语音AI', C.offlineAI,
+      grp('语音识别') +
+      b('zk_asr3_init') + b('zk_asr3_add') + b('zk_asr3_clear') +
+      b('zk_asr3_update') + b('zk_asr3_id') +
+      grp('语音合成') +
+      b('zk_tts3_init') + b('zk_tts3_say'));
+  }
+
+  function commonCategories(board) {
+    var is3 = board === 'mpython3';
     return '' +
       /* ---- 1. 控制 ----
          第六十六轮：按类别给每组积木上方加标题（与掌控板同一套 grp()），
@@ -374,8 +391,10 @@
            只是不再显示在工具箱。 */
         b('zk_oled_screen') +
         b('zk_oled_text') +
-        /* 第九十四轮：按行显示 / 按行清除（最多 4 行） */
-        b('zk_oled_text_line') + b('zk_oled_clear_line') +
+        /* 第九十四轮：按行显示 / 按行清除（2.0 单色 OLED 最多 4 行）
+           第九十九轮：3.0 全彩 TFT 换成 1~5 行 + 颜色下拉的专属积木 */
+        (is3 ? b('zk_tft_text_line') + b('zk_tft_clear_line')
+          : b('zk_oled_text_line') + b('zk_oled_clear_line')) +
         b('zk_oled_pixel') + b('zk_oled_line') + b('zk_oled_rect') +
         b('zk_oled_circle') + b('zk_oled_invert') + b('zk_oled_show') +
         b('zk_oled_text_color') + b('zk_oled_text_color_do') +
@@ -447,6 +466,9 @@
         grp('引脚与 ADC') +
         b('zk_pin_dout') + b('zk_pin_pwm') + b('zk_pin_din') + b('zk_pin_ain') +
         b('zk_adc_read')) +
+
+      /* ---- 7.5 离线语音AI（仅掌控板 3.0；紧跟掌控板分类下方）---- */
+      (is3 ? offlineAICategory() : '') +
 
       /* ---- 8. 高级（文本 / 数据集合 / 文件串口 / 自制积木）----
          子分类始终存在于工具箱 XML 中（Blockly 不支持运行时动态插入分类），
@@ -724,7 +746,7 @@
   ZKB.CAT_PALETTE = (function () {
     var m = {};
     /* 通用分类（当前结构） */
-    ['控制', '逻辑', '屏幕显示', '变量', '掌控板', '高级',
+    ['控制', '逻辑', '屏幕显示', '变量', '掌控板', '离线语音AI', '高级',
       '运动', '外观',
       '文本', '数据集合', '文件串口', '自制积木'].forEach(function (n) {
         m[n] = null;   /* 运行时由 buildToolboxXml 的 colour 填充 */
@@ -747,9 +769,10 @@
   /**
    * 根据已添加的设备列表生成完整工具箱 XML
    * @param {string[]} devices 已添加的设备 id 列表
+   * @param {string} board 当前主控（'mpython3' = 掌控板 3.0）
    */
-  ZKB.buildToolboxXml = function (devices) {
-    var body = commonCategories();
+  ZKB.buildToolboxXml = function (devices, board) {
+    var body = commonCategories(board);
     (devices || []).forEach(function (id) {
       body += deviceCategory(id);
     });

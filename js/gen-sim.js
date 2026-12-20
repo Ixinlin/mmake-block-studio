@@ -210,6 +210,36 @@
     return 'S.oled.clearLine(' + line4No(b) + ');\n';
   };
 
+  /* ============================================================
+   * 第九十九轮：掌控板 3.0 离线语音 AI + 全彩 TFT 5 行制
+   * ============================================================ */
+  F['zk_asr3_init'] = function (b) {
+    return 'S.asr3.init(' + v(b, 'wakeup_word', '"我在"') + ', ' +
+      v(b, 'timeout', '6000') + ');\n';
+  };
+  F['zk_asr3_add'] = function (b) {
+    return 'S.asr3.add(' + v(b, 'id', '1') + ', ' + v(b, 'pinyin', '"kai deng"') + ');\n';
+  };
+  F['zk_asr3_clear'] = function () { return 'S.asr3.clear();\n'; };
+  F['zk_asr3_update'] = function () { return 'S.asr3.update();\n'; };
+  F['zk_asr3_id'] = function () { return ['S.asr3.latestId()', NONE]; };
+  F['zk_tts3_init'] = function () { return 'S.tts3.init();\n'; };
+  F['zk_tts3_say'] = function (b) {
+    return 'S.tts3.generate(' + v(b, 'text', '""') + ');\n';
+  };
+  function tft5No(b) {
+    var n = parseInt(b.getFieldValue('LINE'), 10) || 1;
+    return Math.max(1, Math.min(5, n));
+  }
+  F['zk_tft_text_line'] = function (b) {
+    return 'S.oled.line5color(' + v(b, 'T', '""') + ', ' + tft5No(b) + ', ' +
+      HAS_CN(b.getInputTargetBlock('T')) + ', "' +
+      (b.getFieldValue('COLOR') || 'white') + '");\n';
+  };
+  F['zk_tft_clear_line'] = function (b) {
+    return 'S.oled.clearLine5(' + tft5No(b) + ');\n';
+  };
+
   F['zk_str2num'] = function (b) {
     var fn = b.getFieldValue('TYPE') === 'float' ? 'parseFloat' : 'parseInt';
     return [fn + '(' + v(b, 'S', '""') + ')', NONE];

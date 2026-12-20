@@ -49,6 +49,9 @@
   /* 屏幕内容版本号：每次绘制 +1，供舞台小助手按版本缓存镜像（避免每帧 toDataURL） */
   function oledBump(live) {
     if (!ZKB.state) return;
+    /* 第九十九轮：常规绘制会退出「素材库彩色图片直通」模式，
+       让 3.0 彩屏恢复按调色板给黑白像素上色 */
+    ZKB.state.colorImageMode = false;
     ZKB.state.oledVer = (ZKB.state.oledVer || 0) + 1;
     if (live != null) ZKB.state.oledLive = !!live;
   }
@@ -107,7 +110,9 @@
        color 可选，默认白色，支持 8 种屏幕颜色名。 */
     COLORS: {
       'white': '#ffffff', 'black': '#000000', 'red': '#ff5555', 'green': '#55ff55',
-      'blue': '#5555ff', 'yellow': '#ffff55', 'cyan': '#55ffff', 'magenta': '#ff55ff'
+      'blue': '#5555ff', 'yellow': '#ffff55', 'cyan': '#55ffff', 'magenta': '#ff55ff',
+      /* 第九十九轮：3.0 全彩 TFT 的 8 色文字下拉用色 */
+      'orange': '#ff9a3c'
     },
     textColor: '#ffffff',
     text: function (s, x, y, chinese, color) {
@@ -133,7 +138,7 @@
     /* ---------- 第二十九轮：5 行定位显示 + 二维码 ----------
        官方 DispChar_5lines 把 128x64 分成 5 行、每行 12 像素高，
        这里照搬这个划分：y = (line-1) * 12，先擦该行再写，避免残留。 */
-    line5: function (s, line, chinese) {
+    line5: function (s, line, chinese, color) {
       if (!this.init()) return;
       var n = Math.max(1, Math.min(5, parseInt(line, 10) || 1));
       var y = (n - 1) * 12;
@@ -141,7 +146,49 @@
       /* 擦掉这一行（黑底），官方是先 fill 再显示文字 */
       c.fillStyle = '#000000';
       c.fillRect(0, y, 128, 12);
-      this.text(s, 0, y, chinese);
+      this.text(s, 0, y, chinese, color);
+    },
+    /* ---------- 第九十九轮：3.0 全彩 TFT 的 1~5 行彩色显示 ----------
+       逻辑画布仍是 128×64（与 2.0 共用一套绘制坐标），5 行制每行 12px；
+       3.0 下 board3d.colorize3Screen 只处理灰白/纯黑像素，
+       这里用积木下拉的颜色名直接画彩色文字，彩屏板保持原色。 */
+    line5color: function (s, line, chinese, color) {
+      this.line5(s, line, chinese, color);
+      this.show();
+    },
+    clearLine5: function (line) {
+      if (!this.init()) return;
+      var n = Math.max(1, Math.min(5, parseInt(line, 10) || 1));
+      var y = (n - 1) * 12;
+      var c = this.ctx;
+      c.fillStyle = '#000000';
+      c.fillRect(0, y, 128, 12);
+      oledBump(false);
+      this.show();
+    },
+    /* 素材库上传的彩色图片：整屏贴到虚拟屏，3.0 下不再被调色板改写。
+       图片解码是异步的，故用 state.colorImageMode 标记「真彩直通」。 */
+    colorImage: function (url) {
+      if (!this.init() || !url) return false;
+      var self = this;
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var c = self.ctx;
+            c.fillStyle = '#05070a';
+            c.fillRect(0, 0, 128, 64);
+            c.imageSmoothingEnabled = true;
+            c.drawImage(img, 0, 0, 128, 64);
+            c.imageSmoothingEnabled = false;
+            oledBump(true);
+            if (ZKB.state) ZKB.state.colorImageMode = true;
+            self.show();
+          } catch (e) { /* 忽略解码异常 */ }
+        };
+        img.src = url;
+        return true;
+      } catch (e) { return false; }
     },
     /* ---------- 第九十四轮：4 行制屏幕显示 / 清除 ----------
        OLED 128×64 分成 4 行、每行 16 像素高，与已有 5 行制并存。 */
@@ -1234,6 +1281,68 @@
       })(),
 
       oled: oled,
+      /* ============================================================
+       * 第九十九轮：掌控板 3.0 离线语音 AI 仿真运行时
+       * 真机 sr / tts 依赖 ESP32-S3 上的离线模型，浏览器里没有；
+       * 这里维护同一套「唤醒词 + 指令库 + 最近指令 ID」状态并给出日志，
+       * trigger(id) 供课堂演示与自动化测试模拟「听到了某条指令」。
+       * ============================================================ */
+      asr3: (function () {
+        function dev() {
+          return st.asr3 || (st.asr3 = {
+            wake: '我在', timeout: 6000, cmds: {}, lastId: 0, ready: false, updated: false
+          });
+        }
+        return {
+          init: function (wake, timeout) {
+            var a = dev();
+            a.wake = String(wake == null || wake === '' ? '我在' : wake);
+            a.timeout = Number(timeout) || 6000;
+            a.ready = true;
+            log('离线语音识别启动：唤醒词「' + a.wake + '」，超时 ' + a.timeout + 'ms', 'log-sim');
+          },
+          add: function (id, pinyin) {
+            var a = dev(), n = parseInt(id, 10) || 1;
+            a.cmds[n] = String(pinyin == null ? '' : pinyin);
+            a.updated = false;
+            log('离线语音指令 ' + n + '：' + a.cmds[n], 'log-sim');
+          },
+          clear: function () {
+            var a = dev(); a.cmds = {}; a.updated = false; a.lastId = 0;
+            log('离线语音指令库已清空', 'log-sim');
+          },
+          update: function () {
+            var a = dev(); a.updated = true;
+            log('语音指令库已更新（' + Object.keys(a.cmds).length + ' 条）', 'log-sim');
+          },
+          trigger: function (id) {
+            var a = dev(), n = parseInt(id, 10) || 0;
+            a.lastId = n;
+            log('识别到语音指令 ID：' + n + (a.cmds[n] ? '（' + a.cmds[n] + '）' : ''), 'log-sim');
+            return n;
+          },
+          latestId: function () {
+            var a = dev();
+            if (!a.updated && !a.lastId) {
+              /* 首次读取时给一条最常用指令，课堂演示不至于永远是 0 */
+              var keys = Object.keys(a.cmds);
+              if (keys.length) a.lastId = parseInt(keys[0], 10);
+            }
+            return a.lastId;
+          }
+        };
+      })(),
+      tts3: {
+        init: function () { log('离线语音合成模型已初始化', 'log-sim'); },
+        generate: function (text) {
+          var s = String(text == null ? '' : text);
+          log('语音合成播放：' + s.slice(0, 40), 'log-sim');
+          if (ZKB.Speech && ZKB.Speech.speak) {
+            try { ZKB.Speech.speak(s); } catch (e) { }
+          }
+          return s;
+        }
+      },
       /* ============================================================
        * 第九十四轮：心率血氧模块（MAX30102）仿真运行时
        * 真机 measurement() 要采 30~60 秒，仿真里立即给出一组合理读数，
@@ -3029,6 +3138,10 @@
       line5: function (s, line, cn) { oled.init(); return oled.line5(s, line, cn); },
       line4: function (s, line, cn) { oled.init(); return oled.line4(s, line, cn); },
       clearLine: function (line) { oled.init(); return oled.clearLine(line); },
+      /* 第九十九轮：3.0 全彩 TFT 5 行制 + 素材库彩色图片 */
+      line5color: function (s, line, cn, color) { oled.init(); return oled.line5color(s, line, cn, color); },
+      clearLine5: function (line) { oled.init(); return oled.clearLine5(line); },
+      colorImage: function (url) { oled.init(); return oled.colorImage(url); },
       qrcode: function (str, x, y) { oled.init(); return oled.qrcode(str, x, y); }
     }
   };

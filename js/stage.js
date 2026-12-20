@@ -1173,6 +1173,22 @@
       toggleSceneSwitch();
       return;
     }
+    if (it.k === 'roadLamp') {
+      /* 第一百轮：点击路灯直接切换 LED 模块状态。
+         这样路灯既是「被 LED 积木控制」的显示元素，也能当课堂里的手动开关，
+         zk_led_is_on / zk_led_get_bright 读到的就是同一份状态。 */
+      var dev = st.devices || (st.devices = {});
+      var lm = dev.ledModule || (dev.ledModule = { bright: 0, on: false });
+      if (!st.sceneFlags) st.sceneFlags = {};
+      var on = !(lm.on === true || (lm.bright || 0) > 0);
+      if (!on) st.sceneFlags.roadLampBright = lm.bright || 80;   /* 关灯时记住亮度 */
+      lm.bright = on ? (st.sceneFlags.roadLampBright || 80) : 0;
+      lm.on = on;
+      updateItems();
+      saveScene();
+      toastPill(on ? '路灯：开（LED 亮度 ' + Math.round(lm.bright) + '%）' : '路灯：关');
+      return;
+    }
   }
 
   function saveAssistantPos() {
@@ -3487,6 +3503,8 @@
     lib: function () { return LIB(); },
     add: addItem,
     remove: removeItem,
+    /* 第一百轮：可编程触发可点击元素（路灯 / 红绿灯 / 场景开关），测试与课堂演示共用 */
+    clickItem: handleClickItem,
     /* 硬件联动：虚拟仿真设备 → 舞台元素 */
     syncDevices: syncDevicesToStage,
     /* 超声波舞台测距（每帧自动执行；导出供测试直接调用） */

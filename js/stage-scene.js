@@ -449,6 +449,65 @@
     return 0.72 + 0.28 * Math.sin(t * 2.6);
   }
 
+  /* ============================================================
+   * 第一百轮：路灯联动
+   *   路灯跟随「拓展库 LED 模块 / 拓展板 M1·M2 口灯 / RGB 灯带 /
+   *   继电器 / 掌控板 RGB / 场景开关」任一亮起而点亮；
+   *   若这些灯源都存在且全灭，则路灯保持熄灭（程序说了算）；
+   *   只有没有任何灯源时才退回光线感应（天黑自动亮，对应湘科版
+   *   「节能路灯与逻辑运算控制」活动）。
+   * ============================================================ */
+  function roadLampSource(st) {
+    if (!st) return '';
+    var d = st.devices || {}, f = st.sceneFlags || {};
+    var lm = d.ledModule;
+    if (lm && (lm.on === true || (lm.bright || 0) > 0)) {
+      return 'LED ' + Math.round(lm.bright || 100) + '%';
+    }
+    var ml = null;
+    try {
+      var rt = ZKB.SimEngine && ZKB.SimEngine.runtime && ZKB.SimEngine.runtime();
+      ml = rt && rt.ext && rt.ext.led && rt.ext.led._mlamp;
+    } catch (e) { }
+    if (ml && ((ml.M1 || 0) > 0 || (ml.M2 || 0) > 0)) return 'M 口灯';
+    var rs = d.rgbStrip;
+    if (rs) {
+      if ((rs.r || 0) + (rs.g || 0) + (rs.b || 0) > 0) return 'RGB 灯带';
+      var lit = (rs.leds || []).filter(function (l) { return l && l.on; }).length;
+      if (lit) return 'RGB 灯带';
+    }
+    if (d.relay && d.relay.on) return '继电器';
+    /* 注意：这里不看掌控板板载 RGB。板载灯默认就是红色亮起，
+       若把它算作灯源，路灯一摆上就会亮，跟「拓展库 LED 等模块」的语义不符。 */
+    if (f.lamp) return '场景开关';
+    return '';
+  }
+  function roadLampOn(st) {
+    var src = roadLampSource(st);
+    if (src) return true;
+    /* 有明确灯源但全灭 → 不靠环境光抢亮 */
+    var d = (st && st.devices) || {};
+    var ml = null;
+    try {
+      var rt2 = ZKB.SimEngine && ZKB.SimEngine.runtime && ZKB.SimEngine.runtime();
+      ml = rt2 && rt2.ext && rt2.ext.led && rt2.ext.led._mlamp;
+    } catch (e) { }
+    var mlOn = ml && ((ml.M1 || 0) > 0 || (ml.M2 || 0) > 0);
+    var hasSource = !!(d.ledModule || d.rgbStrip || d.relay || mlOn ||
+      (st && st.sceneFlags && st.sceneFlags.lamp));
+    if (hasSource) return false;
+    return lightLevel(st) < 400;
+  }
+  function roadLampColor(st) {
+    var rs = (st && st.devices && st.devices.rgbStrip) || {};
+    if ((rs.r || 0) + (rs.g || 0) + (rs.b || 0) > 0) return [rs.r, rs.g, rs.b];
+    var lit = (rs.leds || []).filter(function (l) { return l && l.on; })[0];
+    if (lit) return [lit.r, lit.g, lit.b];
+    var lm = st && st.devices && st.devices.ledModule;
+    if (lm && lm.color) return lm.color;
+    return [255, 226, 150];
+  }
+
   function pumpOn(st) { var p = st && st.devices.pump; return !!(p && p.on); }
 
   /* ============================================================
@@ -487,6 +546,16 @@
         { k: 'pot', x: 390, y: 322 }, { k: 'plant', x: 480, y: 318 },
         { k: 'window', x: 60, y: 70 }, { k: 'humidifier', x: 180, y: 300 }
       ]
+    },
+    /* 第一百轮：湘科版六上「节能路灯与逻辑运算控制」情景 */
+    nightRoad: {
+      name: '节能路灯',
+      items: [
+        { k: 'road', x: 80, y: 340 }, { k: 'roadLamp', x: 110, y: 90 },
+        { k: 'roadLamp', x: 540, y: 90 }, { k: 'crosswalk', x: 330, y: 372 },
+        { k: 'lightSensor', x: 640, y: 285 }
+      ],
+      devices: ['ledModule', 'lightExt']
     }
   };
 
@@ -1023,6 +1092,55 @@
       return lv < 0.35 ? '校园灯·亮' : '校园灯';
     },
     dynamic: true
+  };
+
+  /* 路灯（第一百轮）：可与拓展库 LED 模块 / 灯带 / 继电器联动开关灯。
+     与上面的「校园灯」并存：校园灯走环境光、是老工程里的老元素；
+     路灯是新增元素，点亮时带光锥 + 地面光斑 + 呼吸光晕。 */
+  LIB.roadLamp = {
+    name: '路灯', w: 150, h: 240, cat: '校园', dynamic: true, clickable: true,
+    build: function (st) {
+      var on = roadLampOn(st);
+      var c = roadLampColor(st);
+      var col = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+      var s = shadow(76, 234, 42, 7);
+      /* 路面（让地面光斑有落点） */
+      s += rr(0, 220, 150, 16, 2, '#4a5560');
+      s += '<rect x="10" y="227" width="22" height="3" rx="1.5" fill="#e8ecf0" opacity=".7"/>' +
+        '<rect x="58" y="227" width="22" height="3" rx="1.5" fill="#e8ecf0" opacity=".7"/>' +
+        '<rect x="106" y="227" width="22" height="3" rx="1.5" fill="#e8ecf0" opacity=".7"/>';
+      /* 灯杆 + 底座 */
+      s += '<path d="M60,224 L94,224 L100,236 L54,236 Z" fill="#4f5963" stroke="#3b444e" stroke-width="1.2"/>';
+      s += '<rect x="69" y="26" width="12" height="200" rx="4" fill="#6b7680"/>';
+      s += '<rect x="71" y="30" width="3" height="190" rx="1.5" fill="#9aa5af" opacity=".7"/>';
+      s += '<rect x="65" y="150" width="20" height="8" rx="2" fill="#59636d"/>';
+      /* 弯臂 + 灯头 */
+      s += '<path d="M75,28 q2,-16 20,-16 h30" fill="none" stroke="#6b7680" ' +
+        'stroke-width="9" stroke-linecap="round"/>';
+      s += '<path d="M100,10 h46 l-7,17 h-32 Z" fill="#59636d" stroke="#404a54" stroke-width="1.4"/>';
+      s += '<ellipse cx="123" cy="27" rx="19" ry="6" fill="' + (on ? col : '#aab4bd') + '"/>';
+      /* 发光部分：整组挂 .lamp-glow，tick() 里做呼吸动画 */
+      if (on) {
+        s += '<g class="lamp-glow" opacity=".92">';
+        s += '<circle cx="123" cy="29" r="46" fill="' + col + '" opacity=".10"/>';
+        s += '<circle cx="123" cy="28" r="27" fill="' + col + '" opacity=".34"/>';
+        s += '<path d="M108,29 L92,218 L156,218 L138,29 Z" fill="' + col + '" opacity=".13"/>';
+        s += '<ellipse cx="124" cy="221" rx="42" ry="9" fill="' + col + '" opacity=".34"/>';
+        s += '<ellipse cx="123" cy="27" rx="19" ry="6" fill="#fffdf2" opacity=".82"/>';
+        s += '</g>';
+      }
+      return s;
+    },
+    tick: function (g, st, t) {
+      var glow = g.querySelector('.lamp-glow');
+      if (!glow) return;
+      glow.setAttribute('opacity', (0.78 + 0.22 * Math.sin((t || 0) * 2.4)).toFixed(3));
+    },
+    label: function (st) {
+      var src = roadLampSource(st);
+      if (src) return '路灯·亮（' + src + '）';
+      return roadLampOn(st) ? '路灯·亮（光控）' : '路灯·灭';
+    }
   };
 
   /* 花坛 */
@@ -2980,6 +3098,8 @@
 
   ZKB.SceneLib = {
     LIB: LIB, SCENES: SCENES, GRAD_DEFS: GRAD_DEFS,
+    /* 第一百轮：路灯联动判定导出，供测试与课堂演示直接查看状态 */
+    roadLampOn: roadLampOn, roadLampSource: roadLampSource, roadLampColor: roadLampColor,
     /* 第六十四轮：hidden 元素（如已下架的旗杆）不进素材库、不进下拉 */
     keys: function () {
       return Object.keys(LIB).filter(function (k) { return !LIB[k].hidden; });

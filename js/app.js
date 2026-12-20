@@ -926,7 +926,8 @@
   /* 根据当前已添加设备重建左侧工具箱 */
   function rebuildToolbox() {
     if (!ws) return;
-    var xml = ZKB.buildToolboxXml(ZKB.SimBoard.getDevices());
+    /* 第九十九轮：工具箱随主控切换（3.0 才有离线语音AI 与 5 行彩屏积木） */
+    var xml = ZKB.buildToolboxXml(ZKB.SimBoard.getDevices(), ZKB.SimBoard.getMainBoard());
     try {
       ws.updateToolbox(Blockly.utils.xml.textToDom(xml));
     } catch (e) {

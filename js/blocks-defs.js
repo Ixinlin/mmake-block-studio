@@ -143,7 +143,9 @@
        让自建积木和它替代的内置积木看起来是一套。 */
     math_block: '#5b67a5',
     /* 第九十四轮：心率血氧模块（参考图里的蓝紫色积木） */
-    heart: '#5b6bc8'
+    heart: '#5b6bc8',
+    /* 第九十九轮：掌控板 3.0 离线语音 AI（官方 mPython 的洋红色积木） */
+    offlineAI: '#e6199c'
   };
   ZKB.COLORS = C;
 
@@ -4205,6 +4207,89 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
     args0: [{ type: 'field_dropdown', name: 'LINE', options: LINE4_OPTIONS }],
     previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
     tooltip: '只擦掉 OLED 上指定那一行的内容，其余三行不变'
+  });
+
+  /* ============================================================
+   * 第九十九轮：掌控板 3.0 的「离线语音 AI」积木
+   *
+   * 对齐官方 mPython IDE 的 esp32s3ASR* / esp32s3TTS* 系列：
+   *   参考资料/参考/语音识别积木.mxml / .py
+   *   参考资料/参考/语音合成积木.mxml / .py
+   * 输入名刻意沿用官方 mxml 的 wakeup_word / timeout / pinyin / id / text，
+   * 这样官方工程经 project.js 的类型别名换名后，值口无需二次映射。
+   * 只在「主控 = 掌控板 3.0」时由工具箱显示（toolbox.js）。
+   * ============================================================ */
+  var AI3 = C.offlineAI;
+
+  def('zk_asr3_init', {
+    message0: '语音识别 初始化 唤醒词 %1 超时(ms) %2',
+    args0: [
+      { type: 'input_value', name: 'wakeup_word', check: 'String' },
+      { type: 'input_value', name: 'timeout', check: 'Number' }
+    ],
+    previousStatement: null, nextStatement: null, colour: AI3, inputsInline: true,
+    tooltip: '离线语音识别启动或复位：sr.init(wakeup_word, timeout)'
+  });
+  def('zk_asr3_add', {
+    message0: '离线语音指令 添加 拼音词语(用空格隔开) %1 指令号 %2',
+    args0: [
+      { type: 'input_value', name: 'pinyin', check: 'String' },
+      { type: 'input_value', name: 'id', check: 'Number' }
+    ],
+    previousStatement: null, nextStatement: null, colour: AI3, inputsInline: true,
+    tooltip: '添加一条离线语音指令：sr.add(id, pinyin)'
+  });
+  def('zk_asr3_clear', {
+    message0: '清空语音指令库',
+    args0: [], previousStatement: null, nextStatement: null, colour: AI3,
+    tooltip: '清空已添加的全部离线语音指令：sr.clear()'
+  });
+  def('zk_asr3_update', {
+    message0: '语音指令库更新',
+    args0: [], previousStatement: null, nextStatement: null, colour: AI3,
+    tooltip: '把新指令写入识别模型：sr.update()'
+  });
+  def('zk_asr3_id', {
+    message0: '获取语音识别指令 ID',
+    args0: [], output: 'Number', colour: AI3,
+    tooltip: '最近一次识别到的指令号：sr.get_latest_id()'
+  });
+  def('zk_tts3_init', {
+    message0: '语音合成（TTS）初始化',
+    args0: [], previousStatement: null, nextStatement: null, colour: AI3,
+    tooltip: '初始化离线语音合成模型：tts.model_init()'
+  });
+  def('zk_tts3_say', {
+    message0: '语音合成 播放文本 %1',
+    args0: [{ type: 'input_value', name: 'text', check: 'String' }],
+    previousStatement: null, nextStatement: null, colour: AI3, inputsInline: true,
+    tooltip: '把文字合成语音并朗读：tts.generate(text)'
+  });
+
+  /* ============================================================
+   * 第九十九轮：掌控板 3.0 的彩屏按行显示（1~5 行 + 彩色）
+   * 3.0 是 1.47 英寸全彩 TFT（320×172），比 2.0 的 128×64 单色 OLED
+   * 多一行且能出彩色；工具箱在 3.0 下用这两块替换 4 行制的老积木。
+   * ============================================================ */
+  var LINE5_OPTIONS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']];
+  var TFT_COLORS = [['白', 'white'], ['红', 'red'], ['橙', 'orange'], ['黄', 'yellow'],
+    ['绿', 'green'], ['青', 'cyan'], ['蓝', 'blue'], ['紫', 'magenta']];
+
+  def('zk_tft_text_line', {
+    message0: '屏幕显示 %1 在第 %2 行 颜色 %3',
+    args0: [
+      { type: 'input_value', name: 'T' },
+      { type: 'field_dropdown', name: 'LINE', options: LINE5_OPTIONS },
+      { type: 'field_dropdown', name: 'COLOR', options: TFT_COLORS }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
+    tooltip: '在 3.0 全彩 TFT 的第 1~5 行显示彩色文字（先擦掉该行旧内容）'
+  });
+  def('zk_tft_clear_line', {
+    message0: '清除第 %1 行',
+    args0: [{ type: 'field_dropdown', name: 'LINE', options: LINE5_OPTIONS }],
+    previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
+    tooltip: '只擦掉 3.0 彩屏上指定那一行的内容，其余行不变'
   });
 
 })(window);

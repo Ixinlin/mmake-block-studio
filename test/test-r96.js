@@ -106,8 +106,8 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ============ D. 版本与打包 ============ */
   section('D. 版本与打包');
-  check('★ 缓存版本升到 20261213y',
-    !has(S.html, '?v=20261213x') && (S.html.match(/\?v=20261213y/g) || []).length >= 30);
+  check('★ 缓存版本升到 20261220b',
+    !has(S.html, '?v=20261220a') && (S.html.match(/\?v=20261220b/g) || []).length >= 30);
   check('★ EXE 版本仍与 4.11.36 对齐', has(S.exe, "const APP_VERSION = '1.1.36.0';"));
   check('★ assets 仍随 publish 一起打包', has(src('tools/build-publish.js'), "copyDir('assets')"));
 

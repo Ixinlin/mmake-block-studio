@@ -260,6 +260,10 @@
      只有用户上次选了 3.0 才需要把 3D 板换成产品图。 */
   function applyMainBoard() {
     if (ZKB.Board3D && ZKB.Board3D.setMainBoard) ZKB.Board3D.setMainBoard(mainBoard);
+    /* 第九十九轮：启动时若记住的主控是 3.0，工具箱也要显示 3.0 专属积木 */
+    if (mainBoard === 'mpython3') {
+      try { if (ZKB.rebuildToolbox) ZKB.rebuildToolbox(); } catch (e) { }
+    }
     if (mainBoard !== 'mpython3') { syncBoardSwitchUI(); return; }
     if (board3Mode !== 'photo') { renderBoard(); syncBoardSwitchUI(); return; }
     var wrap = document.getElementById('sim-board-wrap');
@@ -303,6 +307,14 @@
     syncBoardSwitchUI();
     if (ZKB.log) ZKB.log('虚拟仿真主控已切换为：' +
       (mainBoard === 'mpython3' ? '掌控板 3.0' : '掌控板'), 'log-sim');
+    /* 第九十九轮：主控切换后，左侧积木区同步换成 3.0 的离线语音AI 与
+       1~5 行彩屏积木；素材库缩略图、当前屏幕画面也按新主控重刷。 */
+    try { if (ZKB.rebuildToolbox) ZKB.rebuildToolbox(); } catch (e) { }
+    try { if (ZKB.MatLib && ZKB.MatLib.refreshImages) ZKB.MatLib.refreshImages(); } catch (e) { }
+    try {
+      var cur = ZKB.OledImage && ZKB.OledImage.current && ZKB.OledImage.current();
+      if (cur && cur.id && ZKB.OledImage.show) ZKB.OledImage.show(cur.id);
+    } catch (e) { }
   }
   function setBoardSide(side) {
     if (mainBoard !== 'mpython3') return;

@@ -478,7 +478,7 @@ rect.zk-board-group{
 }
 /* 线材层 */
 .b3-wires{
-  position:absolute; inset:0; width:100%; height:100%;
+  position:absolute; inset:0; top:0; right:0; bottom:0; left:0; width:100%; height:100%;
   pointer-events:none; z-index:2;
 }
 /* 设备层（板子下方） */
@@ -632,7 +632,7 @@ rect.zk-board-group{
   border-radius:14px; overflow:hidden;
   box-shadow:0 14px 30px rgba(20,30,45,.35), 0 2px 6px rgba(0,0,0,.2);
 }
-.b3-back{position:absolute;inset:0;transform:rotateY(180deg);}
+.b3-back{position:absolute;inset:0; top:0; right:0; bottom:0; left:0;transform:rotateY(180deg);}
 .b3-svg{display:block;width:100%;height:auto;}
 .b3-edge{
   position:absolute;left:2%;right:2%;top:50%;height:8px;margin-top:-4px;
@@ -692,7 +692,7 @@ rect.zk-board-group{
 
 /* ============ 素材库 ============ */
 #mat-lib-mask{
-  position:fixed; inset:0; background:rgba(20,28,38,.5); z-index:2000;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,28,38,.5); z-index:2000;
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
 #mat-lib{
@@ -825,7 +825,7 @@ rect.zk-board-group{
   box-shadow:0 16px 48px rgba(0,0,0,.3);
 }
 #scene-dialog-mask{
-  position:fixed; inset:0; background:rgba(20,28,38,.5); z-index:2100;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,28,38,.5); z-index:2100;
   display:flex; align-items:center; justify-content:center;
 }
 #sd-name{
@@ -849,7 +849,7 @@ rect.zk-board-group{
 
 /* ============ 硬件连接弹窗 ============ */
 #wire-lib-mask{
-  position:fixed; inset:0; background:rgba(20,28,38,.55); z-index:2200;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,28,38,.55); z-index:2200;
   display:flex; align-items:center; justify-content:center; padding:18px;
 }
 #wire-lib{
@@ -936,7 +936,7 @@ rect.zk-board-group{
 }
 .wl-svg{display:block; width:100%; height:auto; border-radius:8px; overflow:visible;}
 /* 设备工作区：设备模型层级在扩展板之上 */
-.wl-dock{position:absolute; inset:0; pointer-events:none; z-index:4;}
+.wl-dock{position:absolute; inset:0; top:0; right:0; bottom:0; left:0; pointer-events:none; z-index:4;}
 
 /* 第三十八轮：整体缩放层
    把扩展板 + 掌控板 + 所有设备 + 连线一起放进这一层，
@@ -944,7 +944,7 @@ rect.zk-board-group{
    transform-origin 设为左上角，缩放时内容不会「飘出」中心，
    同时坐标换算只需把屏幕坐标除以缩放系数即可。 */
 .wl-zoom-wrap{
-  position:absolute; inset:0; transform-origin:0 0;
+  position:absolute; inset:0; top:0; right:0; bottom:0; left:0; transform-origin:0 0;
   transition:transform .12s ease-out;
 }
 /* 缩放时鼠标指针跟随：设备拖动要用「缩放后的坐标」换算 */
@@ -1294,7 +1294,7 @@ body.zk-wire-full{overflow:hidden;}
 
 /* 全屏模式 */
 #stage-view.fullscreen{
-  position:fixed; inset:0; z-index:2500; background:#eef2f6;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:2500; background:#eef2f6;
   display:flex; flex-direction:column;
 }
 #stage-view.fullscreen #stage-host{flex:1; min-height:0; padding:8px;}
@@ -1397,6 +1397,12 @@ body.zk-stage-full{overflow:hidden;}
 /* 第九十七轮：产品图模式下切回 3D 立体模型 */
 /* 第九十七轮：3.0 立体板按官方功能图重绘，板边条与丝印会挡住元件，隐藏厚度条 */
 .b3-scene.model3 .b3-edge{display:none;}
+/* 第九十九轮：1.47 英寸全彩 TFT（320x172，约 1.86:1）
+   与 faceFront3() 里的黑色屏面 x=104,y=76,w=212,h=114（板 420x260）对齐；
+   逻辑画布仍是 128x64，由 CSS 按比例显示，彩色图片与按行文字都会落在屏内。 */
+.b3-scene.model3 .b3-oled{
+  left:24.76%; top:29.23%; width:50.48%; height:43.85%;
+}
 .zk-board3 #btn-board-model{left:8px;top:8px;bottom:auto;}
 .zk-board3 .b3-board-tag{
   position:absolute; left:50%; top:6px; transform:translateX(-50%);
@@ -1537,11 +1543,11 @@ body.zk-stage-full{overflow:hidden;}
 .cam-viewbox{flex:1 1 auto; min-width:0; position:relative; cursor:pointer;
   aspect-ratio:16/9; min-height:84px;
   border-radius:8px; overflow:hidden; background:#101820;}
-.cam-screen{position:absolute; inset:0; width:100%; height:100%;
+.cam-screen{position:absolute; inset:0; top:0; right:0; bottom:0; left:0; width:100%; height:100%;
   background:linear-gradient(135deg,#243447,#101820);
   display:flex; align-items:center; justify-content:center;}
 .cam-screen span{color:#ffd08a; font-weight:700; font-size:12px;}
-.cam-viewbox img, .cam-viewbox video{position:absolute; inset:0;
+.cam-viewbox img, .cam-viewbox video{position:absolute; inset:0; top:0; right:0; bottom:0; left:0;
   width:100%; height:100%; object-fit:cover; display:block;}
 .cam-btns{display:flex; flex-wrap:wrap; gap:4px; row-gap:4px;}
 .cam-btns .chip-btn{flex:0 0 auto; white-space:nowrap;}
@@ -1567,7 +1573,7 @@ body.zk-stage-full{overflow:hidden;}
 .face-del{font-style:normal; cursor:pointer; color:var(--c-text3); padding:0 1px;}
 .face-del:hover{color:#e0483e;}
 /* ---- 人脸录入对话框 ---- */
-.face-dlg{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9998;
+.face-dlg{position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(0,0,0,.45); z-index:9998;
   display:flex; align-items:center; justify-content:center;}
 .face-dlg-box{width:min(340px,92vw); background:var(--c-panel); border-radius:10px;
   padding:14px 16px; box-shadow:0 12px 34px rgba(0,0,0,.3); display:flex; flex-direction:column; gap:7px;}
@@ -1852,7 +1858,7 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
   z-index:2147483600; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.3); max-width:70vw;
 }
 #modal-mask{
-  position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:900;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,24,30,.5); z-index:900;
   display:flex; align-items:center; justify-content:center;
 }
 #modal{background:#fff; border-radius:14px; width:min(440px,92vw); max-height:80vh; overflow:auto; padding:18px 20px;
@@ -1871,7 +1877,7 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 /* 层级必须高于左下角工具条（#bottom-tools z-index:900）与顶栏（1000），
    否则弹窗会被「拓展库 / 素材」按钮压住。素材库模态框同为 2000。 */
 #ext-lib-mask{
-  position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:2000;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,24,30,.5); z-index:2000;
   display:flex; align-items:center; justify-content:center;
 }
 #ext-lib{
@@ -1962,7 +1968,7 @@ input[type=range]{width:100%; accent-color:var(--c-primary);}
 
 /* ---------- 「视频介绍」播放器 ---------- */
 #dv-mask{
-  position:fixed; inset:0; background:rgba(14,18,24,.62); z-index:2200;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(14,18,24,.62); z-index:2200;
   display:flex; align-items:center; justify-content:center;
 }
 #dv-mask.hidden{display:none;}
@@ -2189,11 +2195,18 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 /* 第三十二轮：命名弹窗必须高于变量管理面板（1900），
    否则从面板点「重命名」时弹窗会被压住 —— 这就是遮挡的真正原因。 */
 #name-dialog-mask{
-  position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:2000;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,24,30,.5); z-index:2000;
   display:flex; align-items:center; justify-content:center;
 }
+/* 第一百零一轮兼容旧版 Chrome：
+   · inset 简写是 Chrome 87 才支持的，旧版会整条忽略，遮罩停留在文档流末尾
+     （实测落在视口下方 y=950），表现为「点新建变量/列表没反应」；
+     上面已给所有 inset:0 补上 top/right/bottom/left 四向定位。
+   · min() / Flex gap 分别是 Chrome 79 / 84 才支持，这里都补了回退值。 */
 #name-dialog{
-  background:#fff; border-radius:14px; width:min(360px,90vw); padding:24px 26px 20px;
+  background:#fff; border-radius:14px;
+  width:360px; max-width:90vw; width:min(360px,90vw);
+  padding:24px 26px 20px;
   box-shadow:0 20px 60px rgba(0,0,0,.28); text-align:center;
 }
 .nd-icon{
@@ -2209,11 +2222,12 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
    调整为：管理面板 1900（子层）→ 命名弹窗 2000（父层，永远在上）。
    两者都高于主界面浮层（状态栏 900 / 消息 147等）。 */
 #varmgr-mask{
-  position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:1900;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,24,30,.5); z-index:1900;
   display:flex; align-items:center; justify-content:center;
 }
 #varmgr{
-  background:#fff; border-radius:14px; width:min(440px,92vw);
+  background:#fff; border-radius:14px;
+  width:440px; max-width:92vw; width:min(440px,92vw);
   max-height:82vh; display:flex; flex-direction:column;
   padding:22px 24px 18px; box-shadow:0 20px 60px rgba(0,0,0,.28);
 }
@@ -2248,18 +2262,21 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
   padding:0 12px; font-size:14px; outline:none; box-sizing:border-box;
 }
 #nd-input:focus{border-color:#e06a2b;}
-.nd-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:18px;}
+.nd-actions{display:flex; justify-content:flex-end; margin-top:18px;}
 .nd-actions .tb-btn{min-width:72px;}
+/* Flex gap 要 Chrome 84+；旧版用相邻按钮外边距兜底 */
+.nd-actions .tb-btn + .tb-btn{margin-left:10px;}
 
 /* ============================================================
  * 制作新的积木（自制积木）弹窗
  * ============================================================ */
 #proc-dialog-mask{
-  position:fixed; inset:0; background:rgba(20,24,30,.5); z-index:920;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; background:rgba(20,24,30,.5); z-index:920;
   display:flex; align-items:center; justify-content:center;
 }
 #proc-dialog{
-  background:#fff; border-radius:14px; width:min(720px,94vw); overflow:hidden;
+  background:#fff; border-radius:14px;
+  width:720px; max-width:94vw; width:min(720px,94vw); overflow:hidden;
   box-shadow:0 24px 70px rgba(60,40,160,.35); display:flex; flex-direction:column;
 }
 .pd-head{
@@ -2441,7 +2458,7 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
 .status-link:active{opacity:.75;}
 
 #fb-mask{
-  position:fixed; inset:0; z-index:1200;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:1200;
   background:rgba(20,24,30,.55); backdrop-filter:blur(2px);
   display:flex; align-items:center; justify-content:center;
   animation:fbFade .18s ease;
@@ -2485,7 +2502,7 @@ body:not(.zkb-hide-pane) #btn-expand-pane{display:none !important;}
    AI 设置弹窗（科大讯飞凭据）—— 第二十六轮
    ============================================================ */
 .cfg-mask{
-  position:fixed; inset:0; z-index:200;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:200;
   background:rgba(20,26,32,.45);
   display:flex; align-items:center; justify-content:center;
 }
@@ -2812,7 +2829,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 
 /* 备注弹窗 */
 #siot-note-mask{
-  position:fixed; inset:0; z-index:2147483100; background:rgba(12,18,28,.45);
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:2147483100; background:rgba(12,18,28,.45);
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
 #siot-note-dialog{
@@ -2873,7 +2890,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 .ml5-cam-x:hover{color:#ff6b6b;}
 .ml5-cam-body{position:relative; background:#0b111b; line-height:0;}
 .ml5-video{width:100%; height:auto; display:block; transform:scaleX(-1);}
-.ml5-overlay{position:absolute; inset:0; width:100%; height:100%;}
+.ml5-overlay{position:absolute; inset:0; top:0; right:0; bottom:0; left:0; width:100%; height:100%;}
 .ml5-cam-foot{display:flex; align-items:center; gap:6px; padding:6px 8px; background:#182234;}
 .ml5-cam-dev{
   flex:1; min-width:0; height:24px; font-size:11px; background:#243149; color:#dbe6f5;
@@ -2890,7 +2907,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 
 /* 训练面板 */
 .ml5-panel-mask{
-  position:fixed; inset:0; z-index:2100; background:rgba(12,16,24,.62);
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:2100; background:rgba(12,16,24,.62);
   display:flex; align-items:center; justify-content:center; padding:18px;
 }
 #ml5-panel-mask.hidden{display:none;}
@@ -2971,7 +2988,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 
 /* 第七十四轮：MQTT 订阅主题数量弹窗 */
 #mqtt-sub-mask{
-  position:fixed; inset:0; z-index:2147483200; background:rgba(12,18,28,.45);
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:2147483200; background:rgba(12,18,28,.45);
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
 #mqtt-sub-dialog{
@@ -3308,7 +3325,7 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
   transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
 .brand-logo-box::after{
-  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  content:''; position:absolute; inset:0; top:0; right:0; bottom:0; left:0; border-radius:inherit; pointer-events:none;
   background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%);
 }
 .brand-logo-box:hover{
@@ -3396,13 +3413,13 @@ a.siot-way:hover{border-color:#8fc0e8; box-shadow:0 4px 14px rgba(47,143,216,.14
 }
 .iot-chart-dropdown button:hover{background:#f2f6fa; color:#e8281e;}
 #iot-line-chart.iot-fullscreen, #iot-bar-chart.iot-fullscreen{
-  position:fixed; inset:0; z-index:2147483500; width:100vw; height:100vh;
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:2147483500; width:100vw; height:100vh;
   margin:0; border-radius:0; padding:24px; box-sizing:border-box;
 }
 #iot-line-chart.iot-fullscreen svg, #iot-bar-chart.iot-fullscreen svg{height:calc(100vh - 48px);}
 /* 第八十一轮：设备编辑弹窗（特定消息 / 预定义消息 / 下发主题） */
 #iot-dev-edit-mask{
-  position:fixed; inset:0; z-index:2147483150; background:rgba(12,18,28,.45);
+  position:fixed; inset:0; top:0; right:0; bottom:0; left:0; z-index:2147483150; background:rgba(12,18,28,.45);
   display:flex; align-items:center; justify-content:center; padding:20px;
 }
 #iot-dev-edit-dialog.iot-modal{

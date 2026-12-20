@@ -1007,14 +1007,16 @@
       '<path d="M380,114 q6,7 12,0" fill="none" stroke="#d8dde2" stroke-width="1.6"/>' +
       '<circle cx="386" cy="140" r="12" fill="none" stroke="#d8dde2" stroke-width="2.4"/>' +
       '</g>';
-    /* ---- TFT 彩屏：坐标与 2.0 一致，画布 #b3-oled 自动落在同一区域 ---- */
-    s += '<rect x="66" y="66" width="288" height="128" rx="4" fill="#f4f6f8"/>' +
-      '<rect x="76" y="76" width="268" height="108" rx="3" fill="#05070a"/>';
+    /* ---- 1.47 英寸全彩 TFT 彩屏（320×172，约 1.86:1）----
+       第九十九轮：按真机分辨率重绘屏面比例，屏面 212×114 = 1.86:1；
+       #b3-oled 的定位由 .b3-scene.model3 .b3-oled 同步到同一区域。 */
+    s += '<rect x="94" y="66" width="232" height="130" rx="4" fill="#f4f6f8"/>' +
+      '<rect x="104" y="76" width="212" height="114" rx="3" fill="#05070a"/>';
     /* 白色下边框内的丝印（只有 10px 高，字号要小，避免压到黑屏） */
-    s += '<text x="80" y="191" fill="#2b3138" font-size="10" ' +
+    s += '<text x="104" y="193" fill="#2b3138" font-size="10" ' +
       'font-weight="bold">掌控板 3.0</text>' +
-      '<text x="340" y="191" text-anchor="end" fill="#8a939e" font-size="8" ' +
-      'font-family="monospace">I2C · 0x57</text>';
+      '<text x="316" y="193" text-anchor="end" fill="#8a939e" font-size="8" ' +
+      'font-family="monospace">1.47" TFT · 320x172</text>';
     /* ---- 光敏传感器（屏幕下方正中，点击弹板载传感器面板） ---- */
     s += '<g class="b3-pressable" data-act="sensor" data-k="light" title="光敏传感器（点击调节光线）">' +
       '<rect x="186" y="199" width="48" height="22" rx="8" fill="transparent"/>' +
@@ -1158,7 +1160,7 @@
       { t: 'RGB LED', x: 41, y: 16, w: 18, a: 'c' },
       { t: '麦克风 1', x: 1, y: 30, w: 14, a: 'r' },
       { t: '麦克风 2', x: 85, y: 30, w: 14, a: 'r' },
-      { t: 'TFT 彩屏', x: 41, y: 27, w: 18, a: 'c' },
+      { t: '全彩 TFT 320x172', x: 41, y: 27, w: 22, a: 'c' },
       { t: '光敏传感器', x: 43, y: 76, w: 14, a: 'c' },
       { t: 'PYTHON 触摸键', x: 39, y: 94, w: 22, a: 'c' }
     ];
@@ -1569,6 +1571,9 @@
      灰白像素按行映射成彩色、纯黑底映射成深蓝底，程序画面即变彩色。
      已是彩色的像素不再处理，避免反复叠加。 */
   function colorize3Screen(cv) {
+    /* 第九十九轮：素材库上传的彩色图片走「真彩直通」，
+       不能再按调色板把灰白像素改色，否则图片会失真。 */
+    if (ZKB.state && ZKB.state.colorImageMode) return;
     try {
       var c = cv.getContext('2d');
       if (!c || !c.getImageData) return;

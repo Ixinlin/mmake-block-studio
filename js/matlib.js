@@ -187,11 +187,29 @@
   /* ============================================================
    * 1. 图片素材
    * ============================================================ */
-  function bitsThumbURL(bits) {
-    try { return ZKB.OledImage.bitsToDataURL(bits); } catch (e) { return ''; }
+  /* 第九十九轮：3.0 下素材库缩略图显示真彩图（2.0 仍是黑白像素图） */
+  function thumbURL(rec) {
+    try { return ZKB.OledImage.thumbURL(rec); } catch (e) {
+      try { return ZKB.OledImage.bitsToDataURL(rec.bits); } catch (e2) { return ''; }
+    }
+  }
+  /* 图片页的说明文字跟着主控换：3.0 是彩屏，2.0 是 1bit 单色屏。
+     上传结果提示（✓ / ✕ / 正在…）不覆盖，免得刚传完就被刷掉。 */
+  function syncImageText() {
+    var colorful = isBoard3();
+    var tip = $('mat-img-tip'), ttl = $('mat-preview-title');
+    if (tip && !/^(✓|✕|正在)/.test(tip.textContent.trim())) {
+      tip.textContent = colorful
+        ? '支持 PNG/JPG/GIF/BMP/WebP，≤3MB；掌控板 3.0 全彩 TFT，等比缩放并保留彩色'
+        : '支持 PNG/JPG/GIF/BMP/WebP，≤3MB；自动等比缩小并像素化为 128×64 单色位图';
+    }
+    if (ttl) ttl.textContent = colorful
+      ? '预览（掌控板 3.0 全彩 TFT · 320x172）'
+      : '预览（128×64 像素化效果）';
   }
 
   function renderImages() {
+    syncImageText();
     var box = $('mat-img-list');
     if (!box) return;
     var items = ZKB.OledImage.list().filter(function (r) { return r.kind === 'upload'; });
@@ -202,7 +220,7 @@
     box.innerHTML = items.map(function (r) {
       return '<div class="mat-cell" data-id="' + r.id + '" title="点击显示到掌控板屏幕">' +
         '<div class="mat-del" data-del="' + r.id + '" title="删除">×</div>' +
-        '<img src="' + bitsThumbURL(r.bits) + '" alt="">' +
+        '<img src="' + thumbURL(r) + '" alt="">' +
         '<span>' + escapeHtml(r.name) + '</span></div>';
     }).join('');
 
@@ -234,15 +252,20 @@
     var rec = id ? ZKB.OledImage.get(id) : null;
     if (!box) return;
     if (!rec) { box.innerHTML = '<span class="empty-hint">选择一张图片后在此预览</span>'; return; }
-    box.innerHTML = '<img src="' + bitsThumbURL(rec.bits) + '" alt="" ' +
+    box.innerHTML = '<img src="' + thumbURL(rec) + '" alt="" ' +
       'style="width:100%;image-rendering:pixelated;background:#0b1410;border-radius:6px">';
   }
 
-  /* 上传图片 → 像素化 */
+  /* 上传图片 → 2.0 像素化 / 3.0 保留真彩 */
+  function isBoard3() {
+    return !!(ZKB.SimBoard && ZKB.SimBoard.getMainBoard &&
+      ZKB.SimBoard.getMainBoard() === 'mpython3');
+  }
   function onUploadImage(file) {
     var tip = $('mat-img-tip');
     if (tip) tip.textContent = '正在处理「' + file.name + '」…';
-    ZKB.OledImage.fileToBitmap(file, {}, function (err, res) {
+    var colorful = isBoard3();
+    ZKB.OledImage.fileToBitmap(file, { color: colorful }, function (err, res) {
       if (err) {
         if (tip) tip.innerHTML = '<span style="color:#e0483e">✕ ' + escapeHtml(err.message) + '</span>';
         ZKB.toast(err.message);
@@ -252,15 +275,19 @@
       ZKB.OledImage.register({
         id: id, name: res.name.replace(/\.[^.]+$/, ''), kind: 'upload',
         bits: fitToScreen(res.bits, res.w, res.h),
-        w: ZKB.OledImage.W, h: ZKB.OledImage.H, threshold: res.threshold
+        w: ZKB.OledImage.W, h: ZKB.OledImage.H, threshold: res.threshold,
+        /* 第九十九轮：3.0 上传时保留真彩图，2.0 上传时为 null */
+        color: res.colorURL || null
       });
-      if (tip) tip.innerHTML = '✓ 已像素化为 ' + res.w + '×' + res.h + ' → 128×64（阈值 ' +
-        res.threshold + '），已存入浏览器缓存';
+      if (tip) tip.innerHTML = colorful
+        ? '✓ 已按 3.0 全彩 TFT（320×172）保留彩色，缩放到 128×64，已存入浏览器缓存'
+        : '✓ 已像素化为 ' + res.w + '×' + res.h + ' → 128×64（阈值 ' +
+          res.threshold + '），已存入浏览器缓存';
       renderImages();
       showPreview(id);
       ZKB.OledImage.show(id);
       if (ZKB.refreshImageBlocks) ZKB.refreshImageBlocks();
-      ZKB.toast('图片已添加并显示到屏幕');
+      ZKB.toast(colorful ? '彩色图片已添加并显示到 3.0 彩屏' : '图片已添加并显示到屏幕');
     });
   }
 
@@ -274,7 +301,7 @@
     box.innerHTML = Object.keys(FACES).map(function (k) {
       var rec = ZKB.OledImage.get('face_' + k);
       return '<div class="mat-cell face" data-face="' + k + '" title="点击显示到掌控板屏幕">' +
-        '<img src="' + (rec ? bitsThumbURL(rec.bits) : '') + '" alt="">' +
+        '<img src="' + (rec ? thumbURL(rec) : '') + '" alt="">' +
         '<span>' + FACES[k].name + '</span></div>';
     }).join('');
     box.querySelectorAll('.mat-cell').forEach(function (c) {
@@ -746,7 +773,13 @@
   ZKB.MatLib = {
     init: init, show: show, hide: hide,
     backgrounds: backgrounds, getBackground: backgroundUrl,
-    deleteBackground: deleteBackground
+    deleteBackground: deleteBackground,
+    /* 第九十九轮：切换主控后，素材库里的同一张图要跟着换彩色 / 黑白外观 */
+    refreshImages: function () {
+      renderImages();
+      var cur = ZKB.OledImage && ZKB.OledImage.current && ZKB.OledImage.current();
+      showPreview(cur ? cur.id : null);
+    }
   };
 
 })(window);

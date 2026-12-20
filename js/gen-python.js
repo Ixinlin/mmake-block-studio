@@ -977,6 +977,47 @@
     return 'oled.rect(0, ' + line4Y(b) + ', 128, 16, 0)\noled.show()\n';
   };
 
+  /* ============================================================
+   * 第九十九轮：掌控板 3.0 离线语音 AI（官方 audio.sr / audio.tts）
+   * 逐行对齐参考资料/参考/语音识别积木.py 与 语音合成积木.py：
+   *   sr.init(wakeup_word='我在',timeout=6000) / sr.add(1,'kai deng')
+   *   sr.clear() / sr.update() / sr.get_latest_id()
+   *   tts.model_init() / tts.generate('')
+   * ============================================================ */
+  PY.forBlock['zk_asr3_init'] = function (b) {
+    return 'sr.init(wakeup_word=' + v(b, 'wakeup_word', "'我在'") +
+      ',timeout=' + v(b, 'timeout', '6000') + ')\n';
+  };
+  PY.forBlock['zk_asr3_add'] = function (b) {
+    return 'sr.add(' + v(b, 'id', '1') + ',' + v(b, 'pinyin', "'kai deng'") + ')\n';
+  };
+  PY.forBlock['zk_asr3_clear'] = function () { return 'sr.clear()\n'; };
+  PY.forBlock['zk_asr3_update'] = function () { return 'sr.update()\n'; };
+  PY.forBlock['zk_asr3_id'] = function () { return ['sr.get_latest_id()', O]; };
+  PY.forBlock['zk_tts3_init'] = function () { return 'tts.model_init()\n'; };
+  PY.forBlock['zk_tts3_say'] = function (b) {
+    return 'tts.generate(' + v(b, 'text', "''") + ')\n';
+  };
+
+  /* 3.0 全彩 TFT（1.47 英寸 320×172）：5 行制，每行 34 像素。
+     颜色只在虚拟仿真里真正上色，MicroPython 侧以注释标出，
+     避免生成掌控板 3.0 固件并不存在的 oled 颜色 API。 */
+  function tft5Y(b) {
+    var n = Math.max(1, Math.min(5, parseInt(b.getFieldValue('LINE'), 10) || 1));
+    return (n - 1) * 34;
+  }
+  PY.forBlock['zk_tft_text_line'] = function (b) {
+    var y = tft5Y(b);
+    var col = b.getFieldValue('COLOR') || 'white';
+    return '# 3.0 全彩 TFT 320×172：第 ' + (y / 34 + 1) + ' 行，文字颜色 ' + col + '\n' +
+      'oled.rect(0, ' + y + ', 320, 34, 0)\n' +
+      'oled.DispChar(str(' + v(b, 'T', "''") + '), 0, ' + y + ')\n' +
+      'oled.show()\n';
+  };
+  PY.forBlock['zk_tft_clear_line'] = function (b) {
+    return 'oled.rect(0, ' + tft5Y(b) + ', 320, 34, 0)\noled.show()\n';
+  };
+
   PY.forBlock['zk_str2num'] = function (b) {
     var fn = b.getFieldValue('TYPE') === 'float' ? 'float' : 'int';
     return [fn + '(str(' + v(b, 'S', "''") + '))', O];
@@ -1089,6 +1130,12 @@
     if (flags.ultra || flags.color) L.push('from bluebit import *');
     /* 第九十四轮：心率血氧模块用 bluebit 导出的 MAX30102 类（官方参考程序写法） */
     if (flags.heartRate) L.push('from bluebit import MAX30102');
+    /* 第九十九轮：掌控板 3.0 离线语音 AI，写法对齐官方
+       参考资料/参考/语音识别积木.py / 语音合成积木.py */
+    if (flags.asr3 || flags.tts3) L.push('import audio');
+    if (flags.asr3) L.push('from audio import sr');
+    if (flags.tts3) L.push('from audio import tts');
+    if (flags.asr3 || flags.tts3) L.push('audio.set_volume(100)');
     /* 官方图形化生成的映射函数就叫这个名字（六年级 坐姿监控器.py /
        按量自动投喂器.py / 电子围栏系统.py），保持同名便于和教材代码对照。 */
     L.push('');
@@ -2691,7 +2738,11 @@
       zk_pump_get_power: 'pumpState',
       zk_parrot_led_bright: 'parrot',
       /* 第九十四轮：4 行制屏幕显示 / 清除（代码内联，不需要前置 helper） */
-      zk_oled_text_line: 'line4', zk_oled_clear_line: 'line4'
+      zk_oled_text_line: 'line4', zk_oled_clear_line: 'line4',
+      /* 第九十九轮：3.0 离线语音 AI 的头部 import */
+      zk_asr3_init: 'asr3', zk_asr3_add: 'asr3', zk_asr3_clear: 'asr3',
+      zk_asr3_update: 'asr3', zk_asr3_id: 'asr3',
+      zk_tts3_init: 'tts3', zk_tts3_say: 'tts3'
     };
 
     workspace.getAllBlocks(false).forEach(function (b) {

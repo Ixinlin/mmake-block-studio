@@ -96,7 +96,15 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake
   'docs/shot-r72-wire.png', 'docs/shot-r91-fan.png',
   /* 4.11.39（R94–R98）：心率血氧、3.0 3D / 2D 模型、贴板传感器弹窗 */
   'docs/shot-r96-heart-art.png', 'docs/shot-r97-board3-3d.png',
-  'docs/shot-r98-board3-2d.png', 'docs/shot-r95-panel-dock.png'].forEach(function (rel) {
+  'docs/shot-r98-board3-2d.png', 'docs/shot-r95-panel-dock.png',
+  /* 第九十九轮：3.0 离线语音 AI / 全彩 TFT / 素材库彩图 */
+  'docs/shot-r99-toolbox.png', 'docs/shot-r99-tft-color.png',
+  'docs/shot-r99-color-image.png', 'docs/shot-r99-matlib-color.png',
+  /* 第一百轮：舞台路灯 / LED 联动 */
+  'docs/shot-r100-roadlamp-off.png', 'docs/shot-r100-roadlamp-on.png',
+  'docs/shot-r100-library.png',
+  /* 第一百零一轮：旧版 Chrome 弹窗兼容 */
+  'docs/shot-r101-old-chrome.png', 'docs/shot-r101-new-variable.png'].forEach(function (rel) {
   copyFile(path.join(ROOT, rel), path.join(OUT, rel));
 });
 /* 真实浏览器校验（可选，需要 npx playwright install chromium） */
@@ -125,7 +133,8 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake
   'browser-check-r91.js',
   'browser-check-r94.js', 'browser-check-r95.js',
   'browser-check-r96.js', 'browser-check-r97.js',
-  'browser-check-r98.js'].forEach(function (f) {
+  'browser-check-r98.js', 'browser-check-r99.js',
+  'browser-check-r100.js', 'browser-check-r101.js'].forEach(function (f) {
   const src = path.join(ROOT, 'tools', f);
   if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'tools', f));
 });
