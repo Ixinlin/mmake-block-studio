@@ -84,9 +84,9 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ============ D. 缓存版本与同步登记 ============ */
   section('D. 版本与构建登记');
-  check('★ 缓存版本升到 20261220b',
-    has(S.html, '?v=20261220b') && !has(S.html, '?v=20261220a') &&
-    (S.html.match(/\?v=20261220b/g) || []).length >= 30);
+  check('★ 缓存版本升到 20270101a',
+    has(S.html, '?v=20270101a') && !has(S.html, '?v=20261224a') &&
+    (S.html.match(/\?v=20270101a/g) || []).length >= 30);
   check('★ 仓库同步脚本登记 R101 浏览器校验', has(S.repo, 'browser-check-r101.js'));
   check('★ 仓库同步脚本登记 R101 截图', has(S.repo, 'shot-r101-old-chrome.png'));
 

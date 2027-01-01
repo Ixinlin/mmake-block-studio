@@ -121,7 +121,7 @@ server.listen(0, async () => {
   check('未亮灯珠为暗色', !!offDot && offDot.getAttribute('fill') === '#0d1013',
     offDot && offDot.getAttribute('fill'));
 
-  /* 三颗灯珠白炽灯芯常亮：清空颜色后仍 > 0（0/1/2 号都检查） */
+  /* 第一百零五轮：清空颜色 = 空闲态，三颗白炽灯芯必须一起熄灭 */
   st.rgb.dots = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   SB.refreshRGB();
   await new Promise(r => setTimeout(r, 150));
@@ -129,8 +129,8 @@ server.listen(0, async () => {
     const el = doc.getElementById('b3-rgb-' + i + '-hot');
     return el ? parseFloat(el.getAttribute('opacity')) : -1;
   });
-  check('0/1/2 号灯珠白炽灯芯保持点亮（未设色也亮）',
-    cores.every(v => v > 0.2), cores.join(','));
+  check('0/1/2 号灯珠熄灭时白炽灯芯也关闭',
+    cores.every(v => v === 0), cores.join(','));
   /* 默认颜色为红色 */
   st.rgb.dots = [[255, 0, 0], [255, 0, 0], [255, 0, 0]];
   SB.refreshRGB();

@@ -213,8 +213,8 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ============ H. 版本与打包 ============ */
   section('H. 版本号与资源打包');
-  check('★ index.html 缓存版本统一为 20261220b',
-    !has(S.html, '?v=20261220a') && (S.html.match(/\?v=20261220b/g) || []).length >= 30);
+  check('★ index.html 缓存版本统一为 20270101a',
+    !has(S.html, '?v=20261224a') && (S.html.match(/\?v=20270101a/g) || []).length >= 30);
   check('★ EXE 版本升到 1.1.36.0', has(S.exe, "const APP_VERSION = '1.1.36.0';"));
   check('★ publish 构建会带上 assets', has(S.publish, "copyDir('assets')"));
 

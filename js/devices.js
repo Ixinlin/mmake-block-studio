@@ -750,7 +750,8 @@
     { id: 'button', name: '按键模块', desc: '外接轻触按键', pins: ['P15'], cat: 'sensor' },
     /* 第三十六轮：新增人体红外传感器与 MP3 模块 */
     { id: 'pir', name: '人体红外', desc: 'PIR 人体感应（检测有人/无人）', pins: ['P15'], cat: 'sensor' },
-    { id: 'mp3', name: 'MP3 模块', desc: 'DFRobot UART 音乐模块', pins: ['P13', 'P14'], cat: 'other' },
+    /* 第一百零六轮：对齐官方 bluebit MP3 积木，仿真可用电脑扬声器播放 */
+    { id: 'mp3', name: 'MP3 模块', desc: 'bluebit MP3 音乐播放（电脑扬声器仿真）', pins: ['P16'], cat: 'other' },
     { id: 'fan', name: '风扇', desc: 'PWM 调速风扇', pins: ['P16'], cat: 'actuator' },
     /* —— 第十四轮：机器人模型 / 巡线小车 —— */
     {

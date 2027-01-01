@@ -23,7 +23,11 @@
     randomMode: { sound: false, light: false },
     accel: { x: 0, y: 0, z: 1 },
     pins: {},
-    rgb: { brightness: 0.8, dots: [[255, 0, 0], [255, 0, 0], [255, 0, 0]] },
+    /* 第一百零五轮：板载 RGB 灯默认熄灭。以前初值是三颗红色灯珠，
+       主控切到 3.0 时 renderBoard() 会调 refreshRGB()，没运行任何程序
+       灯珠就红着发光晕；现在空闲态（未运行 / 已停止）统一为全灭，
+       亮度 80% 只作为积木「设置彩灯亮度」的默认值保留。 */
+    rgb: { brightness: 0.8, dots: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] },
     /* 通讯网络仿真状态（物联网情境） */
     net: {
       wifi: { connected: false, ssid: '' },
@@ -89,7 +93,9 @@
       remote: { code: '', dir: '' },
       /* 第三十六轮：新增人体红外与 MP3 模块的默认状态 */
       pir: { on: false, count: 0 },
-      mp3: { playing: false, name: '', volume: 15 },
+      /* 第一百零六轮：MP3 增加曲目序号 / 播放模式 / 串口 / 暂停态 */
+      mp3: { playing: false, name: '', volume: 15, song: 0, mode: 0,
+             com: '1', tx: '16', rx: '-', paused: false },
       /* 第九十四轮：心率血氧模块（MAX30102）默认状态。
          ⚠ 必须预置，否则 bindCardEvents 里的 DV 会捕获一个空对象，
          按钮 / 运行时后建 state.devices.heartRate 时 painter 读不到新值。 */
@@ -233,6 +239,17 @@
     return mainBoard === 'mpython3' ? board3HTML() : legacyBoardHTML();
   }
 
+  /* 第一百零五轮：空闲态复位板载 RGB 灯（没运行任何程序 / 停止运行后）。
+     只清三颗灯珠颜色并把亮度还原为 80% 默认值，再刷新板面；
+     传感器、拓展设备与屏幕内容都不动。运行中由积木说了算，
+     调用方必须先判断 ZKB.SimEngine.isRunning()。 */
+  function resetIdleRGB() {
+    state.rgb.dots = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    state.rgb.brightness = 0.8;
+    try { if (ZKB.SimBoard && ZKB.SimBoard.refreshRGB) ZKB.SimBoard.refreshRGB(); }
+    catch (e) { /* 板面尚未就绪时忽略，下一次刷新会带上新状态 */ }
+  }
+
   /* 重新渲染仿真板（更换主控 / 翻面时调用）。
      ⚠ 虚拟仿真主视图实际由 board3d.js 的 build() 接管，
      所以切回「掌控板」时要重建 3D 板，不能只塞 2D SVG。 */
@@ -259,6 +276,9 @@
   /* 启动时由 app.js 在 Board3D.build() 之后调用：
      只有用户上次选了 3.0 才需要把 3D 板换成产品图。 */
   function applyMainBoard() {
+    /* 第一百零五轮：启动时（含上次记住主控为 3.0）按空闲态熄灭板载灯 */
+    if (!(ZKB.SimEngine && ZKB.SimEngine.isRunning && ZKB.SimEngine.isRunning()))
+      resetIdleRGB();
     if (ZKB.Board3D && ZKB.Board3D.setMainBoard) ZKB.Board3D.setMainBoard(mainBoard);
     /* 第九十九轮：启动时若记住的主控是 3.0，工具箱也要显示 3.0 专属积木 */
     if (mainBoard === 'mpython3') {
@@ -307,6 +327,16 @@
     syncBoardSwitchUI();
     if (ZKB.log) ZKB.log('虚拟仿真主控已切换为：' +
       (mainBoard === 'mpython3' ? '掌控板 3.0' : '掌控板'), 'log-sim');
+    /* 第一百零四轮：屏幕逻辑坐标随主控切换（掌控板 128×64 /
+       掌控板 3.0 的 320×172），重设虚拟屏变换后再刷画面。 */
+    try { if (ZKB.SimEngine && ZKB.SimEngine.oled) ZKB.SimEngine.oled.init(); } catch (e) { }
+    /* 第一百零五轮：主控切换后若没有运行程序，板载灯保持熄灭。
+       renderBoard() 重建了灯珠 SVG，必须再刷一次空闲状态；
+       运行中则不动灯光，交给积木程序控制。 */
+    try {
+      if (!(ZKB.SimEngine && ZKB.SimEngine.isRunning && ZKB.SimEngine.isRunning()))
+        resetIdleRGB();
+    } catch (e) { }
     /* 第九十九轮：主控切换后，左侧积木区同步换成 3.0 的离线语音AI 与
        1~5 行彩屏积木；素材库缩略图、当前屏幕画面也按新主控重刷。 */
     try { if (ZKB.rebuildToolbox) ZKB.rebuildToolbox(); } catch (e) { }
@@ -1037,14 +1067,18 @@
           '<div class="val" style="font-size:10px;color:#9aa3af">' +
           'PIR 只能判断「有人 / 无人」，测不出距离</div>';
 
-      /* MP3 模块：音量 + 曲目 + 播放状态 */
+      /* MP3 模块：音量 + 曲目 + 播放状态 + 播放模式（第一百零六轮） */
       case 'mp3':
-        return '<div class="val">音量 <b id="v-mp3-vol">15</b>　<b id="v-mp3-st">停止</b></div>' +
-          '<div class="val">曲目 <b id="v-mp3-name">—</b></div>' +
+        return '<div class="val">音量 <b id="v-mp3-vol">15</b>/30　<b id="v-mp3-st">停止</b></div>' +
+          '<div class="val">曲目 <b id="v-mp3-name">—</b>　<b id="v-mp3-song"></b></div>' +
+          '<div class="val">模式 <b id="v-mp3-mode">单曲不循环</b></div>' +
           slider('mp3', '音量', 0, 30, 15) +
           '<div class="chip-row">' +
-          '<span class="chip-btn" data-mp3="play">▶ 播放 001</span>' +
-          '<span class="chip-btn" data-mp3="stop">■ 停止</span></div>';
+          '<span class="chip-btn" data-mp3="play">▶ 播放第1首</span>' +
+          '<span class="chip-btn" data-mp3="next">⏭ 下一首</span>' +
+          '<span class="chip-btn" data-mp3="stop">■ 停止</span></div>' +
+          '<div class="val" style="font-size:10px;color:#9aa3af">' +
+          '仿真用电脑扬声器 / 音箱发声，曲目取自「素材 → 音乐素材」</div>';
 
       /* 五路巡线传感器：5 个探针的压线状态 */
       case 'tracker':
@@ -2739,25 +2773,40 @@
         var st = card.querySelector('#v-mp3-st');
         var nm = card.querySelector('#v-mp3-name');
         var vol = card.querySelector('#v-mp3-vol');
+        var song = card.querySelector('#v-mp3-song');
+        var mode = card.querySelector('#v-mp3-mode');
         var sl = card.querySelector('#sl-mp3');
-        if (st) st.textContent = DV.playing ? '播放中' : '停止';
+        if (st) st.textContent = DV.paused ? '已暂停' : (DV.playing ? '播放中' : '停止');
         if (nm) nm.textContent = DV.name || '—';
+        if (song) song.textContent = DV.song ? '第' + DV.song + '首' : '';
+        if (mode) mode.textContent = ['单曲不循环', '单曲循环', '全部循环', '随机播放'][DV.mode || 0];
         if (vol) vol.textContent = DV.volume == null ? 15 : DV.volume;
         if (sl && document.activeElement !== sl) sl.value = DV.volume == null ? 15 : DV.volume;
-        card.classList.toggle('running', !!DV.playing);
+        card.classList.toggle('running', !!DV.playing && !DV.paused);
       };
       painters[id] = paintMp3;
       paintMp3();
       var mp3Sl = card.querySelector('#sl-mp3');
       if (mp3Sl) mp3Sl.addEventListener('input', function () {
-        DV.volume = parseFloat(mp3Sl.value) || 0;
+        /* 第一百零六轮：滑杆同时调节电脑扬声器音量 */
+        var E = ZKB.SimEngine && ZKB.SimEngine.mp3;
+        if (E && E.setVolume) E.setVolume(parseFloat(mp3Sl.value) || 0);
+        else DV.volume = parseFloat(mp3Sl.value) || 0;
         paintMp3();
       });
       card.querySelectorAll('[data-mp3]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          if (btn.getAttribute('data-mp3') === 'play') {
-            DV.playing = true; DV.name = DV.name || '001';
-          } else { DV.playing = false; }
+          var act = btn.getAttribute('data-mp3');
+          /* 第一百零六轮：卡片按钮走仿真引擎，真的用扬声器发声 */
+          var E = ZKB.SimEngine && ZKB.SimEngine.mp3;
+          if (E) {
+            if (act === 'play') E.playSong(1);
+            else if (act === 'next') E.cmd('playNext');
+            else E.cmd('stop');
+          } else {
+            if (act === 'play') { DV.playing = true; DV.name = DV.name || '001'; }
+            else { DV.playing = false; }
+          }
           paintMp3();
         });
       });
@@ -4064,6 +4113,8 @@
          于是新建工程后舞台上的旧设备元素会赖着不走。 */
       if (ZKB.Stage && ZKB.Stage.syncDevices) ZKB.Stage.syncDevices();
     },
+    /* 第一百零五轮：供 sim-engine.stop() / 主控切换统一复位空闲态灯光 */
+    resetIdleRGB: resetIdleRGB,
     refreshRGB: function () {
       var bl = Math.max(0, Math.min(1, state.rgb.brightness));
       for (var i = 0; i < 3; i++) {

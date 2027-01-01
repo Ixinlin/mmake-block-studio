@@ -89,6 +89,18 @@ body{
 .menu-head:first-child{margin-top:0;}
 #upload-menu{left:auto; right:0;}
 
+/* 第一百零八轮：真机状态回投徽标与说明面板 */
+.hw-cast-btn{font-size:12px; padding:0 9px;}
+.hw-cast-dot{width:8px; height:8px; border-radius:50%; background:#8a93a0; display:inline-block; box-shadow:0 0 0 2px rgba(255,255,255,.08);}
+.hw-cast-dot.link{background:#ffb020; box-shadow:0 0 6px #ffb020;}
+.hw-cast-dot.live{background:#43e06b; box-shadow:0 0 7px #43e06b;}
+.hw-cast-panel{left:auto; right:0; width:300px; min-width:300px; padding:10px;}
+.hw-cast-title{font-size:13px; font-weight:700; color:#1a2530; margin:2px 4px 8px;}
+.hw-cast-row{display:flex; justify-content:space-between; gap:8px; font-size:11px; color:#5a6472; margin:0 4px 6px;}
+.hw-cast-event{font-size:12px; color:#0e7f74; background:#eefaf7; border:1px solid #d6f0ea; border-radius:6px; padding:7px 9px; margin:0 2px 8px; word-break:break-all;}
+.hw-cast-tip{font-size:11px; line-height:1.6; color:#6b7480; margin:0 4px 9px;}
+.hw-cast-panel .menu-item{white-space:normal; border-top:1px solid #eef0f3; border-radius:0;}
+
 /* ============ 主体三栏 ============ */
 #main{flex:1; display:flex; min-height:0;}
 #toolbox-pane{
@@ -698,13 +710,29 @@ rect.zk-board-group{
 #mat-lib{
   width:min(880px,96vw); max-height:88vh; background:#fff; border-radius:12px;
   box-shadow:0 16px 48px rgba(0,0,0,.28); display:flex; flex-direction:column; overflow:hidden;
+  /* 第一百零六轮：给右上角关闭按钮做定位参照 */
+  position:relative;
 }
 .mat-head{
   display:flex; align-items:center; gap:14px; padding:12px 16px;
   border-bottom:1px solid var(--c-border); background:#fafbfc;
+  /* 右侧留出关闭按钮的位置，标签再多也不会被压住 */
+  padding-right:56px;
 }
-.mat-head h2{font-size:15px; color:var(--c-text);}
-.mat-tabs{display:flex; gap:4px; margin-left:12px;}
+.mat-head h2{font-size:15px; color:var(--c-text); flex:none;}
+.mat-tabs{display:flex; gap:4px; margin-left:12px; flex-wrap:wrap;}
+/* 第一百零六轮：关闭按钮固定右上角，圆形、常显、悬停变红，
+   不再使用深色控制台按钮样式（在白色头部上几乎看不见）。 */
+.mat-close-btn{
+  position:absolute; top:9px; right:12px; z-index:3;
+  width:30px; height:30px; line-height:28px; padding:0; text-align:center;
+  border:1px solid var(--c-border); border-radius:50%;
+  background:#fff; color:#6b7684; font-size:15px; cursor:pointer; font-family:inherit;
+  box-shadow:0 1px 4px rgba(20,28,38,.08); transition:all .15s;
+}
+.mat-close-btn:hover{background:#e0483e; border-color:#e0483e; color:#fff; transform:rotate(90deg);}
+.mat-close-btn:active{transform:rotate(90deg) scale(.94);}
+.mat-close-btn:focus-visible{outline:2px solid var(--c-primary); outline-offset:2px;}
 .mat-tab{
   border:1px solid var(--c-border); border-radius:16px; padding:5px 14px;
   background:#fff; color:var(--c-text2); font-size:12px; cursor:pointer; font-family:inherit;
@@ -1384,6 +1412,9 @@ body.zk-stage-full{overflow:hidden;}
 .zk-board3 .b3-oled{
   position:absolute; left:18%; top:27%; width:64%; height:41%;
   background:#05070a; border-radius:6px;
+  /* 第一百零三轮：3.0 是全彩 TFT，别再用 2.0 单色屏的 pixelated。
+     最近邻缩小采样会整行丢掉汉字细横笔画（「好」看成「女了」）。 */
+  image-rendering:auto;
 }
 .zk-board3 .b3-touch{position:absolute; top:80%; height:11%; cursor:pointer;
   border-radius:6px; transition:background .12s, box-shadow .12s;}
@@ -1402,6 +1433,9 @@ body.zk-stage-full{overflow:hidden;}
    逻辑画布仍是 128x64，由 CSS 按比例显示，彩色图片与按行文字都会落在屏内。 */
 .b3-scene.model3 .b3-oled{
   left:24.76%; top:29.23%; width:50.48%; height:43.85%;
+  /* 第一百零三轮：3D 倾斜 + perspective 会再采样一次画布，
+     平滑缩放才能保住细横笔画；2.0 的像素画仍走 pixelated。 */
+  image-rendering:auto;
 }
 .zk-board3 #btn-board-model{left:8px;top:8px;bottom:auto;}
 .zk-board3 .b3-board-tag{

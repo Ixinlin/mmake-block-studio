@@ -49,7 +49,9 @@
     zk_ultra_near: [['CM', '30']],
     zk_strip_get: [['I', '1']],
     zk_mp3_volume: [['V', '15']],
-    zk_mp3_folder: [['F', '1'], ['N', '1']],
+    /* 第一百零六轮：官方 bluebit MP3 积木的默认输入（音量 10、第 1 首） */
+    zk_mp3_set_volume: [['V', '10']],
+    zk_mp3_play_song: [['N', '1']],
     zk_parrot_led_bright: [['B', '50']],
     /* 第三十六轮：补充官方 API 能力的数值输入 */
     zk_music_pitch: [['P', '0']],
@@ -153,6 +155,33 @@
     zk_tts3_say: [['text', '你好，我是掌控板 3.0', 'text']],
     zk_tft_text_line: [['T', '你好', 'text']]
   };
+
+  /* ============================================================
+   * 第一百零四轮：屏幕显示积木的默认坐标随主控切换。
+   * 掌控板（2.0）单色 OLED 是 128×64，掌控板 3.0 全彩 TFT 是 320×172；
+   * 绘图积木的默认值必须落在各自屏幕的可见范围里（例如「画圆」的
+   * 圆心要取屏幕中心，否则 3.0 下学生拖出来会画在左上角一小块）。
+   * 这里只覆盖坐标 / 尺寸类的影子块，文字与进度等非坐标默认值沿用上表。
+   * ============================================================ */
+  var SHADOW_XML_3 = {
+    zk_oled_text: [['T', '你好 掌控板', 'text'], ['X', '0'], ['Y', '0']],
+    zk_oled_line: [['X1', '0'], ['Y1', '0'], ['X2', '160'], ['Y2', '86']],
+    zk_oled_rect: [['X', '0'], ['Y', '0'], ['W', '100'], ['H', '50']],
+    zk_oled_circle: [['X', '160'], ['Y', '86'], ['R', '40']],
+    zk_oled_roundrect: [['X', '0'], ['Y', '0'], ['W', '100'], ['H', '50'], ['R', '10']],
+    zk_oled_hline: [['X', '0'], ['Y', '86'], ['W', '160']],
+    zk_oled_vline: [['X', '160'], ['Y', '0'], ['L', '86']],
+    zk_oled_triangle: [['X0', '0'], ['Y0', '0'], ['X1', '80'], ['Y1', '0'], ['X2', '40'], ['Y2', '70']],
+    zk_oled_progress: [['X', '0'], ['Y', '0'], ['W', '150'], ['H', '14'], ['P', '50']],
+    zk_oled_stripbar: [['X', '0'], ['Y', '0'], ['W', '100'], ['H', '20'], ['P', '50']],
+    zk_oled_pixel: [['X', '0'], ['Y', '0']],
+    zk_oled_text_color_do: [['T', '你好', 'text'], ['X', '0'], ['Y', '0']]
+  };
+  /* buildToolboxXml 每次重建工具箱时写入，b() 据此选影子块表 */
+  var curBoard = '';
+  function screenLabel() {
+    return curBoard === 'mpython3' ? '屏幕显示 · 坐标 320×172' : '屏幕显示 · 坐标 128×64';
+  }
   /* 第七十二轮：工具箱里插入用户可配置的文本（SIoT 主题 / 服务器地址）时转义 */
   function escapeAttr(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;')
@@ -274,7 +303,10 @@
         '</block>';
     }
     if (type === 'text') return bf('text', { TEXT: 'on' });
-    var sh = SHADOW_XML[type];
+    /* 第一百零六轮：官方 MP3 初始化默认 TX=P16、RX 不接、串口 1 */
+    if (type === 'zk_mp3_init') return bf('zk_mp3_init', { TX: '16', RX: '-', COMNUM: '1' });
+    /* 第一百零四轮：3.0 用 320×172 坐标下的默认值 */
+    var sh = (curBoard === 'mpython3' && SHADOW_XML_3[type]) || SHADOW_XML[type];
     if (!sh) return '<block type="' + type + '"></block>';
     var inner = sh.map(function (p) {
       /* p = [口名, 默认值, 影子块类型(可选)] */
@@ -385,6 +417,9 @@
 
       /* ---- 3. 屏幕显示（含图片与表情） ---- */
       cat('屏幕显示', C.oled,
+        /* 第一百零四轮：分类里先写清当前主控的逻辑坐标，
+           学生填 x/y 时不会把 3.0 的 320×172 当成 128×64 */
+        grp(screenLabel()) +
         /* 第四十八轮：把「清空屏幕」和「全屏 点亮/熄灭」合成一块
            「屏幕 %1」，下拉里有 清空 / 全亮 / 黑底 / 白底 四个选项。
            旧的两块积木定义仍在 blocks-defs 里（兼容老工程与官方 mxml），
@@ -594,9 +629,14 @@
     rgbStrip: { name: 'RGB 灯带', colour: C.rgb, types: ['zk_rgb_strip', 'zk_rgb_strip_all',
       'zk_rgb_strip_off', 'zk_rgb_strip_rainbow', 'zk_strip_count', 'zk_strip_get',
       'zk_strip_all_off', 'zk_strip_rainbow_stop'] },
-    /* 第三十六轮：MP3 模块（DFRobot UART 音乐模块） */
-    mp3: { name: 'MP3 模块', colour: C.music, types: ['zk_mp3_play', 'zk_mp3_stop',
-      'zk_mp3_volume', 'zk_mp3_playing', 'zk_mp3_folder'] },
+    /* 第三十六轮：MP3 模块（DFRobot UART 音乐模块）
+       第一百零六轮：补上官方 bluebit MP3 的 5 块积木（初始化 / 音量 /
+       播放第 N 首 / 播放控制 / 播放模式），并把它们排在最前面。 */
+    mp3: { name: 'MP3 模块', colour: C.music, types: [
+      'zk_mp3_init', 'zk_mp3_set_volume', 'zk_mp3_play_song',
+      'zk_mp3_cmd', 'zk_mp3_play_mode',
+      'zk_mp3_play', 'zk_mp3_stop',
+      'zk_mp3_volume', 'zk_mp3_playing'] },
     remote: { name: '红外遥控器', colour: C.ir, types: ['zk_remote_key', 'zk_remote_dir', 'zk_buzzer'] },
     /* —— 通讯网络 —— */
     /* 第六十七轮：无线广播积木回到设备分类 —— 在拓展库添加「无线广播」后，
@@ -772,6 +812,7 @@
    * @param {string} board 当前主控（'mpython3' = 掌控板 3.0）
    */
   ZKB.buildToolboxXml = function (devices, board) {
+    curBoard = board || '';
     var body = commonCategories(board);
     (devices || []).forEach(function (id) {
       body += deviceCategory(id);

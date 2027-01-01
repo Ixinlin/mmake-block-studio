@@ -1569,16 +1569,24 @@
   /* 第九十八轮：掌控板 3.0 是彩色 TFT 屏，不是单色 OLED。
      sim-engine 仍按黑白绘制（2.0 屏幕不变），这里在 3.0 下把画布里的
      灰白像素按行映射成彩色、纯黑底映射成深蓝底，程序画面即变彩色。
-     已是彩色的像素不再处理，避免反复叠加。 */
+     已是彩色的像素不再处理，避免反复叠加。
+     第一百零二轮：积木显式选过文字颜色后（state.tftColorMode），
+     自动调色板必须整屏让位——白色也是灰白像素，否则「颜色=白」
+     会被按行染成红/橙/绿/蓝/紫，与积木下拉不符。 */
   function colorize3Screen(cv) {
     /* 第九十九轮：素材库上传的彩色图片走「真彩直通」，
        不能再按调色板把灰白像素改色，否则图片会失真。 */
     if (ZKB.state && ZKB.state.colorImageMode) return;
+    var explicit = !!(ZKB.state && ZKB.state.tftColorMode);
     try {
       var c = cv.getContext('2d');
       if (!c || !c.getImageData) return;
       var img = c.getImageData(0, 0, cv.width, cv.height);
       var d = img.data, w = cv.width, h = cv.height;
+      /* 第一百零四轮：3.0 逻辑屏 320×172、5 行每行 34px；
+         2.0 仍是 128×64 / 12px（此时本函数也不会被调用）。 */
+      var spec = (ZKB.SimEngine && ZKB.SimEngine.oled && ZKB.SimEngine.oled.spec)
+        ? ZKB.SimEngine.oled.spec() : { h: 64, line5: 12 };
       var palette = [
         [255, 105, 120], [255, 190, 90], [130, 235, 150], [95, 195, 255], [175, 135, 255]
       ];
@@ -1587,8 +1595,14 @@
         var r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
         if (a === 0) continue;
         if (r > 60 && Math.abs(r - g) < 14 && Math.abs(g - b) < 14) {
+          /* 显式颜色模式：灰白像素就是白色文字/图形，保持原色 */
+          if (explicit) continue;
           var y = Math.floor((i / 4) / w);
-          var band = Math.min(4, Math.floor(y / h * 5));
+          /* 第一百零三轮：按逻辑坐标的行高划分行带，与 line5/line5color
+             的真实行边界对齐（画布放大几倍都不偏）。
+             第一百零四轮：行高随主控走 —— 2.0 是 64/12，
+             3.0 是 172/34，spec 由 sim-engine 的虚拟屏提供。 */
+          var band = Math.min(4, Math.floor(y * spec.h / (h * spec.line5)));
           var col = palette[band];
           d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
           changed = true;
@@ -1655,18 +1669,21 @@
       if (halo) {
         halo.setAttribute('fill', col);
         halo.setAttribute('opacity', (kk * 0.95).toFixed(3));
-        halo.setAttribute('r', (11 + bl * 3).toFixed(1));
+        /* 第一百零五轮：熄灭时半径回到静态默认，避免空闲态把 SVG
+           留成「亮灯半径」；亮灯时才按亮度缩放。 */
+        halo.setAttribute('r', lit ? (11 + bl * 3).toFixed(1) : '7');
       }
       var glow = document.getElementById(id + '-glow');
       if (glow) {
         glow.setAttribute('fill', col);
         glow.setAttribute('opacity', (kk * 0.62).toFixed(3));
-        glow.setAttribute('r', (7 + bl * 2).toFixed(1));
+        glow.setAttribute('r', lit ? (7 + bl * 2).toFixed(1) : '13');
       }
-      /* 白炽灯芯：0/1/2 号灯珠常亮（未设色时也能看到中心白点，
-         设色后叠加在彩色灯珠上，让灯光看起来更亮更刺眼 */
+      /* 白炽灯芯：设色后叠加在彩色灯珠上，让灯光看起来更亮更刺眼。
+         第一百零五轮：空闲态（灯珠熄灭）必须连同白点一起关掉，
+         否则黑色灯珠中心留一颗白点，看着仍像「板载灯打开了」。 */
       var hot = document.getElementById(id + '-hot');
-      if (hot) hot.setAttribute('opacity', (0.35 + kk * 0.55).toFixed(3));
+      if (hot) hot.setAttribute('opacity', lit ? (0.35 + kk * 0.55).toFixed(3) : '0');
     }
   }
 

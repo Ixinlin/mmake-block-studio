@@ -93,10 +93,10 @@ function section(t) { console.log('\n【' + t + '】'); }
     '停止', '输出与计时'];
   check('★ 控制模块有 ' + CTRL_GROUPS.length + ' 个分组标签',
     CTRL_GROUPS.every(g => ctrl.indexOf('text="' + g + '"') >= 0));
-  /* 第七十一轮：控制 7（按键与触摸→条件判断）+ 掌控板 6（新增事件程序）
-     + 逻辑 4（新增文本）= 17 个分组标签 */
-  check('★ 全工具箱分组标签总数 = 控制 7 + 掌控板 6 + 逻辑 4',
-    (tb.match(/zk-board-group/g) || []).length === 17,
+  /* 第七十一轮：控制 7 + 掌控板 6 + 逻辑 4 = 17，
+     第一百零四轮再加屏幕显示的坐标标签 = 18 */
+  check('★ 全工具箱分组标签总数 = 控制 7 + 掌控板 6 + 逻辑 4 + 屏幕显示 1',
+    (tb.match(/zk-board-group/g) || []).length === 18,
     (tb.match(/zk-board-group/g) || []).length);
   check('★ 标签都用 zk-board-group 样式',
     (ctrl.match(/web-class="zk-board-group"/g) || []).length === CTRL_GROUPS.length);

@@ -13,6 +13,20 @@
   function hw(dev, val) {
     return hwSync ? '_zk_hw(' + JSON.stringify(dev) + ', ' + val + ')\n' : '';
   }
+  /* 第一百零八轮：真机状态回投扩展到「灯 / 灯带 / 触摸」。
+     仍然保持 R91 的 __ZKB_HW__|<dev>|<val> 两段协议：
+     复合状态塞进第 2 段，用逗号分隔，例如
+       __ZKB_HW__|rgb|0,255,0,0      板载 0 号灯珠设红
+       __ZKB_HW__|led|led,1,60       LED 模块开，亮度 60%
+       __ZKB_HW__|strip|ALL,0,255,0  灯带全绿
+     hwCsv 把「字面量 + 运行时表达式」拼成 Python 的字符串表达式：
+       hwCsv(['0', {e:'R'}, {e:'G'}, {e:'B'}])
+       → "0" + "," + str(R) + "," + str(G) + "," + str(B)  */
+  function hwCsv(parts) {
+    return parts.map(function (p) {
+      return typeof p === 'string' ? JSON.stringify(p) : 'str(' + p.e + ')';
+    }).join(' + "," + ');
+  }
 
   /* ============================================================
    * 统一缩进单位 = 4 空格
@@ -232,24 +246,31 @@
     /* ⚠ 官方六年级示例（制作走马灯.py / 制作光控灯.py）在每次 rgb.write()
        之后都跟一句 time.sleep_ms(1) —— WS2812 需要这个延时来锁存数据，
        少了这一句连续刷新会丢帧、颜色显示不稳。 */
-    if (n === 'ALL') return 'rgb.fill((' + c.join(', ') + '))\nrgb.write()\ntime.sleep_ms(1)\n';
-    return 'rgb[' + n + '] = (' + c.join(', ') + ')\nrgb.write()\ntime.sleep_ms(1)\n';
+    if (n === 'ALL') return 'rgb.fill((' + c.join(', ') + '))\nrgb.write()\ntime.sleep_ms(1)\n' +
+      hw('rgb', JSON.stringify('ALL,' + c.join(',')));
+    return 'rgb[' + n + '] = (' + c.join(', ') + ')\nrgb.write()\ntime.sleep_ms(1)\n' +
+      hw('rgb', JSON.stringify(n + ',' + c.join(',')));
   };
   PY.forBlock['zk_rgb_rgb'] = function (b) {
     var n = b.getFieldValue('N');
-    var t = '(' + v(b, 'R', '255') + ', ' + v(b, 'G', '0') + ', ' + v(b, 'B', '0') + ')';
-    if (n === 'ALL') return 'rgb.fill' + t + '\nrgb.write()\ntime.sleep_ms(1)\n';
-    return 'rgb[' + n + '] = ' + t + '\nrgb.write()\ntime.sleep_ms(1)\n';
+    var r = v(b, 'R', '255'), g = v(b, 'G', '0'), bb = v(b, 'B', '0');
+    var t = '(' + r + ', ' + g + ', ' + bb + ')';
+    var cast = hw('rgb', hwCsv([n, { e: r }, { e: g }, { e: bb }]));
+    if (n === 'ALL') return 'rgb.fill' + t + '\nrgb.write()\ntime.sleep_ms(1)\n' + cast;
+    return 'rgb[' + n + '] = ' + t + '\nrgb.write()\ntime.sleep_ms(1)\n' + cast;
   };
   PY.forBlock['zk_rgb_clear'] = function () {
-    return 'rgb.fill((0, 0, 0))\nrgb.write()\ntime.sleep_ms(1)\n';
+    return 'rgb.fill((0, 0, 0))\nrgb.write()\ntime.sleep_ms(1)\n' +
+      hw('rgb', '"ALL,0,0,0"');
   };
   /* 第四十五轮：刷新彩灯（官方 rgb.write()） */
   PY.forBlock['zk_rgb_write'] = function () {
     return 'rgb.write()\ntime.sleep_ms(1)\n';
   };
   PY.forBlock['zk_rgb_brightness'] = function (b) {
-    return 'rgb.brightness(round((' + v(b, 'V', '30') + ') / 100, 2))\n';
+    var bv = v(b, 'V', '30');
+    return 'rgb.brightness(round((' + bv + ') / 100, 2))\n' +
+      hw('rgbBright', bv);
   };
 
   /* ============================================================
@@ -963,18 +984,25 @@
     /* 官方 mxml 的 select 字段就是 max30102.ir_D / max30102.red_D */
     return ['max30102.' + (b.getFieldValue('SEL') || 'ir_D'), O];
   };
+  /* 第一百零四轮：两套屏幕逻辑坐标集中在这里定义，
+     与 sim-engine.js 的 SCREEN2 / SCREEN3 保持一致。
+     掌控板（2.0）单色 OLED 128×64 → 4 行 × 16px；
+     掌控板 3.0 全彩 TFT 320×172 → 5 行 × 34px。 */
+  var OLED_W = 128, OLED_H = 64, OLED_LINE_H = OLED_H / 4;
+  var TFT_W = 320, TFT_H = 172, TFT_LINE_H = 34;
   function line4Y(b) {
     var n = Math.max(1, Math.min(4, parseInt(b.getFieldValue('LINE'), 10) || 1));
-    return (n - 1) * 16;   /* 128×64 屏，4 行 × 16 像素 */
+    return (n - 1) * OLED_LINE_H;
   }
   PY.forBlock['zk_oled_text_line'] = function (b) {
     var y = line4Y(b);
-    return 'oled.rect(0, ' + y + ', 128, 16, 0)\n' +
+    return 'oled.rect(0, ' + y + ', ' + OLED_W + ', ' + OLED_LINE_H + ', 0)\n' +
       'oled.DispChar(str(' + v(b, 'T', "''") + '), 0, ' + y + ')\n' +
       'oled.show()\n';
   };
   PY.forBlock['zk_oled_clear_line'] = function (b) {
-    return 'oled.rect(0, ' + line4Y(b) + ', 128, 16, 0)\noled.show()\n';
+    return 'oled.rect(0, ' + line4Y(b) + ', ' + OLED_W + ', ' + OLED_LINE_H +
+      ', 0)\noled.show()\n';
   };
 
   /* ============================================================
@@ -999,23 +1027,27 @@
     return 'tts.generate(' + v(b, 'text', "''") + ')\n';
   };
 
-  /* 3.0 全彩 TFT（1.47 英寸 320×172）：5 行制，每行 34 像素。
+  /* 3.0 全彩 TFT（1.47 英寸 320×172）：5 行制，每行 34 像素
+     （172 ÷ 5 ≈ 34.4，取整后 5 行共 170px，底部留 2px 黑边）。
+     积木里填的行号按这套逻辑坐标换算成 y，与虚拟仿真一一对应。
      颜色只在虚拟仿真里真正上色，MicroPython 侧以注释标出，
      避免生成掌控板 3.0 固件并不存在的 oled 颜色 API。 */
   function tft5Y(b) {
     var n = Math.max(1, Math.min(5, parseInt(b.getFieldValue('LINE'), 10) || 1));
-    return (n - 1) * 34;
+    return (n - 1) * TFT_LINE_H;
   }
   PY.forBlock['zk_tft_text_line'] = function (b) {
     var y = tft5Y(b);
     var col = b.getFieldValue('COLOR') || 'white';
-    return '# 3.0 全彩 TFT 320×172：第 ' + (y / 34 + 1) + ' 行，文字颜色 ' + col + '\n' +
-      'oled.rect(0, ' + y + ', 320, 34, 0)\n' +
+    return '# 3.0 全彩 TFT ' + TFT_W + '×' + TFT_H + '：第 ' + (y / TFT_LINE_H + 1) +
+      ' 行，文字颜色 ' + col + '\n' +
+      'oled.rect(0, ' + y + ', ' + TFT_W + ', ' + TFT_LINE_H + ', 0)\n' +
       'oled.DispChar(str(' + v(b, 'T', "''") + '), 0, ' + y + ')\n' +
       'oled.show()\n';
   };
   PY.forBlock['zk_tft_clear_line'] = function (b) {
-    return 'oled.rect(0, ' + tft5Y(b) + ', 320, 34, 0)\noled.show()\n';
+    return 'oled.rect(0, ' + tft5Y(b) + ', ' + TFT_W + ', ' + TFT_LINE_H +
+      ', 0)\noled.show()\n';
   };
 
   PY.forBlock['zk_str2num'] = function (b) {
@@ -1127,7 +1159,7 @@
        统一用 `from bluebit import *`，超声波与颜色传感器都从这来。
        原来按需import hcsr04 / tcs34725，与教材写法不一致、
        且 tcs34725 并非所有固件都带。 */
-    if (flags.ultra || flags.color) L.push('from bluebit import *');
+    if (flags.ultra || flags.color || flags.mp3Bluebit) L.push('from bluebit import *');
     /* 第九十四轮：心率血氧模块用 bluebit 导出的 MAX30102 类（官方参考程序写法） */
     if (flags.heartRate) L.push('from bluebit import MAX30102');
     /* 第九十九轮：掌控板 3.0 离线语音 AI，写法对齐官方
@@ -1890,6 +1922,36 @@
       L.push('    _mp3_cmd("FOLDER:" + str(int(f)) + ":" + str(int(n)))');
       L.push('    _mp3_state["playing"] = True');
     }
+    if (flags.mp3Bluebit) {
+      /* 第一百零六轮：官方 bluebit MP3 实例声明（对照「MP3音乐播放积木参考.py」）
+           mp3_1 = MP3_(uart_num=1,tx=Pin.P16)
+         初始化积木决定串口号与 TX 引脚；没有初始化积木时补默认实例。
+         统一放在头部，避免播放积木排在初始化积木之前时真机 NameError。 */
+      var mp3Coms = {};
+      try {
+        ws.getAllBlocks(false).forEach(function (b) {
+          if (b.type !== 'zk_mp3_init') return;
+          var c = String(b.getFieldValue('COMNUM') || '1');
+          mp3Coms[c] = {
+            tx: String(b.getFieldValue('TX') || '16'),
+            rx: String(b.getFieldValue('RX') || '-')
+          };
+        });
+        /* 其它官方 MP3 积木也可能用了另一个串口号，补默认 TX=P16 */
+        ws.getAllBlocks(false).forEach(function (b) {
+          if (b.type.indexOf('zk_mp3_') !== 0 || b.type === 'zk_mp3_init') return;
+          var c = String(b.getFieldValue('COMNUM') || '1');
+          if (!mp3Coms[c]) mp3Coms[c] = { tx: '16', rx: '-' };
+        });
+      } catch (e) { /* 非 Blockly 环境按默认实例处理 */ }
+      if (!mp3Coms['1']) mp3Coms['1'] = { tx: '16', rx: '-' };
+      L.push('# MP3 模块（官方 bluebit：MP3_ 类，串口号决定实例名）');
+      Object.keys(mp3Coms).sort().forEach(function (c) {
+        var o = mp3Coms[c];
+        L.push('mp3_' + c + ' = MP3_(uart_num=' + c + ',tx=Pin.P' + o.tx + ')');
+        if (o.rx !== '-') L.push('# 串口 ' + c + ' 的 RX 引脚：P' + o.rx);
+      });
+    }
     if (flags.rgbStrip) {
       L.push('# RGB 灯带（共 16 颗，可逐颗控制）');
       L.push('_STRIP_N = 16');
@@ -2023,10 +2085,13 @@
   };
   PY.forBlock['zk_parrot_led'] = function (b) {
     var m = b.getFieldValue('MOTOR');
+    var port = m === 'MOTOR_2' ? 'M2' : 'M1';
     if (b.getFieldValue('ACT') === 'on') {
-      return 'parrot.led_on(' + m + ', ' + v(b, 'BR', '50') + ')\n';
+      var br = v(b, 'BR', '50');
+      return 'parrot.led_on(' + m + ', ' + br + ')\n' +
+        hw('led', '"' + port + ',1," + str(' + br + ')');
     }
-    return 'parrot.led_off(' + m + ')\n';
+    return 'parrot.led_off(' + m + ')\n' + hw('led', '"' + port + ',0,0"');
   };
 
   /* ---- NeoPixel ---- */
@@ -2102,14 +2167,18 @@
   PY.forBlock['zk_rgb_get_brightness'] = function () { return ['_rgb_get_brightness()', O]; };
   PY.forBlock['zk_rgb_fill'] = function (b) {
     var c = hexToRgb(b.getFieldValue('COLOR'));
-    return 'rgb.fill((' + c[0] + ', ' + c[1] + ', ' + c[2] + '))\n';
+    return 'rgb.fill((' + c[0] + ', ' + c[1] + ', ' + c[2] + '))\n' +
+      hw('rgb', JSON.stringify('ALL,' + c.join(',')));
   };
   PY.forBlock['zk_rgb_fill_rgb'] = function (b) {
-    return 'rgb.fill((' + v(b, 'R', '255') + ', ' + v(b, 'G', '0') + ', ' +
-      v(b, 'B', '0') + '))\n';
+    var r = v(b, 'R', '255'), g = v(b, 'G', '0'), bb = v(b, 'B', '0');
+    return 'rgb.fill((' + r + ', ' + g + ', ' + bb + '))\n' +
+      hw('rgb', hwCsv(['ALL', { e: r }, { e: g }, { e: bb }]));
   };
   PY.forBlock['zk_rgb_off_one'] = function (b) {
-    return '_rgb_off_one(' + JSON.stringify(b.getFieldValue('N') || '0') + ')\n';
+    var n = b.getFieldValue('N') || '0';
+    return '_rgb_off_one(' + JSON.stringify(n) + ')\n' +
+      hw('rgb', JSON.stringify((n === 'ALL' ? 'ALL' : n) + ',0,0,0'));
   };
 
   /* ---- 按键模块 ---- */
@@ -2204,8 +2273,30 @@
     return '_mp3_volume(' + v(b, 'V', '15') + ')\n';
   };
   PY.forBlock['zk_mp3_playing'] = function () { return ['_mp3_playing()', O]; };
-  PY.forBlock['zk_mp3_folder'] = function (b) {
-    return '_mp3_folder(' + v(b, 'F', '1') + ', ' + v(b, 'N', '1') + ')\n';
+  /* 第一百零七轮：移除「MP3 播放文件夹」积木（_mp3_folder 辅助函数保留以兼容旧工程） */
+
+  /* ---- 第一百零六轮：官方 bluebit MP3 积木（对照参考 .mxml / .py） ----
+     实例名由串口号决定：mp3_1 / mp3_2；实例声明统一由 buildPreamble 生成。 */
+  function mp3Var(b) { return 'mp3_' + (b && b.getFieldValue('COMNUM') || 1); }
+  PY.forBlock['zk_mp3_init'] = function (b) {
+    return '# 初始化 MP3：TX=P' + (b.getFieldValue('TX') || '16') +
+      '，RX=' + (b.getFieldValue('RX') || '-') +
+      '，串口 ' + (b.getFieldValue('COMNUM') || '1') + '\n';
+  };
+  PY.forBlock['zk_mp3_set_volume'] = function (b) {
+    return mp3Var(b) + '.volume(' + v(b, 'V', '10') + ')\n';
+  };
+  PY.forBlock['zk_mp3_play_song'] = function (b) {
+    return mp3Var(b) + '.play_song(' + v(b, 'N', '1') + ')\n';
+  };
+  PY.forBlock['zk_mp3_cmd'] = function (b) {
+    var c = b.getFieldValue('CMD') || 'pause';
+    if (['pause', 'play', 'stop', 'playNext', 'playPrev'].indexOf(c) < 0) c = 'pause';
+    return mp3Var(b) + '.' + c + '()\n';
+  };
+  PY.forBlock['zk_mp3_play_mode'] = function (b) {
+    return mp3Var(b) + '.set_play_mode(' +
+      (Number(b.getFieldValue('MODE')) || 0) + ')\n';
   };
 
   /* ---- 十六、补充官方 API 能力（真机代码） ---- */
@@ -2375,20 +2466,29 @@
   };
   PY.forBlock['zk_ir_receive'] = function () { return '_ir_recv()'; };
   PY.forBlock['zk_relay'] = function (b) {
-    return '_relay(' + b.getFieldValue('ACT') + ')\n';
+    var on = b.getFieldValue('ACT');
+    return '_relay(' + on + ')\n' + hw('relay', on);
   };
   PY.forBlock['zk_led_brightness'] = function (b) {
-    return '_led_pwm(' + v(b, 'V', '0') + ')\n';
+    var lv = v(b, 'V', '0');
+    return '_led_pwm(' + lv + ')\n' +
+      hw('led', '"led," + str(1 if (' + lv + ') > 0 else 0) + "," + str(' + lv + ')');
   };
-  /* 第三十五轮：LED 开关 / 亮度 / 状态 */
+  /* 第三十五轮：LED 开关 / 亮度 / 状态
+     第一百零八轮：开关与亮度状态回投舞台的台灯 / 路灯、虚拟板的设备卡片。 */
   PY.forBlock['zk_led_on'] = function (b) {
-    return '_led_on("' + (b.getFieldValue('PORT') || 'led') + '")\n';
+    var port = b.getFieldValue('PORT') || 'led';
+    return '_led_on("' + port + '")\n' + hw('led', '"' + port + ',1,50"');
   };
   PY.forBlock['zk_led_off'] = function (b) {
-    return '_led_off("' + (b.getFieldValue('PORT') || 'led') + '")\n';
+    var port = b.getFieldValue('PORT') || 'led';
+    return '_led_off("' + port + '")\n' + hw('led', '"' + port + ',0,0"');
   };
   PY.forBlock['zk_led_bright_set'] = function (b) {
-    return '_led_bright_set("' + (b.getFieldValue('PORT') || 'led') + '", ' + v(b, 'V', '50') + ')\n';
+    var port = b.getFieldValue('PORT') || 'led';
+    var lv = v(b, 'V', '50');
+    return '_led_bright_set("' + port + '", ' + lv + ')\n' +
+      hw('led', '"' + port + '," + str(1 if (' + lv + ') > 0 else 0) + "," + str(' + lv + ')');
   };
   PY.forBlock['zk_led_is_on'] = function (b) {
     return ['_led_is_on("' + (b.getFieldValue('PORT') || 'led') + '")', O];
@@ -2397,14 +2497,18 @@
     return ['_led_get_bright("' + (b.getFieldValue('PORT') || 'led') + '")', O];
   };
   PY.forBlock['zk_rgb_strip'] = function (b) {
-    return '_strip_set(' + v(b, 'I', '1') + ', ' + v(b, 'R', '0') + ', ' +
-      v(b, 'G', '0') + ', ' + v(b, 'B', '0') + ')\n';
+    var i = v(b, 'I', '1'), r = v(b, 'R', '0'), g = v(b, 'G', '0'), bb = v(b, 'B', '0');
+    return '_strip_set(' + i + ', ' + r + ', ' + g + ', ' + bb + ')\n' +
+      hw('strip', hwCsv([{ e: i }, { e: r }, { e: g }, { e: bb }]));
   };
   PY.forBlock['zk_rgb_strip_all'] = function (b) {
-    return '_strip_fill(' + v(b, 'R', '0') + ', ' + v(b, 'G', '0') + ', ' + v(b, 'B', '0') + ')\n';
+    var r = v(b, 'R', '0'), g = v(b, 'G', '0'), bb = v(b, 'B', '0');
+    return '_strip_fill(' + r + ', ' + g + ', ' + bb + ')\n' +
+      hw('strip', hwCsv(['ALL', { e: r }, { e: g }, { e: bb }]));
   };
   PY.forBlock['zk_rgb_strip_off'] = function (b) {
-    return '_strip_off(' + v(b, 'I', '0') + ')\n';
+    var i = v(b, 'I', '0');
+    return '_strip_off(' + i + ')\n' + hw('strip', hwCsv([{ e: i }, '0', '0', '0']));
   };
   PY.forBlock['zk_rgb_strip_rainbow'] = function (b) {
     return '_strip_chase(' + v(b, 'START', '1') + ', ' + v(b, 'N', '6') + ', ' + v(b, 'MS', '120') + ')\n';
@@ -2480,8 +2584,11 @@
         'button_' + btn + '.event_pressed = _' + uid + '\n';
     }
     if (type === 'zk_when_touch') {
-      return 'def _' + uid + '(_v):\n' + body + '\n' +
-        touchVar(block.getFieldValue('PAD')) + '.event_pressed = _' + uid + '\n';
+      var pad = block.getFieldValue('PAD');
+      var tnotify = hw('touch' + pad, 1);
+      return 'def _' + uid + '(_v):\n' +
+        (tnotify ? indent(tnotify) : '') + body + '\n' +
+        touchVar(pad) + '.event_pressed = _' + uid + '\n';
     }
     if (type === 'zk_when_ir') {
       return 'def _' + uid + '(_pin):\n' + body + '\n' +
@@ -2598,7 +2705,7 @@
       textColor: false,
       mathLib: false,  /* 第四十九轮：用到 math.sqrt 时需要 import math */
       /* 第三十六轮：拓展设备积木补全 */
-      pir: false, mp3: false, ds18: false, adc: false, touchpad: false,
+      pir: false, mp3: false, mp3Bluebit: false, ds18: false, adc: false, touchpad: false,
       rgbGet: false, dhtDew: false, servoGet: false, stripGet: false, pumpState: false };
     var pinModeMap = { zk_pin_dout: 'OUT', zk_pin_pwm: 'PWM', zk_pin_din: 'IN', zk_pin_ain: 'ANALOG' };
     var devMap = {
@@ -2694,7 +2801,11 @@
       zk_pump_on: 'pump', zk_pump_get_power: 'pump', zk_pump_flow: 'pump',
       zk_pm25_value: 'pm25', zk_pm25_good: 'pm25', zk_pm25_harm: 'pm25',
       zk_mp3_play: 'mp3', zk_mp3_stop: 'mp3', zk_mp3_volume: 'mp3',
-      zk_mp3_playing: 'mp3', zk_mp3_folder: 'mp3',
+      zk_mp3_playing: 'mp3',
+      /* 第一百零六轮：官方 bluebit MP3 积木走独立头部 import + 实例声明 */
+      zk_mp3_init: 'mp3Bluebit', zk_mp3_set_volume: 'mp3Bluebit',
+      zk_mp3_play_song: 'mp3Bluebit', zk_mp3_cmd: 'mp3Bluebit',
+      zk_mp3_play_mode: 'mp3Bluebit',
       /* 第三十六轮：补充官方 API 能力 */
       zk_ds18_temp: 'ds18', zk_ds18_ok: 'ds18',
       zk_adc_read: 'adc', zk_touchpad_read: 'touchpad'

@@ -45,7 +45,39 @@
   /* ---------------- OLED 虚拟屏幕 ----------------
      画布挂在 3D 掌控板的 TFT 屏上（#b3-oled），
      若不存在则退回旧 2D 看板的 #oled-canvas。
-     物理分辨率 256×128，ctx.scale(2,2) 后按 128×64 逻辑坐标绘制。 */
+     逻辑坐标随主控切换：掌控板 128×64，掌控板 3.0 为 320×172；
+     物理画布由 ctx.setTransform 映射，与积木 / MicroPython 坐标一致。 */
+  /* 第一百零二轮：3.0 彩屏的「显式文字颜色」模式。
+     第九十八轮为了让 3.0 彩屏出彩色，board3d.colorize3Screen 会把
+     灰白像素按 5 个行带套调色板；第九十九轮加了颜色下拉之后，
+     积木选「白」画的 #ffffff 也属于灰白像素，于是被染成红橙绿蓝紫。
+     这里记录本轮是否由积木显式指定过文字颜色，显式颜色优先，
+     调色板让位（所见即所得）；清屏 / 新一轮运行 / 换主控时复位。 */
+  function tftColorReset() {
+    if (!ZKB.state) return;
+    ZKB.state.tftColorMode = false;
+    ZKB.state.tftLineColors = [null, null, null, null, null];
+  }
+  function tftColorMark(line, color) {
+    if (!ZKB.state) return;
+    if (!Array.isArray(ZKB.state.tftLineColors) || ZKB.state.tftLineColors.length !== 5)
+      ZKB.state.tftLineColors = [null, null, null, null, null];
+    ZKB.state.tftColorMode = true;
+    if (line != null) {
+      var n = Math.max(1, Math.min(5, parseInt(line, 10) || 1));
+      ZKB.state.tftLineColors[n - 1] = color || null;
+    }
+  }
+  function tftColorClearLine(line) {
+    if (!ZKB.state || !Array.isArray(ZKB.state.tftLineColors)) return;
+    var n = Math.max(1, Math.min(5, parseInt(line, 10) || 1));
+    ZKB.state.tftLineColors[n - 1] = null;
+  }
+  function tftColorName(c) {
+    var k = String(c == null ? 'white' : c).toLowerCase();
+    return oled.COLORS[k] ? k : 'white';
+  }
+
   /* 屏幕内容版本号：每次绘制 +1，供舞台小助手按版本缓存镜像（避免每帧 toDataURL） */
   function oledBump(live) {
     if (!ZKB.state) return;
@@ -55,18 +87,47 @@
     ZKB.state.oledVer = (ZKB.state.oledVer || 0) + 1;
     if (live != null) ZKB.state.oledLive = !!live;
   }
+  /* 第一百零三轮：3.0 全彩 TFT 用 3 倍物理画布（384×192），
+     2.0 单色 OLED 仍用 2 倍（256×128）。屏幕 CSS 尺寸是固定的，
+     3.0 的源像素更密，汉字细笔画才不会在缩小采样时被整行丢掉。
+     第一百零四轮：物理密度与逻辑坐标解耦 —— 掌控板是 128×64，
+     掌控板 3.0 是 320×172（1.47" 全彩 TFT 的真实像素）。
+     画布变换把「逻辑像素」映射到物理画布，积木里填的 X/Y 即屏幕真实
+     坐标，和生成的 MicroPython 代码（oled.rect / DispChar）完全一致。 */
+  var SCREEN2 = { w: 128, h: 64, line5: 12, line4: 16, font: 10, scale: 2 };
+  var SCREEN3 = { w: 320, h: 172, line5: 34, line4: 43, font: 25, scale: 3 };
+  function oledScale() {
+    try {
+      if (ZKB.SimBoard && ZKB.SimBoard.getMainBoard &&
+        ZKB.SimBoard.getMainBoard() === 'mpython3') return SCREEN3.scale;
+    } catch (e) { /* 主控模块未就绪时按 2.0 处理 */ }
+    return SCREEN2.scale;
+  }
+  function isTft3() { return oledScale() === SCREEN3.scale; }
+  function screenSpec() { return isTft3() ? SCREEN3 : SCREEN2; }
   var oled = {
-    cv: null, ctx: null, inverted: false,
+    cv: null, ctx: null, inverted: false, scale: 2,
+    /* 当前逻辑坐标规格（换主控时由 init 重算） */
+    W: 128, H: 64, sx: 2, sy: 2,
+    spec: function () { return screenSpec(); },
     init: function () {
-      /* 若已初始化且画布仍在，直接复用（避免重复 scale） */
-      if (this.cv && this.ctx && document.body.contains(this.cv)) return true;
+      var spec = screenSpec();
+      /* 画布被主控切换重建，或逻辑规格变了，都要重新设变换 */
+      var need = !(this.cv && this.ctx && document.body.contains(this.cv));
+      if (!need && (this.W !== spec.w || this.scale !== spec.scale)) need = true;
+      if (!need) return true;
       this.cv = (ZKB.Board3D && ZKB.Board3D.oledCanvas && ZKB.Board3D.oledCanvas()) ||
         document.getElementById('oled-canvas');
       if (!this.cv) return false;
-      this.cv.width = 256; this.cv.height = 128;
+      this.scale = spec.scale;
+      this.W = spec.w; this.H = spec.h;
+      this.cv.width = 128 * this.scale; this.cv.height = 64 * this.scale;
+      this.sx = this.cv.width / this.W;
+      this.sy = this.cv.height / this.H;
       this.ctx = this.cv.getContext('2d');
       if (!this.ctx) return false;
-      this.ctx.setTransform ? this.ctx.setTransform(2, 0, 0, 2, 0, 0) : this.ctx.scale(2, 2);
+      this.ctx.setTransform ? this.ctx.setTransform(this.sx, 0, 0, this.sy, 0, 0)
+        : this.ctx.scale(this.sx, this.sy);
       this.ctx.imageSmoothingEnabled = false;
       this.clear();
       return true;
@@ -75,12 +136,14 @@
     clear: function () {
       if (!this.ctx) { this.init(); if (!this.ctx) return; }
       var c = this.ctx;
-      c.fillStyle = '#000'; c.fillRect(0, 0, 128, 64);
+      c.fillStyle = '#000'; c.fillRect(0, 0, this.W, this.H);
+      tftColorReset();
       oledBump(false);
     },
     fill: function (v) {
       var c = this.ctx; if (!c) return;
-      c.fillStyle = v ? '#fff' : '#000'; c.fillRect(0, 0, 128, 64);
+      c.fillStyle = v ? '#fff' : '#000'; c.fillRect(0, 0, this.W, this.H);
+      tftColorReset();
       oledBump(!!v);
     },
     pixel: function (x, y, v) {
@@ -115,54 +178,87 @@
       'orange': '#ff9a3c'
     },
     textColor: '#ffffff',
+    /* 第一百零三轮：中文回退字体栈。
+       原来只写 "Microsoft YaHei",monospace，缺雅黑的机器会回退到宋体类
+       细横粗竖字体，横笔画只有 1 个物理像素，再遇上缩放就整行消失。 */
+    FONTS: '"Microsoft YaHei","PingFang SC","Hiragino Sans GB",' +
+      '"Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei",' +
+      '"SimHei","Heiti SC",sans-serif',
     text: function (s, x, y, chinese, color) {
       if (!this.init()) return;
       var c = this.ctx;
       var col = color || this.textColor || '#ffffff';
       if (this.COLORS[col]) col = this.COLORS[col];
+      if (color) tftColorMark(null, color);
       c.fillStyle = col;
-      c.font = (chinese ? '10px ' : '9px ') + '"Microsoft YaHei",monospace';
+      var tft = isTft3();
+      /* 字号按逻辑坐标换算：2.0 是 10px（128 宽），
+         3.0 是 25px（320 宽）——乘各自的 sx 后物理字号都是 30px，
+         所以第一百零三轮修好的「细横笔画不丢行」效果原样保留。 */
+      c.font = (tft ? 'bold ' : '') + (tft ? screenSpec().font : (chinese ? 10 : 9)) +
+        'px ' + this.FONTS;
       /* 明确以左上角为基准 */
       c.textAlign = 'left';
       c.textBaseline = 'top';
-      c.fillText(String(s), Math.round(x || 0), Math.round(y || 0));
+      var tx = Math.round(x || 0), ty = Math.round(y || 0), str = String(s);
+      c.fillText(str, tx, ty);
+      /* 3.0：给字形描一圈同色细边（假粗体），保证横向笔画至少 2 个
+         物理像素，即使浏览器最近邻缩放丢行也还能看见。 */
+      if (tft) {
+        c.strokeStyle = col;
+        /* 0.34 物理像素的细描边（第一百零三轮），按 sx 换回逻辑像素 */
+        c.lineWidth = 0.34 / this.sx;
+        c.lineJoin = 'round';
+        c.strokeText(str, tx, ty);
+      }
       oledBump(true);
       /* 记录最近绘制的文字（小助手屏幕下方同步显示） */
-      if (ZKB.state) ZKB.state.oledLastText = String(s).slice(0, 24);
+      if (ZKB.state) ZKB.state.oledLastText = str.slice(0, 24);
     },
     /* 设置文字颜色 */
     setTextColor: function (name) {
       this.textColor = (this.COLORS && this.COLORS[name]) ? name : 'white';
+      /* 第一百零二轮：显式选过颜色（含白）后，3.0 自动调色板不再接管 */
+      tftColorMark(null, this.textColor);
       return this.textColor;
     },
     /* ---------- 第二十九轮：5 行定位显示 + 二维码 ----------
-       官方 DispChar_5lines 把 128x64 分成 5 行、每行 12 像素高，
-       这里照搬这个划分：y = (line-1) * 12，先擦该行再写，避免残留。 */
+       官方 DispChar_5lines 按屏高把屏分成 5 行：
+       2.0（128×64）每行 12px；3.0（320×172）每行 34px，
+       与 gen-python 里 oled.rect(0, y, 320, 34, 0) 一一对应。
+       先擦该行再写，避免残留。 */
+    lineH5: function () { return screenSpec().line5; },
     line5: function (s, line, chinese, color) {
       if (!this.init()) return;
       var n = Math.max(1, Math.min(5, parseInt(line, 10) || 1));
-      var y = (n - 1) * 12;
+      var lh = this.lineH5();
+      var y = (n - 1) * lh;
       var c = this.ctx;
       /* 擦掉这一行（黑底），官方是先 fill 再显示文字 */
       c.fillStyle = '#000000';
-      c.fillRect(0, y, 128, 12);
+      c.fillRect(0, y, this.W, lh);
+      /* 旧式 5 行积木重画了这一行，清掉它的显式颜色记录 */
+      tftColorClearLine(n);
       this.text(s, 0, y, chinese, color);
     },
     /* ---------- 第九十九轮：3.0 全彩 TFT 的 1~5 行彩色显示 ----------
-       逻辑画布仍是 128×64（与 2.0 共用一套绘制坐标），5 行制每行 12px；
-       3.0 下 board3d.colorize3Screen 只处理灰白/纯黑像素，
-       这里用积木下拉的颜色名直接画彩色文字，彩屏板保持原色。 */
+       第一百零四轮起用 320×172 逻辑坐标、每行 34px。
+       第一百零二轮：颜色名先归一化，再登记「显式颜色」标记，
+       board3d.colorize3Screen 见到它就不套自动调色板，白色保持白色。 */
     line5color: function (s, line, chinese, color) {
-      this.line5(s, line, chinese, color);
+      var col = tftColorName(color);
+      this.line5(s, line, chinese, col);
+      tftColorMark(line, col);
       this.show();
     },
     clearLine5: function (line) {
       if (!this.init()) return;
       var n = Math.max(1, Math.min(5, parseInt(line, 10) || 1));
-      var y = (n - 1) * 12;
+      var lh = this.lineH5();
       var c = this.ctx;
       c.fillStyle = '#000000';
-      c.fillRect(0, y, 128, 12);
+      c.fillRect(0, (n - 1) * lh, this.W, lh);
+      tftColorClearLine(n);
       oledBump(false);
       this.show();
     },
@@ -177,10 +273,11 @@
           try {
             var c = self.ctx;
             c.fillStyle = '#05070a';
-            c.fillRect(0, 0, 128, 64);
+            c.fillRect(0, 0, self.W, self.H);
             c.imageSmoothingEnabled = true;
-            c.drawImage(img, 0, 0, 128, 64);
+            c.drawImage(img, 0, 0, self.W, self.H);
             c.imageSmoothingEnabled = false;
+            tftColorReset();
             oledBump(true);
             if (ZKB.state) ZKB.state.colorImageMode = true;
             self.show();
@@ -191,24 +288,26 @@
       } catch (e) { return false; }
     },
     /* ---------- 第九十四轮：4 行制屏幕显示 / 清除 ----------
-       OLED 128×64 分成 4 行、每行 16 像素高，与已有 5 行制并存。 */
+       2.0 的 128×64 分成 4 行、每行 16 像素高；
+       3.0 的 320×172 分成 4 行、每行 43 像素高（老工程兼容）。
+       与 5 行制并存。 */
     line4: function (s, line, chinese) {
       if (!this.init()) return;
       var n = Math.max(1, Math.min(4, parseInt(line, 10) || 1));
-      var y = (n - 1) * 16;
+      var lh = screenSpec().line4;
       var c = this.ctx;
       c.fillStyle = '#000000';
-      c.fillRect(0, y, 128, 16);
-      this.text(s, 0, y, chinese);
+      c.fillRect(0, (n - 1) * lh, this.W, lh);
+      this.text(s, 0, (n - 1) * lh, chinese);
       this.show();
     },
     clearLine: function (line) {
       if (!this.init()) return;
       var n = Math.max(1, Math.min(4, parseInt(line, 10) || 1));
-      var y = (n - 1) * 16;
+      var lh = screenSpec().line4;
       var c = this.ctx;
       c.fillStyle = '#000000';
-      c.fillRect(0, y, 128, 16);
+      c.fillRect(0, (n - 1) * lh, this.W, lh);
       oledBump(false);
       this.show();
     },
@@ -223,7 +322,7 @@
       if (!this.init()) return null;
       var s = String(str == null ? '' : str);
       var r = ZKB.QRCode ? ZKB.QRCode.draw(this.ctx, s, x || 0, y || 0, 2,
-        { maxW: 128, maxH: 64 }) : null;
+        { maxW: this.W, maxH: this.H }) : null;
       if (!r || !r.ok) {
         /* 内容太长：给出可见提示，而不是画一坨乱码 */
         this.text('QR内容太长', 0, 0, true);
@@ -244,18 +343,21 @@
       if (ZKB.Board3D) ZKB.Board3D.syncOLED();
     },
     /**
-     * 显示 1bit 位图（128×64）—— 供「屏幕显示图片 / 内置表情」使用。
-     * bits 为 Uint8Array(W*H)，0/1，1=点亮；ox/oy 为偏移。
-     * 像素化观感：每点绘制 1×1 逻辑像素，画布已 2× 放大 + 关闭平滑。
+     * 显示 1bit 位图（源点阵 128×64）—— 供「屏幕显示图片 / 内置表情」使用。
+     * bits 为 Uint8Array(W*H)，0/1，1=点亮；ox/oy 为源点阵偏移。
+     * 第一百零四轮：3.0 的 320×172 逻辑屏把源点阵等比铺满，
+     * 每个源点画成 (W/128)×(H/64) 逻辑像素，图片不会缩在左上角。
      */
     bitmap: function (bits, ox, oy) {
       var c = this.ctx; if (!c) return;
       ox = ox || 0; oy = oy || 0;
-      c.fillStyle = '#000'; c.fillRect(0, 0, 128, 64);
+      c.fillStyle = '#000'; c.fillRect(0, 0, this.W, this.H);
+      tftColorReset();
       if (!bits) return;
       c.fillStyle = '#fff';
       var bw = Math.min(128 - ox, ZKB.OledImage ? ZKB.OledImage.W : 128);
       var bh = Math.min(64 - oy, ZKB.OledImage ? ZKB.OledImage.H : 64);
+      var kx = this.W / 128, ky = this.H / 64;
       for (var y = 0; y < bh; y++) {
         var row = y * 128;
         /* 逐行扫描合并连续点亮像素，减少 fillRect 次数 */
@@ -264,7 +366,8 @@
           if (bits[row + x]) {
             var x0 = x;
             while (x < bw && bits[row + x]) x++;
-            c.fillRect(ox + x0, oy + y, x - x0, 1);
+            c.fillRect((ox + x0) * kx, (oy + y) * ky,
+              Math.max(kx, (x - x0) * kx), ky);
           } else x++;
         }
       }
@@ -479,6 +582,146 @@
 
   /* ---------------- 运行时 S ---------------- */
   var S = null;
+
+  /* 第一百零六轮：MP3 虚拟仿真接口，运行时 S 与对外 API 共用同一个实例 */
+  /* ---- MP3 模块（第一百零六轮：虚拟仿真用电脑扬声器 / 音箱真实发声） ----
+     曲目来源：素材库「音乐素材」（内置合成曲目 + 上传音频），
+     第 N 首歌按列表序号取；官方 0~30 音量换算成扬声器 0~1。
+     状态写回 st.devices.mp3，右侧设备卡片由 visualLoop 自动刷新。 */
+  var mp3Sim = {
+    dd: function () {
+      var s = st || ZKB.state;
+      var dd = (s && s.devices && s.devices.mp3) ||
+        (s && s.devices && (s.devices.mp3 = {})) || {};
+      if (dd.volume == null) dd.volume = 15;
+      if (dd.mode == null) dd.mode = 0;      // 0 单曲不循环（官方默认）
+      if (dd.song == null) dd.song = 0;
+      if (dd.com == null) dd.com = '1';
+      return dd;
+    },
+    lib: function () { return ZKB.MusicLib || null; },
+    /* 按序号播放，mode=1/2/3 时分别单曲循环 / 全部循环 / 随机 */
+    _start: function (n, dd) {
+      var M = this.lib();
+      var tr = M && M.byIndex ? M.byIndex(n) : null;
+      if (!tr) {
+        log('MP3 第 ' + n + ' 首：音乐素材里暂无曲目，请到「素材 → 音乐素材」上传或选内置曲目', 'log-err');
+        dd.playing = false; dd.paused = false;
+        return false;
+      }
+      var loop = (dd.mode === 1 || dd.mode === 2 || dd.mode === 3);
+      if (M.setVolume) M.setVolume(dd.volume / 30);
+      var ok = M.play(tr.id, loop ? 'loop' : 'once');
+      dd.song = n; dd.name = tr.name;
+      dd.playing = !!ok; dd.paused = false;
+      log('MP3 播放第 ' + n + ' 首《' + tr.name + '》→ 电脑扬声器/音箱（音量 ' +
+        dd.volume + '/30）', 'log-sim');
+      return !!ok;
+    },
+    _count: function () {
+      var M = this.lib();
+      return (M && M.list) ? M.list().length : 0;
+    },
+    /* 官方初始化积木：串口号 / TX / RX 引脚只记状态，扬声器不需要接线 */
+    init: function (com, tx, rx) {
+      var dd = this.dd();
+      dd.com = String(com || '1');
+      dd.tx = String(tx || '16');
+      dd.rx = String(rx || '-');
+      log('MP3 初始化：串口 ' + dd.com + '，TX=P' + dd.tx + '，RX=' +
+        (dd.rx === '-' ? '不接' : 'P' + dd.rx) + '（虚拟仿真由电脑扬声器发声）', 'log-sim');
+      return dd.com;
+    },
+    /* 播放第 N 首歌（官方 play_song） */
+    playSong: function (n, com) {
+      var dd = this.dd();
+      if (com) dd.com = String(com);
+      var i = Math.max(1, parseInt(n, 10) || 1);
+      /* 随机播放模式：在可用曲目里随机挑一首 */
+      if (dd.mode === 3) {
+        var c = this._count();
+        if (c > 1) i = 1 + Math.floor(Math.random() * c);
+      }
+      return this._start(i, dd);
+    },
+    /* 播放控制：pause / play / stop / playNext / playPrev */
+    cmd: function (c, com) {
+      var dd = this.dd(), M = this.lib();
+      if (com) dd.com = String(com);
+      c = String(c || 'pause');
+      if (c === 'pause') {
+        if (M && M.pause) M.pause();
+        dd.playing = false; dd.paused = true;
+        log('MP3 暂停播放', 'log-sim');
+      } else if (c === 'play') {
+        var ok = false;
+        if (M && M.resume) ok = M.resume();
+        if (!ok && dd.song) ok = this._start(dd.song, dd);
+        dd.playing = !!ok; dd.paused = false;
+        log('MP3 继续播放', 'log-sim');
+      } else if (c === 'stop') {
+        if (M && M.stop) M.stop();
+        dd.playing = false; dd.paused = false;
+        log('MP3 停止播放', 'log-sim');
+      } else if (c === 'playNext' || c === 'playPrev') {
+        var len = this._count() || 1;
+        var n = (dd.song || 1) + (c === 'playNext' ? 1 : -1);
+        if (n > len) n = 1;
+        if (n < 1) n = len;
+        this._start(n, dd);
+      }
+      return dd.playing;
+    },
+    /* 播放模式：0 单曲不循环 / 1 单曲循环 / 2 全部循环 / 3 随机 */
+    playMode: function (m, com) {
+      var dd = this.dd();
+      if (com) dd.com = String(com);
+      dd.mode = Math.max(0, Math.min(3, parseInt(m, 10) || 0));
+      var names = ['单曲不循环（默认）', '单曲循环', '全部循环', '随机播放'];
+      log('MP3 播放模式：' + names[dd.mode], 'log-sim');
+      /* 正在播时立刻按新模式重播，循环 / 随机马上生效 */
+      if (dd.playing && dd.song) this._start(dd.song, dd);
+      return dd.mode;
+    },
+    /* 以下 5 个是第三十六轮的老积木，本轮一并接上真实发声 */
+    play: function (name) {
+      var dd = this.dd(), M = this.lib();
+      if (!M) { dd.playing = true; dd.name = name || ''; return; }
+      var tr = M.get ? M.get(name) : null;
+      if (tr && M.setVolume) M.setVolume(dd.volume / 30);
+      var ok = M.play(name, (dd.mode === 1 || dd.mode === 2) ? 'loop' : 'once');
+      dd.playing = !!ok; dd.paused = false;
+      dd.name = tr ? tr.name : (name || '');
+      var all = M.list ? M.list() : [];
+      for (var i = 0; i < all.length; i++) if (all[i].id === name) dd.song = i + 1;
+      log('MP3 播放：' + (dd.name || '（未指定）') + ' → 电脑扬声器/音箱', 'log-sim');
+    },
+    stop: function () {
+      var dd = this.dd(), M = this.lib();
+      if (M && M.stop) M.stop();
+      dd.playing = false; dd.paused = false;
+      log('MP3 停止播放', 'log-sim');
+    },
+    volume: function (v) { return this.setVolume(v); },
+    setVolume: function (v, com) {
+      var dd = this.dd(), M = this.lib();
+      if (com) dd.com = String(com);
+      dd.volume = Math.max(0, Math.min(30, Number(v) || 0));
+      if (M && M.setVolume) M.setVolume(dd.volume / 30);
+      log('MP3 音量 ' + dd.volume + '/30（扬声器 ' +
+        Math.round(dd.volume / 30 * 100) + '%）', 'log-sim');
+      return dd.volume;
+    },
+    playing: function () {
+      var dd = this.dd();
+      return !!dd.playing && !dd.paused;
+    },
+    playFolder: function (f, n) {
+      var dd = this.dd();
+      log('MP3 播放文件夹 ' + f + ' 中第 ' + n + ' 首（仿真按第 ' + n + ' 首曲目）', 'log-sim');
+      return this._start(Math.max(1, parseInt(n, 10) || 1), dd);
+    }
+  };
   var LOOP_PACE = 100;   // 循环每次迭代的最小时长（ms），防止刷屏与空转
   var lastBeat = 0;
 
@@ -1901,35 +2144,8 @@
       pumpPowerGet: function (inst) { return devOf('pump', inst).power || 0; },
       pumpFlow: function (inst) { return !!devOf('pump', inst).on; },
 
-      /* ---- MP3 模块 ---- */
-      mp3: {
-        play: function (name) {
-          var dd = st.devices.mp3 || (st.devices.mp3 = { playing: false, name: '', volume: 15 });
-          dd.playing = true;
-          dd.name = name || '';
-          log('MP3 播放：' + (name || '（未指定）'), 'log-sim');
-        },
-        stop: function () {
-          var dd = st.devices.mp3 || (st.devices.mp3 = { playing: false, name: '', volume: 15 });
-          dd.playing = false;
-          log('MP3 停止播放', 'log-sim');
-        },
-        volume: function (v) {
-          var dd = st.devices.mp3 || (st.devices.mp3 = { playing: false, name: '', volume: 15 });
-          dd.volume = Math.max(0, Math.min(30, Number(v) || 0));
-          log('MP3 音量 ' + dd.volume, 'log-sim');
-        },
-        playing: function () {
-          var dd = st.devices.mp3 || (st.devices.mp3 = { playing: false, name: '', volume: 15 });
-          return !!dd.playing;
-        },
-        playFolder: function (f, n) {
-          var dd = st.devices.mp3 || (st.devices.mp3 = { playing: false, name: '', volume: 15 });
-          dd.playing = true;
-          dd.name = '文件夹' + f + ' 第' + n + '首';
-          log('MP3 播放 ' + dd.name, 'log-sim');
-        }
-      },
+      /* ---- MP3 模块（第一百零六轮：见模块级 mp3Sim） ---- */
+      mp3: mp3Sim,
 
       heater: function (inst, v) { var dd = devOf('heater', inst); dd.on = !!v; dd.power = v ? 100 : 0; heaterUI(devKey('heater', inst)); },
       heaterPower: function (inst, p) { var dd = devOf('heater', inst); p = Math.max(0, Math.min(100, p)); dd.power = p; dd.on = p > 0; heaterUI(devKey('heater', inst)); },
@@ -2955,6 +3171,8 @@
   function run(workspace) {
     st = ZKB.state;
     ensureDevices(workspace);
+    /* 第一百零二轮：新一轮运行重新判定 3.0 彩屏是否由积木显式指定文字颜色 */
+    tftColorReset();
     /* 第六十一轮：点「运行」时先把素材库试听 / 上一轮残留的音乐停掉，
        否则两首会叠着响，学生会以为程序里播错了曲子。 */
     if (ZKB.MusicLib && ZKB.MusicLib.stop) { try { ZKB.MusicLib.stop(); } catch (e) { } }
@@ -3044,7 +3262,14 @@
   }
 
   function stop() {
-    if (!running) return;
+    if (!running) {
+      /* 第一百零五轮：从未运行过也允许幂等复位板载灯（空闲态默认熄灭），
+         但不写「仿真已停止」日志，也不动其它仿真状态。 */
+      try {
+        if (ZKB.SimBoard && ZKB.SimBoard.resetIdleRGB) ZKB.SimBoard.resetIdleRGB();
+      } catch (e) { }
+      return;
+    }
     running = false;
     audio.stop();
     /* 第六十一轮：停止按钮要能真正静音。
@@ -3061,15 +3286,24 @@
     if (st) {
       st.devices.car.l = st.devices.car.r = 0;
       st.devices.motor.vel = 0;
+      /* 第一百零六轮：停止运行后 MP3 设备卡片也要回到「停止」，
+         声音已由上面的 MusicLib.stop() 静音。 */
+      if (st.devices.mp3) {
+        st.devices.mp3.playing = false;
+        st.devices.mp3.paused = false;
+      }
     }
     /* 清空虚拟屏（停止后不再显示上一帧画面） */
     try { oled.init(); oled.clear(); } catch (e) { }
-    /* 恢复 RGB 灯珠为初始状态 */
-    if (st && st.rgb) {
+    /* 第一百零五轮：停止运行 → 板载灯默认关闭（与空闲态一致）。
+       统一走 SimBoard.resetIdleRGB，亮度也回到 80% 默认值。 */
+    if (ZKB.SimBoard && ZKB.SimBoard.resetIdleRGB) {
+      try { ZKB.SimBoard.resetIdleRGB(); } catch (e) { }
+    } else if (st && st.rgb) {
       st.rgb.dots = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-      st.rgb.brightness = 0.3;
+      st.rgb.brightness = 0.8;
+      try { ZKB.SimBoard.refreshRGB(); } catch (e) { }
     }
-    if (ZKB.SimBoard) ZKB.SimBoard.refreshRGB();
     document.querySelectorAll('.dev-card').forEach(function (c) { c.classList.remove('running'); });
     var blade = document.querySelector('#card-motor .motor-spin');
     if (blade) blade.classList.remove('spin');
@@ -3080,6 +3314,8 @@
 
   ZKB.SimEngine = {
     run: run,
+    /* 第一百零六轮：设备卡片 / 外部调试可直接调用 MP3 仿真 */
+    mp3: mp3Sim,
     stop: stop,
     isRunning: function () { return running; },
     setOnHalt: function (fn) { onHalt = fn; },
@@ -3131,6 +3367,11 @@
       progress: function (x, y, w, h, p) { oled.init(); return oled.progress(x, y, w, h, p); },
       stripbar: function (x, y, w, h, p, d, f) { oled.init(); return oled.stripbar(x, y, w, h, p, d, f); },
       show: function () { return oled.show(); },
+      /* 第一百零三轮：当前虚拟屏的物理放大倍数（2.0=2，3.0=3），供排查显示问题 */
+      scale: function () { oled.init(); return oled.scale; },
+      /* 第一百零四轮：当前屏幕逻辑坐标规格 {w,h,line5,line4,font,scale} */
+      spec: function () { oled.init(); return oled.spec(); },
+      size: function () { oled.init(); return { w: oled.W, h: oled.H, sx: oled.sx, sy: oled.sy }; },
       invert: function (v) { oled.init(); return oled.invert(v); },
       showImage: function (id) { if (ZKB.OledImage) ZKB.OledImage.show(id); },
       showFace: function (k) { if (ZKB.OledImage && ZKB.OledImage.get('face_' + k)) ZKB.OledImage.show('face_' + k); },

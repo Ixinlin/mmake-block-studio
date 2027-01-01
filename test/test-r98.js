@@ -99,8 +99,8 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ============ D. 版本 ============ */
   section('D. 版本与打包');
-  check('★ 缓存版本升到 20261220b',
-    !has(S.html, '?v=20261220a') && (S.html.match(/\?v=20261220b/g) || []).length >= 30);
+  check('★ 缓存版本升到 20270101a',
+    !has(S.html, '?v=20261224a') && (S.html.match(/\?v=20270101a/g) || []).length >= 30);
   check('★ EXE 版本仍与 4.11.36 对齐', has(S.exe, "const APP_VERSION = '1.1.36.0';"));
 
   console.log('\n第九十八轮测试：通过 ' + pass + ' 项，失败 ' + fail + ' 项');

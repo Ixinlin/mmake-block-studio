@@ -367,15 +367,102 @@
     args0: [], output: 'Boolean', colour: C.music,
     tooltip: '正在播放时为真'
   });
-  def('zk_mp3_folder', {
-    message0: 'MP3 播放文件夹 %1 中第 %2 首',
+  /* 第一百零七轮：按用户要求移除「MP3 播放文件夹 中第 首」积木，
+     官方 bluebit MP3 只需「播放第 N 首歌」，文件夹概念在课堂积木里多余。 */
+
+  /* ============================================================
+   * 十四·二、第一百零六轮：补齐官方 bluebit MP3 积木
+   * ------------------------------------------------------------
+   * 对照 参考资料/参考/MP3音乐播放积木参考.mxml / .py 与官方文档
+   *   mpythonsoftware.readthedocs.io/.../blocks/bluebit.html
+   * 官方 5 块：初始化（TX/RX 引脚 + 串口号）、设音量、播放第 N 首、
+   * 播放控制（暂停/继续/停止/上/下一首）、设置播放模式。
+   * 官方 Python：
+   *   mp3_1 = MP3_(uart_num=1,tx=Pin.P16)
+   *   mp3_1.volume(10) / play_song(1) / pause() / set_play_mode(0)
+   * 串口号 1/2 决定实例名 mp3_1 / mp3_2；RX 引脚选「-」表示不接。
+   * ============================================================ */
+  /* 第一百零七轮：TX 引脚严格对齐官方 bluebit 初始化下拉（12 项，
+     P16 默认置首位；P6 / P7 / P19 / P20 带板载功能提示，与官方一致）。
+     RX 下拉按官方只提供「-」（不接）。 */
+  var MP3_PINS = [
+    ['P16', '16'],
+    ['P0', '0'],
+    ['P1', '1'],
+    ['P6(buzzer)', '6'],
+    ['P7(RGB)', '7'],
+    ['P8', '8'],
+    ['P9', '9'],
+    ['P13', '13'],
+    ['P14', '14'],
+    ['P15', '15'],
+    ['P19(SCL)', '19'],
+    ['P20(SDA)', '20']
+  ];
+  var MP3_RX_PINS = [['-', '-']];
+  var MP3_COM = [['1', '1'], ['2', '2']];
+
+  def('zk_mp3_init', {
+    message0: '初始化MP3 TX引脚 %1 RX引脚 %2 串口号 %3',
     args0: [
-      { type: 'input_value', name: 'F', check: 'Number' },
-      { type: 'input_value', name: 'N', check: 'Number' }
+      { type: 'field_dropdown', name: 'TX', options: MP3_PINS },
+      { type: 'field_dropdown', name: 'RX', options: MP3_RX_PINS },
+      { type: 'field_dropdown', name: 'COMNUM', options: MP3_COM }
     ],
     previousStatement: null, nextStatement: null, colour: C.music, inputsInline: true,
-    tooltip: '按「文件夹编号 / 曲目序号」播放 SD 卡里的 MP3'
+    tooltip: '初始化 bluebit MP3 模块（官方 MP3_(uart_num=…,tx=Pin.P…)）。\n' +
+      '默认 TX=P16、RX 不接、串口 1；仿真里也会把虚拟 MP3 接到对应串口。'
   });
+  def('zk_mp3_set_volume', {
+    message0: '设MP3音量 %1 串口号 %2',
+    args0: [
+      { type: 'input_value', name: 'V', check: 'Number' },
+      { type: 'field_dropdown', name: 'COMNUM', options: MP3_COM }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.music, inputsInline: true,
+    tooltip: '设置 MP3 音量，官方范围 0~30；仿真里同步调节电脑扬声器音量'
+  });
+  def('zk_mp3_play_song', {
+    message0: 'MP3 播放第 %1 首歌 串口号 %2',
+    args0: [
+      { type: 'input_value', name: 'N', check: 'Number' },
+      { type: 'field_dropdown', name: 'COMNUM', options: MP3_COM }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.music, inputsInline: true,
+    tooltip: '播放 SD 卡 / TF 卡里第 N 首歌（官方 mp3.play_song(num)）。\n' +
+      '虚拟仿真按「音乐素材」里的第 N 首曲目，用电脑扬声器 / 音箱真实发声。'
+  });
+  def('zk_mp3_cmd', {
+    message0: 'MP3 播放 %1 串口号 %2',
+    args0: [
+      { type: 'field_dropdown', name: 'CMD', options: [
+        ['暂停', 'pause'], ['继续', 'play'], ['停止', 'stop'],
+        ['下一首', 'playNext'], ['上一首', 'playPrev']
+      ] },
+      { type: 'field_dropdown', name: 'COMNUM', options: MP3_COM }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.music, inputsInline: true,
+    tooltip: '控制 MP3 播放：暂停 / 继续 / 停止 / 上一首 / 下一首（官方 MP3 类方法）'
+  });
+  def('zk_mp3_play_mode', {
+    message0: 'MP3 设置 %1 播放模式 串口号 %2',
+    args0: [
+      { type: 'field_dropdown', name: 'MODE', options: [
+        ['单曲不循环播放模式(默认)', '0'], ['单曲循环播放模式', '1'],
+        ['全部循环播放模式', '2'], ['随机播放模式', '3']
+      ] },
+      { type: 'field_dropdown', name: 'COMNUM', options: MP3_COM }
+    ],
+    previousStatement: null, nextStatement: null, colour: C.music, inputsInline: true,
+    tooltip: '官方 mp3.set_play_mode(mode)：0 单曲不循环（默认）、1 单曲循环、\n' +
+      '2 全部循环、3 随机播放；虚拟仿真同步循环/随机行为。'
+  });
+
+  /* 记录本轮新增的积木，供 toolbox / gen-sim / gen-python 对齐 */
+  ZKB.DEVICE_BLOCKS_R106 = [
+    'zk_mp3_init', 'zk_mp3_set_volume', 'zk_mp3_play_song',
+    'zk_mp3_cmd', 'zk_mp3_play_mode'
+  ];
 
   /* ============================================================
    * 十五、拓展板通用（parrot 电机口 + 灯）
@@ -464,7 +551,7 @@
     'zk_strip_count', 'zk_strip_get', 'zk_strip_all_off', 'zk_strip_rainbow_stop',
     'zk_pump_on', 'zk_pump_get_power', 'zk_pump_flow',
     'zk_pm25_value', 'zk_pm25_good', 'zk_pm25_harm',
-    'zk_mp3_play', 'zk_mp3_stop', 'zk_mp3_volume', 'zk_mp3_playing', 'zk_mp3_folder',
+    'zk_mp3_play', 'zk_mp3_stop', 'zk_mp3_volume', 'zk_mp3_playing',
     'zk_parrot_led_bright',
     /* 十六、补充官方 API 能力 */
     'zk_ds18_temp', 'zk_ds18_ok', 'zk_adc_read', 'zk_touchpad_read',

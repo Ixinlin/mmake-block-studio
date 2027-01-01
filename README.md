@@ -12,7 +12,7 @@
 [![license](https://img.shields.io/badge/license-Mmake%20Non--Commercial%201.1-blue)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-Web%20%7C%20Windows-lightgrey)]()
 [![browser](https://img.shields.io/badge/browser-Edge%20%2F%20Chrome-green)]()
-[![version](https://img.shields.io/badge/version-4.11.41-orange)]()
+[![version](https://img.shields.io/badge/version-4.11.45-orange)]()
 
 **在线体验：<https://mmake4.kicp.fun/>**　·　**官网：<https://xinlin.kicp.fun/>**　·　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
 
@@ -24,7 +24,7 @@
 
 - [Mmake 是什么](#mmake-是什么)
 - [界面预览](#界面预览)
-- [4.11.41 更新要点](#41141-更新要点)
+- [4.11.45 更新要点](#41145-更新要点)
 - [核心功能](#核心功能)
 - [课堂怎么用](#课堂怎么用)
 - [示例程序](#示例程序)
@@ -76,7 +76,7 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不需要�
 - **课堂优先**：C 形积木自动包裹、工具箱拖出后保持展开、循环默认「重复直到条件满足」，都是为减少课堂上的无效操作。
 - **多端可用**：桌面浏览器为主，手机 / 平板竖屏横屏自适应，方便分组展示。
 
-当前版本 **Mmake 4.11.41**（网页缓存标记 `20261220b`）；Windows 离线版 `Mmake4.11.41.exe`，与在线版功能同步。
+当前版本 **Mmake 4.11.45**（网页缓存标记 `20270101a`）；Windows 离线版 `Mmake4.11.45.exe`，与在线版功能同步。
 
 ---
 
@@ -95,25 +95,32 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不需要�
 | <img src="docs/shot-r99-toolbox.png" alt="离线语音 AI 积木与 TFT 彩屏" width="100%"> | <img src="docs/shot-r99-matlib-color.png" alt="素材库彩色图片" width="100%"> |
 | **舞台路灯联动 LED 模块** | **旧版 Chrome 新建变量弹窗** |
 | <img src="docs/shot-r100-roadlamp-on.png" alt="舞台路灯与 LED 联动" width="100%"> | <img src="docs/shot-r101-old-chrome.png" alt="旧版 Chrome 弹窗兼容" width="100%"> |
+| **真机状态回投：舞台灯光同步** | **真机回投状态徽标与演示** |
+| <img src="docs/shot-r108-hw-cast-stage.png" alt="真机回投舞台灯光同步" width="100%"> | <img src="docs/shot-r108-hw-cast-panel.png" alt="真机回投状态面板" width="100%"> |
+| **MP3 初始化官方引脚** | **素材库右上角关闭按钮** |
+| <img src="docs/shot-r107-tx-pins.png" alt="MP3 官方引脚下拉" width="100%"> | <img src="docs/shot-r106-matlib.png" alt="素材库弹窗 UI" width="100%"> |
 
 ---
 
-## 4.11.41 更新要点
+## 4.11.45 更新要点
 
-这一版做了三轮打磨（R99–R101）：把掌控板 3.0 的**离线语音 AI、全彩 TFT 屏与彩色素材**补齐，让**舞台路灯与拓展库 LED 模块真正联动**，顺手修掉旧版 Chrome 里新建变量 / 列表弹窗不显示的问题。
+这一版做了七轮打磨（R102–R108）：把实体掌控板的**「真机状态回投」**补到灯光、灯带与舞台同步，修好**掌控板 3.0 彩屏的白色文字与「好」字横线**、对齐 **320×172 逻辑坐标**，并把 **MP3 模块积木与电脑扬声器出声**做完整。
 
 | 分类 | 更新内容 |
 |---|---|
-| 离线语音 AI | 切到 3.0 后「掌控板」分类下方出现**离线语音AI**（洋红 `#e6199c`），含语音识别 5 块 + 语音合成 2 块：`zk_asr3_init/add/clear/update/id`、`zk_tts3_init/say`；`buildToolboxXml(devices, board)` 改为主控感知，2.0 下不显示。`project.js` 双向映射官方 `esp32s3ASR*` / `esp32s3TTS*`，官方 `.mxml` 直接导入；生成的 MicroPython 用 `import audio` / `sr.*` / `tts.*`，仿真侧有 `asr3` / `tts3` 运行时 |
-| 3.0 全彩 TFT | 屏按 **1.47" 全彩 TFT、320×172** 重画：`faceFront3()` 内屏 212×114（≈1.86:1），CSS `.b3-scene.model3 .b3-oled` 同步对齐，丝印与 2D 标注改为 `1.47" TFT · 320x172` |
-| 屏幕积木 | 3.0 下「屏幕显示」换成 **1–5 行制**的 `zk_tft_text_line`（8 色下拉）与 `zk_tft_clear_line`；仿真侧 `line5color` / `clearLine5`，Python 按每行 34px 排版、颜色以注释标出，不生成 3.0 固件没有的 OLED 颜色 API |
-| 素材库彩图 | `fileToBitmap(file, {color})` 与 `thumbURL(rec)` 走真彩 / 1bit 位图双轨，新增 `colorImageMode` 直通避免 `colorize3Screen()` 改写彩图；3.0 上传、缩略图、预览、上屏全是彩色，切回 2.0 自动恢复黑白 |
-| 舞台路灯 | 新增 `LIB.roadLamp`（「路灯」，校园分类，150×240），老的「校园灯」保留。`roadLampSource()` 依次读 **LED 模块 / 拓展板 M1·M2 口灯 / RGB 灯带 / 继电器 / 场景开关**，灯带颜色还会决定路灯颜色；无灯源时按「光线 < 400 自动亮」兜底（对应湘科版六上《节能路灯与逻辑运算控制》）。亮灯有光锥、地面光斑与呼吸光晕；点击路灯直接写回 LED 亮度并记住上次值 |
-| 教学情景 | 新增预置情景**「节能路灯」**：马路 + 2 盏路灯 + 斑马线 + 光线传感器，自动带入 `ledModule` / `lightExt` 设备 |
-| 旧版浏览器兼容 | `css/style.css` 里 26 处 `inset:0` 补上 `top/right/bottom/left` 长写法（旧版 Chrome <87 会整条忽略，导致 `position:fixed` 遮罩落到视口外）；`width:min()` 改为 px + `max-width` 逐级回退，Flex `gap` 改相邻 `margin-left`。实测复现修复后，新建变量 / 列表弹窗在旧版 CSS 环境下正常居中 |
-| 回归 | 新增 `test/test-r99.js` ~ `test/test-r101.js` 与 `tools/browser-check-r99.js` ~ `r101.js`，全量 **4172 项 / 77 文件全绿** |
+| 真机状态回投 | `__ZKB_HW__` 回投协议在原有风扇 / 水泵 / 电机 / A·B 键基础上扩展触摸 P/Y/T/H/O/N、板载彩灯与亮度、LED 模块 / M 口灯、RGB 灯带、继电器；复合状态用逗号写在第 2 段，兼容 R91 两段格式。串口接收泵每收到一块数据即摘出完整回投行，避免延迟与吞行 |
+| 虚拟板与舞台联动 | 回投直接写回 `state.rgb` / `state.touch` / `devices`，RGB 分支调 `SimBoard.refreshRGB()` 同步 2D 灯珠与 3D 模型灯珠；舞台台灯、路灯（光锥与地面光斑）、风扇卡片读同一份状态自动重绘。真机触摸 P 键即可让 0 号灯、虚拟板与舞台灯光一起亮起 |
+| 回投 UI 与演示 | 工具栏新增「真机回投」三态徽标（未连接 / 待同步 / 同步中）与说明面板（状态、最近事件、计数），内置 `ZKB.HW_CAST_DEMO`「触摸 P → 0 号彩灯亮红」演示，一键载入并切到「书房学习桌」情景，支持一键复位虚拟板 |
+| 3.0 彩屏颜色 | 修复自动调色板把白色 `#ffffff` 按 5 个行带染成红橙绿蓝紫的问题；引入 `tftColorMode` / `tftLineColors` 显式颜色模式，积木设成什么颜色，3.0 屏幕就显示什么颜色 |
+| 3.0 汉字清晰度 | 定位到低密度画布 + `image-rendering:pixelated` + 3D 倾斜下采样会吞掉细横线；3.0 物理画布提高到 384×192，中文多字体回退、粗字重与同色细描边，改用平滑缩放，「好」字不再只剩「女了」 |
+| 屏幕逻辑坐标 | `SCREEN2 = 128×64`、`SCREEN3 = 320×172`，清屏、填充、彩图、二维码与 1–5 行彩屏统一按当前主控逻辑坐标换算；工具箱默认坐标、tooltip 与 Python `OLED_W/H`、`TFT_W/H/LINE_H` 常量对齐 |
+| 板载灯空闲态 | `state.rgb` 初值全灭，新增 `resetIdleRGB()`，启动 / 切换主控 / 停止运行时复位；3D 熄灭时白炽灯芯 opacity 归 0、光晕与柔光半径同步复位 |
+| MP3 积木与出声 | 按官方 bluebit 补齐初始化、音量、播放曲目、播放控制、播放模式 5 块积木，生成 `MP3_(uart_num=...,tx=Pin.P...)`；仿真用 Web Audio / 音频元素通过电脑扬声器真实出声，设备卡片联动曲目、音量与模式，停止运行静音 |
+| MP3 官方引脚 | TX 精确 12 项（P16 默认、P0、P1、P6(buzzer)、P7(RGB)、P8、P9、P13、P14、P15、P19(SCL)、P20(SDA)），RX 固定为 `-`；移除「MP3播放文件夹」积木，老工程兼容加载 |
+| 素材库 UI | 关闭按钮从标签行末尾改到弹窗右上角，独立圆形按钮、高对比度与悬停提示，标签栏支持换行 |
+| 回归 | 新增 `test/test-r102.js` ~ `r108.js` 与 `tools/browser-check-r102.js` ~ `r108.js`，全量 **4396 项 / 84 文件全绿** |
 
-> 详细清单见官网发布页 <https://xinlin.kicp.fun/> 与 `Mmake4.11.41操作手册`；对应测试 `test/test-r99.js` ~ `test/test-r101.js`、浏览器校验 `tools/browser-check-r99.js` ~ `r101.js`。
+> 详细清单见官网发布页 <https://xinlin.kicp.fun/> 与 `Mmake4.11.45操作手册`；对应测试 `test/test-r102.js` ~ `test/test-r108.js`、浏览器校验 `tools/browser-check-r102.js` ~ `r108.js`。
 
 ---
 
@@ -164,7 +171,8 @@ MQTT 积木覆盖初始化、连接、订阅、发送、接收触发与离线消
 
 - 工程可新建 / 保存 / 打开 / 导入官方 `.mxml` / 导出，课间切换班级不用重搭。
 - WebSerial 直连掌控板，raw REPL 写入 `main.py`；下载的 `.py` 干净无调试代码。
-- 上传运行期间注入 `__ZKB_HW__|设备|数值` 状态行，串口解析后驱动舞台与仿真卡片，实现**真机 → 网页**的状态回投。
+- 上传运行期间注入 `__ZKB_HW__|设备|数值` 状态行，串口实时解析后驱动虚拟板 2D/3D 灯光、舞台台灯 / 路灯、风扇与灯带，实现**真机 → 网页**的状态回投；工具栏「真机回投」徽标可查看状态并载入「触摸 P 点亮 0 号灯」演示。
+- 拓展库 MP3 模块按官方 bluebit 提供 5 块积木，TX 引脚给出 12 个官方选项；虚拟仿真通过电脑扬声器 / 音箱真实出声。
 - 控制台带时间戳输出，学生汇报「程序为什么这么走」有据可查。
 
 ---
@@ -337,9 +345,9 @@ node tools/run-tests.js r98       # 只跑第九十八轮
 
 | 限制 | 说明 |
 |---|---|
-| 上传真机 | 仅 Chromium 内核浏览器（Edge / Chrome / 国产 Chromium）支持 WebSerial |
+| 上传真机 | 仅 Chromium 内核浏览器（Edge / Chrome / 国产 Chromium）支持 WebSerial；Web Audio 出声需浏览器允许自动播放 |
 | Windows 7 | 自带 Edge 不支持 WebSerial；需 Chrome 109 或更早版本，或仍支持 Win7 的国产 Chromium 浏览器；另需 KB2999226（UCRT），否则 `python38.dll` 加载失败 |
-| 很旧的 Chrome | 4.11.41 已把 `inset:0`、`width:min()`、Flex `gap` 改成带长写法回退的形式，新建变量 / 列表弹窗可正常显示；但 `app.js` 用了 `async/await`，主界面仍需 Chrome 55+ |
+| 很旧的 Chrome | 4.11.41 起已把 `inset:0`、`width:min()`、Flex `gap` 改成带长写法回退的形式，新建变量 / 列表弹窗可正常显示；但 `app.js` 用了 `async/await`，主界面仍需 Chrome 55+ |
 | 蓝牙 BLE HID | 只能模拟按键 / 鼠标事件，真机效果取决于电脑 / 手机的配对 |
 | MQTT | 默认走虚拟通道；连真实 broker 需填 WebSocket 地址，公共服务器延迟与可用性不受本项目控制 |
 | 教材示例 | 湘科版配套示例数据未随开源版分发，`textbook-examples.js` 在构建时替换为空壳 |

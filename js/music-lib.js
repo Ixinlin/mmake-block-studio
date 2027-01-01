@@ -132,7 +132,10 @@
     } catch (e) { actx = null; }
     return actx;
   }
-  function resume() {
+  /* ⚠ 第一百零六轮：本函数原名 resume()，与新增的对外「继续播放」
+     resume() 同名，会被后声明的函数覆盖，导致内置曲目无法发声。
+     改名 ensureCtx()，专指「确保 Web Audio 上下文可用」。 */
+  function ensureCtx() {
     var c = ctx();
     if (c && c.state === 'suspended' && c.resume) c.resume();
     return c;
@@ -144,7 +147,12 @@
     mode: '',      // once | loop | bgOnce | bgLoop
     stopped: true,
     bgm: null,     // 上传音频的 <audio> 实例
-    oscs: []       // 第四十四轮：记录内置曲目正在发声的 oscillator
+    oscs: [],      // 第四十四轮：记录内置曲目正在发声的 oscillator
+    /* 第一百零六轮：MP3 虚拟仿真需要按 0~30 的官方音量实时调节电脑扬声器，
+       并支持「继续」从暂停处恢复。 */
+    volume: 1,     // 0~1（由 MP3 音量 0~30 换算）
+    gain: null,    // 内置曲目当前使用的 GainNode
+    pausedId: ''   // 暂停前的曲目 id
   };
 
   function freqOf(name) {
@@ -157,13 +165,15 @@
 
   /* 用方波合成一段内置曲目 */
   function playBuiltin(tr, bpm, loop, onEnd) {
-    var c = resume();
+    var c = ensureCtx();
     if (!c) { ZKB.toast && ZKB.toast('当前浏览器不支持音频播放'); return false; }
     var spb = 60 / Math.max(30, bpm || tr.base || 120);   // 每拍秒数
     var t0 = c.currentTime + 0.06;
     var t = t0;
     var gain = c.createGain();
-    gain.gain.value = 0.16;
+    /* 第一百零六轮：音量可由 MP3 积木实时调节（0.16 是满音量的基准增益） */
+    gain.gain.value = 0.16 * state.volume;
+    state.gain = gain;
     gain.connect(c.destination);
     /* 第四十四轮：把这一段用到的 oscillator 记下来。
        原来 stop() 只清了定时器，已经启动的 oscillator 仍在发声，
@@ -204,7 +214,8 @@
     }
     a.src = tr.url;
     a.loop = !!loop;
-    a.volume = 1;
+    /* 第一百零六轮：上传音频也跟随 MP3 音量（0~30 → 0~1） */
+    a.volume = state.volume;
     state.curId = tr.id;
     state.mode = bg ? 'bgLoop' : (loop ? 'loop' : 'once');
     state.stopped = false;
@@ -296,6 +307,8 @@
     }
     state.stopped = true;
     state.curId = '';
+    state.pausedId = '';
+    state.gain = null;
   }
 
   /* 第四十四轮：暂停 / 继续（给素材库的播放/暂停按钮用） */
@@ -313,9 +326,51 @@
         });
         state.oscs = [];
       }
+      state.gain = null;
     }
+    /* 第一百零六轮：记住暂停前的曲目，供 MP3「继续」积木恢复 */
+    state.pausedId = state.curId;
     state.stopped = true;
     state.curId = '';
+  }
+
+  /* 第一百零六轮：MP3 音量 0~30 → 电脑扬声器 0~1，播放中也能实时改 */
+  function setVolume(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return state.volume;
+    state.volume = Math.max(0, Math.min(1, n));
+    if (state.gain) {
+      try { state.gain.gain.value = 0.16 * state.volume; } catch (e) { }
+    }
+    if (state.bgm) {
+      try { state.bgm.volume = state.volume; } catch (e) { }
+    }
+    return state.volume;
+  }
+  function getVolume() { return state.volume; }
+
+  /* 第一百零六轮：MP3「继续」积木 —— 上传音频从暂停处恢复，
+     内置合成曲目则从头重播（Web Audio 的 oscillator 无法暂停）。 */
+  function resume() {
+    var id = state.pausedId;
+    if (!id) return false;
+    var mode = (state.mode === 'loop' || state.mode === 'bgLoop') ? 'loop' : 'once';
+    if (!isBuiltin(id) && state.bgm) {
+      var p = null;
+      try { p = state.bgm.play(); } catch (e) { }
+      if (p && p.then) p.catch(function () { });
+      state.curId = id; state.pausedId = '';
+      state.stopped = false;
+      return true;
+    }
+    return play(id, mode);
+  }
+
+  /* 第一百零六轮：第 N 首歌 → 音乐素材库按序号取曲目（内置 + 上传） */
+  function byIndex(n) {
+    var l = list();
+    var i = Math.max(1, parseInt(n, 10) || 1);
+    return l[i - 1] || null;
   }
 
   function isPlaying() { return !state.stopped; }
@@ -380,7 +435,9 @@
 
   ZKB.MusicLib = {
     list: list, get: get, add: add, remove: remove,
-    play: play, stop: stop, pause: pause, isPlaying: isPlaying, current: current,
+    play: play, stop: stop, pause: pause, resume: resume,
+    setVolume: setVolume, getVolume: getVolume, byIndex: byIndex,
+    isPlaying: isPlaying, current: current,
     options: options, isBuiltin: isBuiltin, builtin: builtin,
     freqOf: freqOf,
     MAX_BYTES: MAX_BYTES, ALLOW: ALLOW, STORE_KEY: STORE_KEY,

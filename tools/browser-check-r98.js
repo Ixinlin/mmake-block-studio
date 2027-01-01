@@ -91,8 +91,11 @@ function check(name, ok, detail) {
     document.querySelectorAll('#b3-pins .b3-pin-label')).map(e => e.textContent.trim()));
   check('★ 2D 视图有 9 处功能标注', labels.length === 9, labels.join('|'));
   ['TYPE-C 充电口', '按键 A', '按键 B', 'RGB LED', '麦克风 1', '麦克风 2',
-    'TFT 彩屏', '光敏传感器', 'PYTHON 触摸键'].forEach(t =>
+    '光敏传感器', 'PYTHON 触摸键'].forEach(t =>
     check('★ 标注：' + t, labels.indexOf(t) >= 0, labels.join('|')));
+  /* 第九十九轮把「TFT 彩屏」细化成「全彩 TFT 320x172」，两种写法都兼容 */
+  check('★ 标注：TFT 彩屏 / 全彩 TFT 320x172',
+    labels.some(t => t === 'TFT 彩屏' || t === '全彩 TFT 320x172'), labels.join('|'));
   await page.locator('#sim-board-wrap .b3-board').screenshot({ path: path.join(DOCS, 'shot-r98-board3-2d.png') });
 
   /* ================= 4. 3.0 彩色屏幕 ================= */

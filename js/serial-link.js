@@ -21,6 +21,47 @@
     var txt = document.getElementById('conn-text');
     if (dot) dot.style.background = connected ? '#3ddc84' : '#e0553b';
     if (txt) txt.textContent = connected ? '已连接：掌控板' : '连接设备';
+    if (ZKB.onHardwareLink) { try { ZKB.onHardwareLink(connected); } catch (e) { } }
+  }
+
+  /* ============================================================
+   * 第一百零八轮：真机状态回投实时解析
+   *   R91 只在 600ms 的「空闲输出泵」里找 __ZKB_HW__ 行，
+   *   且 cmdBusy / lastCmdAt 会让上传刚结束后的连续状态行被延迟甚至吞掉。
+   *   现在每收到一块串口数据就立即把**完整**的回投行摘出来分发，
+   *   其余文本原样留在 rx —— raw REPL 的 waitUntil / readBytes 完全不受影响。
+   *   协议仍是 __ZKB_HW__|<设备>|<值>，值是逗号分隔的复合状态。
+   * ============================================================ */
+  var HW_TAG = '__ZKB_HW__|';
+  var hwCastCount = 0;
+  function extractHwLines() {
+    var nl = rx.lastIndexOf('\n');
+    if (nl < 0) return [];
+    var head = rx.slice(0, nl + 1);
+    var tail = rx.slice(nl + 1);
+    var kept = [], events = [];
+    head.split('\n').forEach(function (line) {
+      var s = line.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\r/g, '').trim();
+      var i = s.indexOf(HW_TAG);
+      if (i >= 0) {
+        var p = s.slice(i + HW_TAG.length).split('|');
+        if (p.length >= 2) { events.push(p); return; }
+      }
+      kept.push(line);
+    });
+    rx = kept.join('\n') + tail;
+    return events;
+  }
+  function dispatchHw(events) {
+    events.forEach(function (p) {
+      hwCastCount++;
+      if (ZKB.applyHardwareEvent) {
+        try { ZKB.applyHardwareEvent(p[0], p[1]); } catch (e) { }
+      }
+      if (ZKB.onHardwareCast) {
+        try { ZKB.onHardwareCast(p[0], p[1], hwCastCount); } catch (e) { }
+      }
+    });
   }
 
   function isSupported() { return !!navigator.serial; }
@@ -42,6 +83,9 @@
         } catch (e) {
           /* 忽略这一块，继续读 */
         }
+        /* 第一百零八轮：状态回投行即时摘出，不等 600ms 空闲泵 */
+        var events = extractHwLines();
+        if (events.length) dispatchHw(events);
         pump();
       }).catch(function (err) {
         /* 读失败：串口断开或被系统回收。
@@ -547,7 +591,15 @@
     connect: connect,
     disconnect: disconnect,
     uploadAndRun: uploadAndRun,
-    runOnce: runOnce
+    runOnce: runOnce,
+    /* 第一百零八轮：真机状态回投计数，供面板与自动校验读取 */
+    castCount: function () { return hwCastCount; },
+    /* 供测试 / 演示注入一条串口状态行（不经过真实串口）。
+       注入即视为「真机已连接」，让回投徽标进入同步中状态。 */
+    injectHwLine: function (dev, val) {
+      if (ZKB.onHardwareLink) { try { ZKB.onHardwareLink(true); } catch (e) { } }
+      dispatchHw([[dev, String(val)]]);
+    }
   };
 
 })(window);

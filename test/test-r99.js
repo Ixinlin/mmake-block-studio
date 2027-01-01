@@ -181,7 +181,7 @@ function section(t) { console.log('\n【' + t + '】'); }
 
   /* ============ F. 版本与构建 ============ */
   section('F. 缓存版本');
-  check('★ index.html 已换新缓存版本', has(S.html, '?v=20261220b') && !has(S.html, '?v=20261220a'));
+  check('★ index.html 已换新缓存版本', has(S.html, '?v=20270101a') && !has(S.html, '?v=20261224a'));
 
   console.log('\n' + '='.repeat(56));
   console.log('通过 ' + pass + ' 项，失败 ' + fail + ' 项');

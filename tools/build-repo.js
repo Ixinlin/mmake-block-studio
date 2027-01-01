@@ -104,7 +104,25 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake
   'docs/shot-r100-roadlamp-off.png', 'docs/shot-r100-roadlamp-on.png',
   'docs/shot-r100-library.png',
   /* 第一百零一轮：旧版 Chrome 弹窗兼容 */
-  'docs/shot-r101-old-chrome.png', 'docs/shot-r101-new-variable.png'].forEach(function (rel) {
+  'docs/shot-r101-old-chrome.png', 'docs/shot-r101-new-variable.png',
+  /* 第一百零二轮：3.0 彩屏白色文字不再被自动调色板染色 */
+  'docs/shot-r102-white-5lines.png', 'docs/shot-r102-colors.png',
+  'docs/shot-r102-board.png',
+  /* 第一百零三轮：3.0 彩屏文字横线与高清渲染 */
+  'docs/shot-r103-board3.png', 'docs/shot-r103-tft-text.png',
+  /* 第一百零四轮：3.0 屏幕逻辑坐标 320×172 */
+  'docs/shot-r104-tft-320x172.png', 'docs/shot-r104-board3.png',
+  /* 第一百零五轮：空闲态板载灯默认关闭 */
+  'docs/shot-r105-board3-off.png', 'docs/shot-r105-board3-on.png',
+  'docs/shot-r105-photo-off.png',
+  /* 第一百零六轮：素材库 UI + 官方 bluebit MP3 积木与扬声器仿真 */
+  'docs/shot-r106-matlib.png', 'docs/shot-r106-blocks.png',
+  'docs/shot-r106-mp3-card.png',
+  /* 第一百零七轮：MP3 官方引脚列表 + 移除播放文件夹积木 */
+  'docs/shot-r107-tx-pins.png', 'docs/shot-r107-mp3-toolbox.png',
+  /* 第一百零八轮：真机状态回投（虚拟板与舞台同步 / 灯光灯带联动） */
+  'docs/shot-r108-hw-cast-panel.png', 'docs/shot-r108-hw-cast-stage.png',
+  'docs/shot-r108-hw-cast-board.png', 'docs/shot-r108-hw-cast-roadlamp.png'].forEach(function (rel) {
   copyFile(path.join(ROOT, rel), path.join(OUT, rel));
 });
 /* 真实浏览器校验（可选，需要 npx playwright install chromium） */
@@ -134,7 +152,11 @@ copyFile(path.join(ROOT, 'docs/logo/Mmake.png'), path.join(OUT, 'docs/logo/Mmake
   'browser-check-r94.js', 'browser-check-r95.js',
   'browser-check-r96.js', 'browser-check-r97.js',
   'browser-check-r98.js', 'browser-check-r99.js',
-  'browser-check-r100.js', 'browser-check-r101.js'].forEach(function (f) {
+  'browser-check-r100.js', 'browser-check-r101.js',
+  'browser-check-r102.js', 'browser-check-r103.js',
+  'browser-check-r104.js', 'browser-check-r105.js',
+  'browser-check-r106.js', 'browser-check-r107.js',
+  'browser-check-r108.js'].forEach(function (f) {
   const src = path.join(ROOT, 'tools', f);
   if (fs.existsSync(src)) copyFile(src, path.join(OUT, 'tools', f));
 });

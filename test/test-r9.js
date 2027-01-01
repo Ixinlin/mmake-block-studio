@@ -119,14 +119,15 @@ server.listen(0, async () => {
   check('弱光白炽灯芯也可见（≥ 0.5）',
     parseFloat(hot0.getAttribute('opacity')) >= 0.5, hot0.getAttribute('opacity'));
 
-  /* 熄灭：光晕/柔光隐藏，但白炽灯芯按第十九轮要求保持微亮（常亮提示） */
+  /* 熄灭：光晕/柔光/白炽灯芯全部关闭。
+     第一百零五轮：掌控板 3.0 空闲态板载灯默认关闭，中心白点不能再常亮。 */
   ZKB.state.rgb = { dots: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], brightness: 1 };
   ZKB.Board3D.syncRGB();
   check('熄灭后光晕/柔光隐藏',
     parseFloat(doc.getElementById('b3-rgb-0-glow').getAttribute('opacity')) === 0 &&
     parseFloat(doc.getElementById('b3-rgb-0-halo').getAttribute('opacity')) === 0);
-  check('熄灭后白炽灯芯仍保持点亮（>0.2）',
-    parseFloat(doc.getElementById('b3-rgb-0-hot').getAttribute('opacity')) > 0.2,
+  check('熄灭后白炽灯芯也熄灭（=0）',
+    parseFloat(doc.getElementById('b3-rgb-0-hot').getAttribute('opacity')) === 0,
     doc.getElementById('b3-rgb-0-hot').getAttribute('opacity'));
   ZKB.state.rgb = oldState;
 

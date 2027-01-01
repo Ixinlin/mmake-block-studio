@@ -828,8 +828,28 @@
     return 'S.mp3.volume(' + v(b, 'V', '15') + ');\n';
   };
   F['zk_mp3_playing'] = function () { return ['S.mp3.playing()', ATOM]; };
-  F['zk_mp3_folder'] = function (b) {
-    return 'S.mp3.playFolder(' + v(b, 'F', '1') + ', ' + v(b, 'N', '1') + ');\n';
+  /* 第一百零七轮：移除「MP3 播放文件夹」积木（S.mp3.playFolder 保留兼容旧工程） */
+
+  /* 第一百零六轮：官方 bluebit MP3 积木 → 虚拟仿真（电脑扬声器真实发声） */
+  function com(b) { return JSON.stringify(String(b.getFieldValue('COMNUM') || '1')); }
+  F['zk_mp3_init'] = function (b) {
+    return 'S.mp3.init(' + com(b) + ', ' +
+      JSON.stringify(String(b.getFieldValue('TX') || '16')) + ', ' +
+      JSON.stringify(String(b.getFieldValue('RX') || '-')) + ');\n';
+  };
+  F['zk_mp3_set_volume'] = function (b) {
+    return 'S.mp3.setVolume(' + v(b, 'V', '10') + ', ' + com(b) + ');\n';
+  };
+  F['zk_mp3_play_song'] = function (b) {
+    return 'S.mp3.playSong(' + v(b, 'N', '1') + ', ' + com(b) + ');\n';
+  };
+  F['zk_mp3_cmd'] = function (b) {
+    return 'S.mp3.cmd(' + JSON.stringify(String(b.getFieldValue('CMD') || 'pause')) +
+      ', ' + com(b) + ');\n';
+  };
+  F['zk_mp3_play_mode'] = function (b) {
+    return 'S.mp3.playMode(' + (Number(b.getFieldValue('MODE')) || 0) +
+      ', ' + com(b) + ');\n';
   };
 
   /* ---- 十六、补充官方 API 能力（虚拟仿真用近似值） ---- */

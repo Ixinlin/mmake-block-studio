@@ -481,7 +481,7 @@
       options: [['清空', 'clear'], ['全亮', 'all'], ['黑底', 'black'], ['白底', 'white']]
     }],
     previousStatement: null, nextStatement: null, colour: C.oled,
-    tooltip: '一次设置整块 128×64 屏幕的底色\n' +
+    tooltip: '一次设置整块屏幕的底色（掌控板 128×64 / 掌控板 3.0 全彩 TFT 320×172）\n' +
       '「清空」= 擦干净（黑屏），可再往上写内容\n' +
       '「全亮 / 白底」= 全部点亮，当白色背景用\n' +
       '「黑底」= 全部熄灭，当黑色背景用'
@@ -490,7 +490,7 @@
   def('zk_oled_clear', {
     message0: '清空屏幕（变黑）',
     args0: [], previousStatement: null, nextStatement: null, colour: C.oled,
-    tooltip: '把 128×64 OLED 屏幕全部熄灭（清成黑屏）\n' +
+    tooltip: '把屏幕全部熄灭（清成黑屏）\n' +
       '（新做法：用「屏幕 清空」这一块，功能一样）'
   });
 
@@ -510,7 +510,10 @@
       { type: 'input_value', name: 'Y', check: 'Number' }
     ],
     previousStatement: null, nextStatement: null, colour: C.oled,
-    inputsInline: true, tooltip: '在指定坐标显示文本（中文英文均可），显示后需要“刷新屏幕”'
+    inputsInline: true,
+    tooltip: '在指定坐标显示文本（中文英文均可），显示后需要“刷新屏幕”\n' +
+      '坐标以文字左上角为起点；掌控板 128×64（x:0~127, y:0~63），' +
+      '掌控板 3.0 全彩 TFT 320×172（x:0~319, y:0~171）'
   }, function () {
     this.getInput('T').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="text"><field name="TEXT">你好 掌控板</field></shadow>'));
     this.getInput('X').connection.setShadowDom(Blockly.utils.xml.textToDom('<shadow type="math_number"><field name="NUM">0</field></shadow>'));
@@ -610,7 +613,8 @@
     message0: '屏幕显示图片 %1',
     args0: [{ type: 'field_dropdown', name: 'IMG', options: function () { return imgOptions(); } }],
     previousStatement: null, nextStatement: null, colour: C.oled,
-    tooltip: '把选择的图片（已像素化为 128×64 单色位图）显示到掌控板屏幕。' +
+    tooltip: '把选择的图片（已像素化为 128×64 单色位图）显示到屏幕；' +
+      '主控为掌控板 3.0 时按 320×172 逻辑坐标等比铺满彩屏。' +
       '图片在左下角「素材」里上传；内置表情请用「屏幕显示表情」积木'
   }, function () {
     /* 下拉项在图片库变化后刷新 */
@@ -4199,7 +4203,8 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
       { type: 'field_dropdown', name: 'LINE', options: LINE4_OPTIONS }
     ],
     previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
-    tooltip: '在 OLED 第 1~4 行中的某一行显示文字（每行 16 像素高），会先擦掉该行旧内容'
+    tooltip: '在 128×64 单色 OLED 的第 1~4 行中的某一行显示文字（每行 16 像素高），' +
+      '会先擦掉该行旧内容；掌控板 3.0 请用「屏幕显示…在第 N 行 颜色」'
   });
 
   def('zk_oled_clear_line', {
@@ -4283,13 +4288,14 @@ tooltip: '掌控板 2.4G 无线广播，频道范围 1~13；同一频道才能�
       { type: 'field_dropdown', name: 'COLOR', options: TFT_COLORS }
     ],
     previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
-    tooltip: '在 3.0 全彩 TFT 的第 1~5 行显示彩色文字（先擦掉该行旧内容）'
+    tooltip: '在掌控板 3.0 全彩 TFT（320×172）的第 1~5 行显示彩色文字，' +
+      '每行 34 像素高，坐标与生成的 MicroPython 代码一致（先擦掉该行旧内容）'
   });
   def('zk_tft_clear_line', {
     message0: '清除第 %1 行',
     args0: [{ type: 'field_dropdown', name: 'LINE', options: LINE5_OPTIONS }],
     previousStatement: null, nextStatement: null, colour: C.oled, inputsInline: true,
-    tooltip: '只擦掉 3.0 彩屏上指定那一行的内容，其余行不变'
+    tooltip: '只擦掉 3.0 彩屏（320×172，5 行 × 34 像素）上指定那一行的内容，其余行不变'
   });
 
 })(window);

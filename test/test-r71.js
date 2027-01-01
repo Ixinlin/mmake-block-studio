@@ -100,8 +100,8 @@ function section(t) { console.log('\n【' + t + '】'); }
   check('★ 文本积木定义与生成器仍在',
     !!B.Blocks.text && !!B.Blocks.text_join && !!B.Blocks.text_indexOf &&
     typeof ZKB.genSim === 'function' && typeof ZKB.genPython === 'function');
-  check('★ 分组标签总数 17（控制 7 + 掌控板 6 + 逻辑 4）',
-    (tb.match(/zk-board-group/g) || []).length === 17,
+  check('★ 分组标签总数 18（控制 7 + 掌控板 6 + 逻辑 4 + 屏幕显示 1）',
+    (tb.match(/zk-board-group/g) || []).length === 18,
     (tb.match(/zk-board-group/g) || []).length);
 
   /* ================= D. 运行按钮入口真实生效 ================= */

@@ -37,6 +37,9 @@
     bindUI();
     refreshCode();
     bootLog();
+    /* 第一百零八轮：真机回投徽标初始状态 + 12 秒活跃窗口的定时降级 */
+    renderHwCastUI();
+    setInterval(renderHwCastUI, 2000);
     status('就绪');
 
     /* 首次同步积木区配色（色条 / 行底色同源） */
@@ -1071,14 +1074,76 @@
     });
   };
 
-  /* 第九十一轮：真机状态回投。
-     serial-link 从串口解析 __ZKB_HW__|<设备>|<数值> 后调用这里，
-     更新同一份 state.devices —— 舞台元素、虚拟仿真卡片、参数卡都会跟着变。 */
+  /* ============================================================
+   * 第一百零八轮：真机状态回投（在 R91 基础上扩展）
+   *   真机通过串口打印 __ZKB_HW__|<设备>|<值>，serial-link 实时摘出后调用这里。
+   *   所有状态写回**同一份** ZKB.state：
+   *     · state.rgb / state.touch   → 虚拟掌控板 2D 灯珠 + 3D 模型灯珠
+   *     · state.devices.*           → 设备卡片、舞台台灯 / 路灯 / 风扇 / 灯带
+   *   舞台是 requestAnimationFrame 持续重绘，状态一改立刻同步；
+   *   虚拟板由 SimBoard.refreshRGB() 同时刷 2D 与 Board3D.syncRGB()。
+   *   复合值放在第 2 段，用逗号分隔：
+   *     rgb|0,255,0,0 · led|led,1,60 · strip|ALL,0,255,0
+   * ============================================================ */
+  ZKB.HwCast = { enabled: true, linked: false, count: 0, lastAt: 0, lastDev: '', lastVal: '' };
+  var HW_CAST_NAMES = {
+    fan: '风扇', pump: '水泵', motor: '直流电机', motor2: '直流电机2',
+    carL: '小车左轮', carR: '小车右轮', buttonA: 'A 键', buttonB: 'B 键',
+    rgb: '板载彩灯', rgbBright: '彩灯亮度', led: 'LED 模块 / M 口灯',
+    strip: 'RGB 灯带', relay: '继电器'
+  };
+  function hwCastName(dev) {
+    if (HW_CAST_NAMES[dev]) return HW_CAST_NAMES[dev];
+    if (/^touch[PYTHON]$/.test(dev)) return '触摸 ' + dev.slice(5) + ' 键';
+    return dev;
+  }
+  function renderHwCastUI() {
+    var c = ZKB.HwCast;
+    var dot = $('hw-cast-dot'), txt = $('hw-cast-text');
+    if (!dot || !txt) return;
+    var live = c.linked && (Date.now() - c.lastAt < 12000);
+    dot.className = 'hw-cast-dot' + (live ? ' live' : (c.linked ? ' link' : ''));
+    txt.textContent = live ? '真机回投 · 同步中' : (c.linked ? '真机回投 · 待状态' : '真机回投');
+    var st = $('hw-cast-state'), ev = $('hw-cast-event'), n = $('hw-cast-count');
+    if (st) st.textContent = live ? '已连接 · 正在同步' : (c.linked ? '已连接 · 等待真机动作' : '未连接真机');
+    if (ev) ev.textContent = c.lastDev ? (hwCastName(c.lastDev) + ' → ' + c.lastVal) : '暂无状态';
+    if (n) n.textContent = '已接收 ' + c.count + ' 条状态';
+  }
+  ZKB.onHardwareLink = function (on) { ZKB.HwCast.linked = !!on; renderHwCastUI(); };
+  ZKB.onHardwareCast = function (dev, val) {
+    var c = ZKB.HwCast;
+    c.count++; c.lastAt = Date.now(); c.lastDev = dev; c.lastVal = String(val);
+    renderHwCastUI();
+  };
+  /* 面板里的「复位虚拟板」：清掉真机回投留下的灯光 / 设备状态 */
+  ZKB.resetHwCast = function () {
+    var st = ZKB.state;
+    if (!st) return;
+    st.rgb.dots = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    var d = st.devices;
+    if (d.ledModule) { d.ledModule.on = false; d.ledModule.bright = 0; }
+    if (d.rgbStrip) {
+      d.rgbStrip.r = d.rgbStrip.g = d.rgbStrip.b = 0;
+      (d.rgbStrip.leds || []).forEach(function (l) { l.on = 0; });
+    }
+    if (d.relay) d.relay.on = false;
+    if (d.fan) { d.fan.on = false; d.fan.power = 0; }
+    if (ZKB.SimBoard && ZKB.SimBoard.refreshRGB) ZKB.SimBoard.refreshRGB();
+    if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards('hw-cast');
+    ZKB.toast && ZKB.toast('虚拟板与舞台状态已复位');
+  };
+  function hwNum(x, def, lo, hi) {
+    var n = Number(x);
+    return isNaN(n) ? def : Math.max(lo, Math.min(hi, n));
+  }
   ZKB.applyHardwareEvent = function (dev, raw) {
-    var d = ZKB.state && ZKB.state.devices;
-    if (!d || !dev) return false;
+    var st = ZKB.state;
+    if (!st || !dev || !ZKB.HwCast.enabled) return false;
+    var d = st.devices || (st.devices = {});
     var v = Number(raw);
-    var ok = true;
+    var p = String(raw == null ? '' : raw).split(',');
+    var ok = true, refreshRgb = false, i;
+
     if (dev === 'fan') {
       d.fan = d.fan || { on: false, power: 0 };
       d.fan.power = isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
@@ -1097,12 +1162,76 @@
       d.button = d.button || { on: false };
       d.button.on = true;
       d.button.last = dev === 'buttonA' ? 'A' : 'B';
+    } else if (/^touch[PYTHON]$/.test(dev)) {
+      /* 触摸 P/Y/T/H/O/N：虚拟板对应触摸区瞬时高亮，420ms 后自动复位 */
+      var pad = dev.slice(5);
+      st.touch = st.touch || {};
+      st.touch[pad] = true;
+      setTimeout(function () { st.touch[pad] = false; }, 420);
+    } else if (dev === 'rgb' || dev === 'rgbBright') {
+      st.rgb = st.rgb || { brightness: 0.8, dots: [] };
+      if (!st.rgb.dots || st.rgb.dots.length < 3) {
+        st.rgb.dots = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      }
+      if (dev === 'rgbBright') {
+        st.rgb.brightness = hwNum(raw, 80, 0, 100) / 100;
+      } else {
+        var n = p[0], r = hwNum(p[1], 0, 0, 255), g = hwNum(p[2], 0, 0, 255), bl = hwNum(p[3], 0, 0, 255);
+        if (n === 'ALL') {
+          for (i = 0; i < st.rgb.dots.length; i++) st.rgb.dots[i] = [r, g, bl];
+        } else {
+          var k = parseInt(n, 10);
+          if (k >= 0 && k < st.rgb.dots.length) st.rgb.dots[k] = [r, g, bl];
+        }
+      }
+      refreshRgb = true;
+    } else if (dev === 'led') {
+      var port = p[0] || 'led', on = hwNum(p[1], 0, 0, 1) > 0,
+        bright = hwNum(p[2], 50, 0, 100);
+      if (port === 'M1' || port === 'M2') {
+        try {
+          var rt = ZKB.SimEngine && ZKB.SimEngine.runtime && ZKB.SimEngine.runtime();
+          var ml = rt && rt.ext && rt.ext.led && rt.ext.led._mlamp;
+          if (ml) ml[port] = on ? (bright || 50) : 0;
+        } catch (e) { }
+      } else {
+        d.ledModule = d.ledModule || { bright: 0 };
+        d.ledModule.on = on;
+        d.ledModule.bright = on ? (bright || 50) : 0;
+      }
+    } else if (dev === 'strip') {
+      var s = d.rgbStrip || (d.rgbStrip = { r: 0, g: 0, b: 0, leds: null });
+      if (!s.leds || !s.leds.length) {
+        s.leds = [];
+        for (i = 0; i < 16; i++) s.leds.push({ on: 0, r: 0, g: 0, b: 0 });
+      }
+      var idx = p[0], sr = hwNum(p[1], 0, 0, 255), sg = hwNum(p[2], 0, 0, 255),
+        sb = hwNum(p[3], 0, 0, 255), dark = (sr + sg + sb) === 0;
+      var setLed = function (l) { l.on = dark ? 0 : 1; l.r = sr; l.g = sg; l.b = sb; };
+      if (idx === 'ALL') {
+        s.r = sr; s.g = sg; s.b = sb;
+        s.leds.forEach(setLed);
+      } else {
+        var si = parseInt(idx, 10);
+        if (si === 0) {
+          s.leds.forEach(function (l) { l.on = 0; l.r = 0; l.g = 0; l.b = 0; });
+          s.r = s.g = s.b = 0;
+        } else if (si >= 1 && si <= s.leds.length) {
+          setLed(s.leds[si - 1]);
+          s.r = sr; s.g = sg; s.b = sb;
+        }
+      }
+    } else if (dev === 'relay') {
+      d.relay = d.relay || { on: false };
+      d.relay.on = v > 0;
     } else {
       ok = false;
     }
     if (!ok) return false;
+    if (refreshRgb && ZKB.SimBoard && ZKB.SimBoard.refreshRGB) ZKB.SimBoard.refreshRGB();
     if (ZKB.SimBoard && ZKB.SimBoard.refreshCards) ZKB.SimBoard.refreshCards(dev);
     if (ZKB.bus && ZKB.bus.emit) ZKB.bus.emit('sensor-change', { dev: dev });
+    if (ZKB.bus && ZKB.bus.emit) ZKB.bus.emit('hw-cast', { dev: dev, val: raw });
     return true;
   };
 
@@ -1316,7 +1445,10 @@
     zk_remote_key: 'remote', zk_remote_dir: 'remote',
     /* MP3 / 语音模块 */
     zk_mp3_play: 'mp3', zk_mp3_stop: 'mp3', zk_mp3_volume: 'mp3',
-    zk_mp3_folder: 'mp3', zk_mp3_playing: 'mp3',
+    zk_mp3_playing: 'mp3',
+    /* 第一百零六轮：官方 bluebit MP3 积木同样归到 mp3 设备 */
+    zk_mp3_init: 'mp3', zk_mp3_set_volume: 'mp3', zk_mp3_play_song: 'mp3',
+    zk_mp3_cmd: 'mp3', zk_mp3_play_mode: 'mp3',
     /* RGB 灯带 */
     zk_rgb_strip: 'rgbStrip', zk_rgb_strip_all: 'rgbStrip',
     zk_rgb_strip_off: 'rgbStrip', zk_rgb_strip_rainbow: 'rgbStrip',
@@ -2413,6 +2545,27 @@
       } else {
         await ZKB.SerialLink.connect();
       }
+    });
+
+    /* 第一百零八轮：真机状态回投面板 */
+    $('hw-cast').addEventListener('click', function (e) {
+      e.stopPropagation();
+      var p = $('hw-cast-panel');
+      var open = p.classList.contains('open');
+      closeAllMenus();
+      if (!open) { renderHwCastUI(); p.classList.add('open'); }
+    });
+    $('hw-cast-demo').addEventListener('click', function () {
+      closeAllMenus();
+      if (ZKB.HW_CAST_DEMO) {
+        loadExample(ZKB.HW_CAST_DEMO);
+        ZKB.log('已载入「触摸 P 点亮 0 号灯」演示：点「⬆ 上传到硬件 → 上传并运行」，再触摸真机 P 键', 'log-ok');
+        ZKB.toast && ZKB.toast('演示已载入，请上传到掌控板');
+      }
+    });
+    $('hw-cast-reset').addEventListener('click', function () {
+      closeAllMenus();
+      ZKB.resetHwCast();
     });
 
     /* 上传菜单 */

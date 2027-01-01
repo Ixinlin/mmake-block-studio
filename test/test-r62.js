@@ -164,8 +164,9 @@ function section(t) { console.log('\n【' + t + '】'); }
   const ctrlXml = (bgXml.match(/<category name="控制"[\s\S]*?<\/category>/) || [''])[0];
   check('★ 掌控板积木上方共 ' + GROUPS.length + ' 个类别标签',
     GROUPS.every((g) => bgXml.indexOf('text="' + g + '"') >= 0));
-  check('★ 全工具箱分组标签共 17 个（控制 7 + 掌控板 6 + 逻辑 4）',
-    (bgXml.match(/zk-board-group/g) || []).length === 17,
+  /* 第一百零四轮：屏幕显示分类新增「坐标 128×64 / 320×172」标签，17 → 18 */
+  check('★ 全工具箱分组标签共 18 个（控制 7 + 掌控板 6 + 逻辑 4 + 屏幕显示 1）',
+    (bgXml.match(/zk-board-group/g) || []).length === 18,
     (bgXml.match(/zk-board-group/g) || []).length);
   const boardXml = (bgXml.match(/<category name="掌控板"[\s\S]*?<\/category>/) || [''])[0];
   check('★ 全部掌控板积木都放在同一个分类里',

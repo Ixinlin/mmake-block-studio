@@ -380,6 +380,24 @@
     }
   ];
 
+  /* 第一百零八轮：真机状态回投演示（不占用「示例」菜单的 8 个入门示例）。
+     触摸掌控板的 P 键 → 点亮 0 号板载彩灯（红）；
+     上传后真机会打印 __ZKB_HW__|touchP|1 与 __ZKB_HW__|rgb|0,255,0,0，
+     浏览器收到后舞台台灯、虚拟掌控板 2D/3D 灯珠一起亮起。 */
+  ZKB.HW_CAST_DEMO = {
+    name: '真机回投演示：触摸 P 点亮 0 号灯',
+    desc: '触摸 P 键 → 0 号彩灯亮红；上传运行后舞台与虚拟掌控板同步亮灯',
+    devices: [], scene: 'study',
+    xml: '<xml ' + NS + '>' +
+      '<block type="zk_when_touch"><field name="PAD">P</field><next>' +
+      '<block type="zk_rgb_one"><field name="N">0</field>' +
+      '<field name="COLOR">#ff0000</field><next>' +
+      '<block type="zk_print"><value name="V"><shadow type="text">' +
+      '<field name="TEXT">触摸 P：0 号灯亮</field></shadow></value></block>' +
+      '</next></block></next></block>' +
+      '</xml>'
+  };
+
   /* 第八十五轮：按需求把「发送消息」排在上面、「接收消息」排在下面。
      两个示例共用同一套 client_id / user / password 与主题，
      同一 WiFi 下的多台设备（或多个标签页）分别载入即可互发互收。 */
