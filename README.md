@@ -40,9 +40,7 @@
 
 ## Mmake 是什么
 
-Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不需要安装客户端、不需要注册账号、不需要部署服务器，也不需要买齐硬件。
-
-它把一堂信息科技实验课需要的东西放进了同一个页面：
+Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不装客户端、不注册账号、不部署服务器，也不必买齐硬件。一堂实验课要用的东西都在同一个页面：
 
 | 区域 | 内容 |
 |---|---|
@@ -52,10 +50,7 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不需要�
 | 右侧（下） | **虚拟仿真**：可更换主控的 2D / 3D 掌控板 + 拓展设备卡片，传感器给值、执行器出效果 |
 | 顶部 | 示例、新建、打开、保存、AI 设置、掌控IOT、连接设备、更换主控、▶ 运行、上传控制器、代码 |
 
-学生拼好积木后，平台会同时做三件事：
-1. 实时生成可读的 **MicroPython 代码**（右上角 `</> 代码` 切换查看）；
-2. 把积木编译成 JS，在**舞台与虚拟仿真**里跑出看得见的效果；
-3. 需要时通过 **WebSerial** 把 `.py` 写进掌控板，真机动作还会回投到舞台。
+学生拼好积木后，平台同时生成可读的 **MicroPython 代码**、把积木编译成 JS 在**舞台与虚拟仿真**跑出效果，需要时通过 **WebSerial** 写进掌控板，真机动作还会回投到舞台。
 
 > 一句话：**同一个程序，既能看积木、能看代码、能在虚拟世界里跑、也能烧进真板子。**
 
@@ -85,21 +80,12 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不需要�
 | 积木编程 + 舞台演示 | 虚拟仿真 + 掌控IOT / MQTT |
 |---|---|
 | <img src="docs/shot-r90-stage.png" alt="积木编程与舞台演示" width="100%"> | <img src="docs/shot-r85-cards.png" alt="虚拟仿真与物联网卡片" width="100%"> |
-| **硬件接线面板** | **真机状态回投（示例⑧）** |
-| <img src="docs/shot-r72-wire.png" alt="硬件接线面板" width="100%"> | <img src="docs/shot-r91-fan.png" alt="真机按键控制风扇" width="100%"> |
-| **心率血氧模块（矢量图卡片）** | **掌控板 3.0 的 3D 模型** |
-| <img src="docs/shot-r96-heart-art.png" alt="心率血氧模块矢量图" width="100%"> | <img src="docs/shot-r97-board3-3d.png" alt="掌控板 3.0 3D 模型" width="100%"> |
-| **掌控板 3.0 的 2D 功能标注** | **传感器弹窗贴板显示** |
-| <img src="docs/shot-r98-board3-2d.png" alt="掌控板 3.0 的 2D 功能标注" width="100%"> | <img src="docs/shot-r95-panel-dock.png" alt="传感器弹窗贴板显示" width="100%"> |
-| **3.0 离线语音 AI 积木与 1–5 行彩屏** | **素材库上传彩图** |
-| <img src="docs/shot-r99-toolbox.png" alt="离线语音 AI 积木与 TFT 彩屏" width="100%"> | <img src="docs/shot-r99-matlib-color.png" alt="素材库彩色图片" width="100%"> |
-| **舞台路灯联动 LED 模块** | **旧版 Chrome 新建变量弹窗** |
-| <img src="docs/shot-r100-roadlamp-on.png" alt="舞台路灯与 LED 联动" width="100%"> | <img src="docs/shot-r101-old-chrome.png" alt="旧版 Chrome 弹窗兼容" width="100%"> |
-| **真机状态回投：舞台灯光同步** | **真机回投状态徽标与演示** |
-| <img src="docs/shot-r108-hw-cast-stage.png" alt="真机回投舞台灯光同步" width="100%"> | <img src="docs/shot-r108-hw-cast-panel.png" alt="真机回投状态面板" width="100%"> |
-| **MP3 初始化官方引脚** | **素材库右上角关闭按钮** |
-| <img src="docs/shot-r107-tx-pins.png" alt="MP3 官方引脚下拉" width="100%"> | <img src="docs/shot-r106-matlib.png" alt="素材库弹窗 UI" width="100%"> |
+| **硬件接线面板** | **掌控板 3.0 的 2D 功能标注** |
+| <img src="docs/shot-r72-wire.png" alt="硬件接线面板" width="100%"> | <img src="docs/shot-r98-board3-2d.png" alt="掌控板 3.0 的 2D 功能标注" width="100%"> |
+| **3.0 离线语音 AI 积木与 1–5 行彩屏** | **真机状态回投：舞台灯光同步** |
+| <img src="docs/shot-r99-toolbox.png" alt="离线语音 AI 积木与 TFT 彩屏" width="100%"> | <img src="docs/shot-r108-hw-cast-stage.png" alt="真机回投舞台灯光同步" width="100%"> |
 
+> 更多界面截图见 `docs/shot-*.png` 与官网发布页 <https://xinlin.kicp.fun/>。
 ---
 
 ## 4.11.45 更新要点
@@ -108,17 +94,14 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不需要�
 
 | 分类 | 更新内容 |
 |---|---|
-| 真机状态回投 | `__ZKB_HW__` 回投协议在原有风扇 / 水泵 / 电机 / A·B 键基础上扩展触摸 P/Y/T/H/O/N、板载彩灯与亮度、LED 模块 / M 口灯、RGB 灯带、继电器；复合状态用逗号写在第 2 段，兼容 R91 两段格式。串口接收泵每收到一块数据即摘出完整回投行，避免延迟与吞行 |
-| 虚拟板与舞台联动 | 回投直接写回 `state.rgb` / `state.touch` / `devices`，RGB 分支调 `SimBoard.refreshRGB()` 同步 2D 灯珠与 3D 模型灯珠；舞台台灯、路灯（光锥与地面光斑）、风扇卡片读同一份状态自动重绘。真机触摸 P 键即可让 0 号灯、虚拟板与舞台灯光一起亮起 |
-| 回投 UI 与演示 | 工具栏新增「真机回投」三态徽标（未连接 / 待同步 / 同步中）与说明面板（状态、最近事件、计数），内置 `ZKB.HW_CAST_DEMO`「触摸 P → 0 号彩灯亮红」演示，一键载入并切到「书房学习桌」情景，支持一键复位虚拟板 |
-| 3.0 彩屏颜色 | 修复自动调色板把白色 `#ffffff` 按 5 个行带染成红橙绿蓝紫的问题；引入 `tftColorMode` / `tftLineColors` 显式颜色模式，积木设成什么颜色，3.0 屏幕就显示什么颜色 |
-| 3.0 汉字清晰度 | 定位到低密度画布 + `image-rendering:pixelated` + 3D 倾斜下采样会吞掉细横线；3.0 物理画布提高到 384×192，中文多字体回退、粗字重与同色细描边，改用平滑缩放，「好」字不再只剩「女了」 |
-| 屏幕逻辑坐标 | `SCREEN2 = 128×64`、`SCREEN3 = 320×172`，清屏、填充、彩图、二维码与 1–5 行彩屏统一按当前主控逻辑坐标换算；工具箱默认坐标、tooltip 与 Python `OLED_W/H`、`TFT_W/H/LINE_H` 常量对齐 |
-| 板载灯空闲态 | `state.rgb` 初值全灭，新增 `resetIdleRGB()`，启动 / 切换主控 / 停止运行时复位；3D 熄灭时白炽灯芯 opacity 归 0、光晕与柔光半径同步复位 |
-| MP3 积木与出声 | 按官方 bluebit 补齐初始化、音量、播放曲目、播放控制、播放模式 5 块积木，生成 `MP3_(uart_num=...,tx=Pin.P...)`；仿真用 Web Audio / 音频元素通过电脑扬声器真实出声，设备卡片联动曲目、音量与模式，停止运行静音 |
-| MP3 官方引脚 | TX 精确 12 项（P16 默认、P0、P1、P6(buzzer)、P7(RGB)、P8、P9、P13、P14、P15、P19(SCL)、P20(SDA)），RX 固定为 `-`；移除「MP3播放文件夹」积木，老工程兼容加载 |
-| 素材库 UI | 关闭按钮从标签行末尾改到弹窗右上角，独立圆形按钮、高对比度与悬停提示，标签栏支持换行 |
+| 真机状态回投 | `__ZKB_HW__` 协议扩展触摸 P/Y/T/H/O/N、板载彩灯与亮度、LED 模块 / M 口灯、RGB 灯带、继电器；串口每收到一块数据即摘出完整回投行，避免延迟与吞行。工具栏新增三态徽标与「触摸 P → 0 号彩灯亮红」演示 |
+| 虚拟板与舞台联动 | 回投写回 `state.rgb` / `state.touch` / `devices`，RGB 分支同步 2D 灯珠与 3D 模型灯珠；舞台台灯、路灯（光锥与地面光斑）、风扇卡片读同一份状态自动重绘 |
+| 3.0 彩屏 | 引入 `tftColorMode` / `tftLineColors` 显式颜色模式，白色文字不再被按行染色；物理画布提高到 384×192，中文多字体回退、粗字重与同色细描边，「好」字横线不再丢失 |
+| 屏幕逻辑坐标 | `SCREEN2 = 128×64`、`SCREEN3 = 320×172`，清屏、填充、彩图、二维码与 1–5 行彩屏统一按当前主控换算；工具箱默认坐标、tooltip 与 Python `OLED_W/H`、`TFT_W/H/LINE_H` 常量对齐 |
+| 板载灯与 MP3 | `state.rgb` 初值全灭并新增 `resetIdleRGB()`，空闲 / 停止运行时熄灭；官方 bluebit 5 块 MP3 积木通过 Web Audio 用电脑扬声器真实出声，TX 精确 12 项、RX 固定 `-`，移除「MP3播放文件夹」积木 |
+| 素材库 UI | 关闭按钮改到弹窗右上角，独立圆形按钮、高对比度与悬停提示，标签栏支持换行 |
 | 回归 | 新增 `test/test-r102.js` ~ `r108.js` 与 `tools/browser-check-r102.js` ~ `r108.js`，全量 **4396 项 / 84 文件全绿** |
+
 
 > 详细清单见官网发布页 <https://xinlin.kicp.fun/> 与 `Mmake4.11.45操作手册`；对应测试 `test/test-r102.js` ~ `test/test-r108.js`、浏览器校验 `tools/browser-check-r102.js` ~ `r108.js`。
 
@@ -398,7 +381,7 @@ node tools/run-tests.js r98       # 只跑第九十八轮
 
 <div align="center">
 
-版权所有 © 2026 i心灵空间 / Mmake　·　公众号：**i心灵空间**　·　邮箱：2477938069@qq.com
+版权所有 © 2027 i心灵空间 / Mmake　·　公众号：**i心灵空间**　·　邮箱：2477938069@qq.com
 
 在线体验 <https://mmake4.kicp.fun/>　|　官网 <https://xinlin.kicp.fun/>
 
