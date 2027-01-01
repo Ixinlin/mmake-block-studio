@@ -14,7 +14,7 @@
 [![browser](https://img.shields.io/badge/browser-Edge%20%2F%20Chrome-green)]()
 [![version](https://img.shields.io/badge/version-4.11.45-orange)]()
 
-**在线体验：<https://mmake4.kicp.fun/>**　·　**官网：<https://xinlin.kicp.fun/>**　·　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
+**在线体验：<https://mmake4.gicp.fun/>**　·　**官网：<https://xinlin.gicp.fun/>**　·　**源码：<https://github.com/Ixinlin/mmake-block-studio>**
 
 </div>
 
@@ -85,7 +85,7 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不装客�
 | **3.0 离线语音 AI 积木与 1–5 行彩屏** | **真机状态回投：舞台灯光同步** |
 | <img src="docs/shot-r99-toolbox.png" alt="离线语音 AI 积木与 TFT 彩屏" width="100%"> | <img src="docs/shot-r108-hw-cast-stage.png" alt="真机回投舞台灯光同步" width="100%"> |
 
-> 更多界面截图见 `docs/shot-*.png` 与官网发布页 <https://xinlin.kicp.fun/>。
+> 更多界面截图见 `docs/shot-*.png` 与官网发布页 <https://xinlin.gicp.fun/>。
 ---
 
 ## 4.11.45 更新要点
@@ -103,7 +103,7 @@ Mmake 是一个**纯前端单页应用**：打开浏览器就能用，不装客�
 | 回归 | 新增 `test/test-r102.js` ~ `r108.js` 与 `tools/browser-check-r102.js` ~ `r108.js`，全量 **4396 项 / 84 文件全绿** |
 
 
-> 详细清单见官网发布页 <https://xinlin.kicp.fun/> 与 `Mmake4.11.45操作手册`；对应测试 `test/test-r102.js` ~ `test/test-r108.js`、浏览器校验 `tools/browser-check-r102.js` ~ `r108.js`。
+> 详细清单见官网发布页 <https://xinlin.gicp.fun/> 与 `Mmake4.11.45操作手册`；对应测试 `test/test-r102.js` ~ `test/test-r108.js`、浏览器校验 `tools/browser-check-r102.js` ~ `r108.js`。
 
 ---
 
@@ -209,7 +209,7 @@ MQTT 积木覆盖初始化、连接、订阅、发送、接收触发与离线消
 
 ### 1. 在线版（课堂推荐）
 
-浏览器打开 **<https://mmake4.kicp.fun/>**，建议使用 **Edge / Chrome / Chromium 内核浏览器**（上传真机依赖 WebSerial）。首次打开点左上角「示例」选一个程序，再点右上角 ▶ 运行即可。
+浏览器打开 **<https://mmake4.gicp.fun/>**，建议使用 **Edge / Chrome / Chromium 内核浏览器**（上传真机依赖 WebSerial）。首次打开点左上角「示例」选一个程序，再点右上角 ▶ 运行即可。
 
 | 浏览器 | 积木 / 仿真 / 舞台 | 上传真机 | 说明 |
 |---|---|---|---|
@@ -383,6 +383,6 @@ node tools/run-tests.js r98       # 只跑第九十八轮
 
 版权所有 © 2027 i心灵空间 / Mmake　·　公众号：**i心灵空间**　·　邮箱：2477938069@qq.com
 
-在线体验 <https://mmake4.kicp.fun/>　|　官网 <https://xinlin.kicp.fun/>
+在线体验 <https://mmake4.gicp.fun/>　|　官网 <https://xinlin.gicp.fun/>
 
 </div>
